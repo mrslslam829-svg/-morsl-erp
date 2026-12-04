@@ -1,6 +1,19 @@
 (function (window) {
   'use strict';
 
+  var SUPABASE_PROJECT_URL = 'https://' + 'awbqvzccdnxgsqdlknr' + '.supabase.co';
+  var SUPABASE_PUBLIC_ANON_KEY = 'sb_publishable_MCVtE_iq7SWvnntLj8YXYw_BLWyEmvW';
+
+  window.SUPABASE_URL = SUPABASE_PROJECT_URL;
+  window.SUPABASE_ANON_KEY = SUPABASE_PUBLIC_ANON_KEY;
+
+  try {
+    if (window.localStorage) {
+      window.localStorage.setItem('SUPABASE_URL', SUPABASE_PROJECT_URL);
+      window.localStorage.setItem('SUPABASE_ANON_KEY', SUPABASE_PUBLIC_ANON_KEY);
+    }
+  } catch (_) {}
+
   var PRODUCTION_MODE = true;
   var DEFAULT_ORG_UUID = '3d0bb72c-eb88-4987-8683-dc63d452a26c';
   var DEFAULT_SOURCE_APP = 'morsl_erp';
@@ -115,7 +128,7 @@
     var sourceAppRaw =
       data.source_app ||
       data.sourceApp ||
-      (window.MORSL_SOURCE_APP) ||
+      window.MORSL_SOURCE_APP ||
       DEFAULT_SOURCE_APP;
 
     return {
