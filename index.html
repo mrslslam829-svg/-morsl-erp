@@ -7,4 +7,96 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="styles.css" />
   <script src="supabase.min.js"></script>
+  <script>
+    if (!window.supabase) {
+      document.write('<scr' + 'ipt src="supabase.js"></scr' + 'ipt>');
+    }
+  </script>
 </head>
+<body>
+  <div id="app"></div>
+  <div id="erp-root"></div>
+  <div id="enterprise-suite-root"></div>
+  <div id="memory-panel-root"></div>
+  <div id="root"></div>
+
+  <!-- 1. إعدادات الاتصال وبوابة المصادقة -->
+  <script src="supabase-config.js"></script>
+  <script src="auth-gate.js"></script>
+
+  <!-- 2. النواة والبنية التحتية والربط -->
+  <script src="erp_complete_core.js"></script>
+  <script src="infra-scaling.js"></script>
+  <script src="erp-bridge.js"></script>
+  <script src="system-reliability.js"></script>
+  <script src="system-orchestrator.js"></script>
+  <script src="onboarding.js"></script>
+
+  <!-- 3. الطبقات العشر للمنظومة -->
+  <script src="layer1-multi-tenant.js"></script>
+  <script src="layer2-security-rbac.js"></script>
+  <script src="layer3-gl-coa.js"></script>
+  <script src="layer4-trade-inventory.js"></script>
+  <script src="layer5-hr-projects.js"></script>
+  <script src="layer6-bi-reports.js"></script>
+  <script src="layer7-workflows-automation.js"></script>
+  <script src="layer8-external-portals.js"></script>
+  <script src="layer9-api-integration.js"></script>
+  <script src="layer10-sync-backup.js"></script>
+
+  <!-- 4. المحاسبة، دليل الحسابات، والمخزون الأساسي -->
+  <script src="chart-of-accounts.js"></script>
+  <script src="general-ledger.js"></script>
+  <script src="gl-engine.js"></script>
+  <script src="coa-audit.js"></script>
+  <script src="ledger-integrity.js"></script>
+  <script src="inventory-purchases.js"></script>
+  <script src="inventory-wac.js"></script>
+  <script src="parties-pos.js"></script>
+  <script src="parties-vouchers.js"></script>
+  <script src="returns-notes.js"></script>
+  <script src="workflow-inv.js"></script>
+  <script src="enterprise-workflows.js"></script>
+  <script src="audit-trail.js"></script>
+  <script src="causal-chain.js"></script>
+  <script src="security-rbac.js"></script>
+  <script src="security-sync.js"></script>
+  <script src="integrity-and-sync.js"></script>
+
+  <!-- 5. المحركات السبعة الموسّعة -->
+  <script src="document-period-engine.js"></script>
+  <script src="localization-tax-engine.js"></script>
+  <script src="hr-payroll-engine.js"></script>
+  <script src="advanced-inventory-trade.js"></script>
+  <script src="fixed-assets-banking-engine.js"></script>
+  <script src="manufacturing-bom-engine.js"></script>
+  <script src="saas-ai-api-engine.js"></script>
+
+  <!-- 6. الذكاء الاصطناعي وقارئ الفواتير والذاكرة العميقة -->
+  <script src="ai-vision-scanner.js"></script>
+  <script src="deep-memory.js"></script>
+  <script src="memory-audit-log.js"></script>
+  <script src="memory-autolink.js"></script>
+  <script src="memory-backup-restore.js"></script>
+  <script src="memory-boot-check.js"></script>
+  <script src="memory-recall-digest.js"></script>
+  <script src="memory-system-bridge.js"></script>
+  <script src="memory-ui-panel.js"></script>
+
+  <!-- 7. محركات التقارير والواجهات الكاملة والربط الشامل -->
+  <script src="reports-engine.js"></script>
+  <script src="reports_print.js"></script>
+  <script src="advisor-reports.js"></script>
+  <script src="app.js"></script>
+  <script src="enterprise-suite-ui.js"></script>
+  <script src="full-integration-runner.js"></script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
