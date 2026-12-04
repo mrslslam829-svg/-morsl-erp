@@ -2,7 +2,7 @@
   'use strict';
 
   var SUPABASE_PROJECT_URL = 'https://' + 'awbqvzccdnxgsqdlknr' + '.supabase.co';
-  var SUPABASE_PUBLIC_ANON_KEY = 'sb_publishable_MCVtE_iq7SWvnntLj8YXYw_BLWyEmvW';
+  var SUPABASE_PUBLIC_ANON_KEY = 'sb_publishable_I449czKOE_xe1OuEq3D_CA_OT276FS7';
 
   window.SUPABASE_URL = SUPABASE_PROJECT_URL;
   window.SUPABASE_ANON_KEY = SUPABASE_PUBLIC_ANON_KEY;
