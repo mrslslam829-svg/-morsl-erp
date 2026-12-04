@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>morsl_erp — تفعيل النظام الكامل</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(148, 163, 184, 0.2);
+      --radius: 12px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --border: rgba(15, 23, 42, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+
+    .pill {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-2);
+    }
+    .dot.offline { background: var(--danger); }
+    .dot.syncing { background: var(--warn); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    select, input, button, textarea {
+      font-family: inherit;
+      font-size: 0.88rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 11px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: var(--accent); color: #06131e; border: none; }
+    .btn-success { background: var(--accent-2); color: #051b0c; border: none; }
+    .btn-danger { background: var(--danger); color: #fff; border: none; }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: calc(100vh - 58px);
+    }
+
+    .tabs-bar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 9px;
+      text-align: right;
+      font-size: 0.86rem;
+    }
+
+    .tab-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .main-area {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 1240px;
+      width: 100%;
+    }
+
+    .section { display: none; flex-direction: column; gap: 12px; }
+    .section.active { display: flex; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .card-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    .card-val { font-size: 1.25rem; font-weight: 700; }
+
+    .notice {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border-right: 3px solid var(--accent);
+      font-size: 0.85rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .switch-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    table { width: 100%; border-collapse: collapse; min-width: 520px; }
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      font-size: 0.86rem;
+    }
+    th { background: var(--panel-2); color: var(--muted); }
+
+    .code-box {
+      background: #090d16;
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      max-height: 260px;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 780px) {
+      .shell { grid-template-columns: 1fr; }
+
+      .tabs-bar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        border-left: none;
+        border-bottom: 1px solid var(--border);
+        padding: 10px;
+      }
+
+      .tab-btn {
+        text-align: center;
+        padding: 9px 8px;
+        font-size: 0.82rem;
+      }
+    }
+  </style>
+
+  <!-- الاتصال والتحقق -->
+  <script src="supabase-config.js"></script>
+  <script src="auth-gate.js"></script>
+
+  <!-- 1. النواة والبنية التحتية والربط -->
+  <script src="erp_complete_core.js"></script>
+  <script src="infra-scaling.js"></script>
+  <script src="erp-bridge.js"></script>
+  <script src="system-reliability.js"></script>
+  <script src="system-orchestrator.js"></script>
+  <script src="onboarding.js"></script>
+
+  <!-- 2. الطبقات العشر بالترتيب -->
+  <script src="layer1-multi-tenant.js"></script>
+  <script src="layer2-security-rbac.js"></script>
+  <script src="layer3-gl-coa.js"></script>
+  <script src="layer4-trade-inventory.js"></script>
+  <script src="layer5-hr-projects.js"></script>
+  <script src="layer6-bi-reports.js"></script>
+  <script src="layer7-workflows-automation.js"></script>
+  <script src="layer8-external-portals.js"></script>
+  <script src="layer9-api-integration.js"></script>
+  <script src="layer10-sync-backup.js"></script>
+
+  <!-- 3. وحدات المحاسبة والمخزون والتدقيق والواجهة -->
+  <script src="gl-engine.js"></script>
+  <script src="coa-audit.js"></script>
+  <script src="ledger-integrity.js"></script>
+  <script src="inventory-purchases.js"></script>
+  <script src="parties-vouchers.js"></script>
+  <script src="returns-notes.js"></script>
+  <script src="workflow-inv.js"></script>
+  <script src="audit-trail.js"></script>
+  <script src="advisor-reports.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>morsl_erp</span>
+      <span class="pill" id="netPill">
+        <span class="dot" id="netDot"></span>
+        <span id="netLabel">متصل</span>
+      </span>
+    </div>
+
+    <div class="controls">
+      <select id="roleSelect" title="الدور">
+        <option value="admin">مدير النظام (Admin)</option>
+        <option value="accountant">محاسب (Accountant)</option>
+        <option value="viewer">مشاهد (Viewer)</option>
+      </select>
+      <button type="button" id="themeBtn">المظهر</button>
+      <button type="button" class="btn-primary" id="syncBtn">مزامنة الآن</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="tabs-bar">
+      <button type="button" class="tab-btn active" data-tab="overview">نظرة عامة</button>
+      <button type="button" class="tab-btn" data-tab="engines">المحركات والوحدات</button>
+      <button type="button" class="tab-btn" data-tab="records">السجلات والعمليات</button>
+      <button type="button" class="tab-btn" data-tab="settings">الصلاحيات و Supabase</button>
+    </aside>
+
+    <main class="main-area">
+      <div class="notice" id="noticeBox"></div>
+
+      <!-- نظرة عامة -->
+      <section class="section active" id="tab-overview">
+        <div class="cards">
+          <div class="card">
+            <div class="card-label">إجمالي السجلات</div>
+            <div class="card-val" id="statCount">0</div>
+          </div>
+          <div class="card">
+            <div class="card-label">صافي الرصيد</div>
+            <div class="card-val" id="statBalance">0.00</div>
+          </div>
+          <div class="card">
+            <div class="card-label">الدور النشط</div>
+            <div class="card-val" id="statRole">مدير النظام</div>
+          </div>
+          <div class="card">
+            <div class="card-label">آخر مزامنة</div>
+            <div class="card-val" id="statSync" style="font-size:1rem;">لم تتم بعد</div>
+          </div>
+        </div>
+
+        <div id="app"></div>
+        <div id="erp-root"></div>
+        <div id="root"></div>
+
+        <div class="card">
+          <div class="card-label">سجل الأحداث المباشر</div>
+          <div class="code-box" id="logBox">جاهز للعمل...</div>
+        </div>
+      </section>
+
+      <!-- المحركات والوحدات -->
+      <section class="section" id="tab-engines">
+        <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="controls">
+            <button type="button" class="btn-primary" id="scanEnginesBtn">فحص وتشغيل المحركات</button>
+            <input type="text" id="engineGlobalFilter" placeholder="اسم كائن أو دالة على window (اختياري)..." style="flex:1; min-width:180px;" />
+            <button type="button" class="btn-success" id="execEngineBtn">تنفيذ الدالة</button>
+          </div>
+          <div class="card-label">مخرجات المحركات والطبقات والوحدات المفعّلة:</div>
+          <div class="code-box" id="engineOutput">اضغط "فحص وتشغيل المحركات" لعرض حالة الكائنات والمخرجات الحية...</div>
+        </div>
+      </section>
+
+      <!-- السجلات والعمليات -->
+      <section class="section" id="tab-records">
+        <div class="controls" style="justify-content:space-between;">
+          <div class="controls" style="flex:1;">
+            <input type="text" id="searchBox" placeholder="بحث في البيان..." style="flex:1; min-width:150px;" />
+            <select id="typeFilter">
+              <option value="all">الكل</option>
+              <option value="income">إيراد</option>
+              <option value="expense">مصروف</option>
+            </select>
+          </div>
+          <button type="button" class="btn-success" id="toggleAddBtn">+ إضافة سجل</button>
+        </div>
+
+        <div class="card" id="addCard" style="display:none;">
+          <div class="grid-2">
+            <input type="text" id="recTitle" placeholder="البيان / وصف العملية" />
+            <input type="number" id="recAmount" step="0.01" placeholder="المبلغ" />
+            <select id="recType">
+              <option value="income">إيراد</option>
+              <option value="expense">مصروف</option>
+            </select>
+            <button type="button" class="btn-primary" id="saveRecBtn">حفظ السجل</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>البيان</th>
+                <th>النوع</th>
+                <th>المبلغ</th>
+                <th>المزامنة</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="recordsRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- الصلاحيات و Supabase -->
+      <section class="section" id="tab-settings">
+        <div class="grid-2">
+          <div class="switch-item">
+            <div>
+              <strong>السماح بالإضافة والتعديل</strong>
+              <div class="card-label">يُغلق النموذج فوراً عند التعطيل</div>
+            </div>
+            <input type="checkbox" id="permWrite" checked />
+          </div>
+          <div class="switch-item">
+            <div>
+              <strong>السماح بحذف السجلات</strong>
+              <div class="card-label">يتطلب صلاحية حذف مفعّلة</div>
+            </div>
+            <input type="checkbox" id="permDelete" />
+          </div>
+          <div class="switch-item">
+            <div>
+              <strong>المزامنة التلقائية</strong>
+              <div class="card-label">رفع التعديلات عند توفر الشبكة</div>
+            </div>
+            <input type="checkbox" id="permAutoSync" checked />
+          </div>
+          <div class="switch-item">
+            <div>
+              <strong>طابور عدم الاتصال (Offline Queue)</strong>
+              <div class="card-label">حفظ العمليات محلياً أثناء انقطاع الشبكة</div>
+            </div>
+            <input type="checkbox" id="permQueue" checked />
+          </div>
+        </div>
+
+        <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="card-label">إعدادات Supabase المباشرة (بدون Cloudflare Workers)</div>
+          <input type="url" id="sbUrl" placeholder="https://YOUR-PROJECT.supabase.co" />
+          <input type="password" id="sbKey" placeholder="Supabase Anon Key" />
+          <input type="text" id="sbTable" placeholder="اسم الجدول (مثال: erp_records)" />
+          <div class="controls">
+            <button type="button" class="btn-primary" id="saveSbBtn">حفظ الربط</button>
+            <button type="button" id="exportBtn">تصدير JSON</button>
+            <button type="button" class="btn-danger" id="resetBtn">إعادة ضبط محلية</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const KEY = "morsl_erp_full_v4";
+    const KNOWN_GLOBALS = [
+      "ERP_CORE", "ErpCore", "InfraScaling", "ErpBridge", "SystemReliability",
+      "SystemOrchestrator", "Onboarding", "Layer1MultiTenant", "Layer2RBAC",
+      "Layer3GLCOA", "Layer4TradeInventory", "Layer5HRProjects", "Layer6BIReports",
+      "Layer7Workflows", "Layer8Portals", "Layer9API", "Layer10Sync",
+      "GLEngine", "CoaAudit", "LedgerIntegrity", "InventoryPurchases",
+      "PartiesVouchers", "ReturnsNotes", "WorkflowInv", "AuditTrail", "AdvisorReports"
+    ];
+
+    const defaultState = {
+      theme: "dark",
+      role: "admin",
+      lastSync: null,
+      perms: { write: true, del: false, autoSync: true, queue: true },
+      sb: {
+        url: (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url) || "",
+        key: (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.anonKey) || "",
+        table: (window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.table) || "erp_records"
+      },
+      records: [
+        { id: "1", title: "دفعة عميل افتتاحية", type: "income", amount: 1500, synced: true },
+        { id: "2", title: "مصروف تشغيلي", type: "expense", amount: 220, synced: true }
+      ],
+      logs: []
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(KEY) || "null");
+        return {
+          ...structuredClone(defaultState),
+          ...(raw || {}),
+          perms: { ...defaultState.perms, ...((raw && raw.perms) || {}) },
+          sb: { ...defaultState.sb, ...((raw && raw.sb) || {}) }
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    }
+
+    function notify(msg, isError = false) {
+      const box = document.getElementById("noticeBox");
+      if (!msg) {
+        box.style.display = "none";
+        box.textContent = "";
+        return;
+      }
+      box.style.display = "block";
+      box.style.borderRightColor = isError ? "var(--danger)" : "var(--accent)";
+      box.textContent = msg;
+    }
+
+    function logEvent(msg) {
+      const time = new Date().toLocaleTimeString("ar-EG", { hour12: false });
+      state.logs.unshift(`[${time}] ${msg}`);
+      state.logs = state.logs.slice(0, 60);
+      saveState();
+      document.getElementById("logBox").textContent = state.logs.join("\n") || "جاهز للعمل...";
+    }
+
+    function closeAddIfDenied() {
+      if (!state.perms.write) {
+        document.getElementById("addCard").style.display = "none";
+      }
+    }
+
+    function setNetStatus(mode = "online") {
+      const dot = document.getElementById("netDot");
+      const label = document.getElementById("netLabel");
+      dot.className = "dot";
+      if (!navigator.onLine || mode === "offline") {
+        dot.classList.add("offline");
+        label.textContent = "غير متصل";
+      } else if (mode === "syncing") {
+        dot.classList.add("syncing");
+        label.textContent = "جاري المزامنة";
+      } else {
+        label.textContent = "متصل";
+      }
+    }
+
+    function scanEngines() {
+      const found = KNOWN_GLOBALS.filter(name => typeof window[name] !== "undefined");
+      const summary = {
+        timestamp: new Date().toISOString(),
+        detectedModulesCount: found.length,
+        detectedModules: found,
+        supabaseConfigured: Boolean(state.sb.url && state.sb.key),
+        role: state.role,
+        offlineQueue: state.perms.queue
+      };
+
+      if (window.SystemOrchestrator && typeof window.SystemOrchestrator.getStatus === "function") {
+        try { summary.orchestratorStatus = window.SystemOrchestrator.getStatus(); } catch (e) { summary.orchestratorError = e.message; }
+      }
+
+      document.getElementById("engineOutput").textContent = JSON.stringify(summary, null, 2);
+      logEvent(`فحص المحركات: تم رصد ${found.length} وحدة/طبقة محمّلة.`);
+    }
+
+    function executeTarget() {
+      if (!state.perms.write && state.role === "viewer") {
+        return notify("دور المشاهد لا يملك صلاحية تنفيذ العمليات.", true);
+      }
+      const expr = document.getElementById("engineGlobalFilter").value.trim();
+      if (!expr) {
+        scanEngines();
+        return;
+      }
+      try {
+        const parts = expr.split(".");
+        let ctx = window;
+        let parent = null;
+        for (const p of parts) {
+          parent = ctx;
+          ctx = ctx ? ctx[p] : undefined;
+        }
+        const result = typeof ctx === "function" ? ctx.call(parent) : ctx;
+        document.getElementById("engineOutput").textContent = JSON.stringify({ target: expr, result }, null, 2);
+        logEvent(`تم تنفيذ الهدف: ${expr}`);
+      } catch (err) {
+        notify(`تعذر تنفيذ ${expr}: ${err.message}`, true);
+      }
+    }
+
+    async function syncSupabase() {
+      if (!navigator.onLine) {
+        setNetStatus("offline");
+        logEvent("الشبكة غير متصلة؛ السجلات محفوظة محلياً.");
+        return notify("أنت غير متصل بالإنترنت؛ البيانات محفوظة محلياً.", true);
+      }
+
+      const { url, key, table } = state.sb;
+      if (!url || !key || !table) {
+        return notify("أدخل رابط Supabase و Anon Key واسم الجدول أولاً.", true);
+      }
+      if (url.includes("workers.dev")) {
+        return notify("تم حظر رابط workers.dev؛ استخدم رابط Supabase المباشر.", true);
+      }
+
+      setNetStatus("syncing");
+      try {
+        const res = await fetch(`${url.replace(/\/+$/, "")}/rest/v1/${encodeURIComponent(table)}?on_conflict=id`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": key,
+            "Authorization": `Bearer ${key}`,
+            "Prefer": "resolution=merge-duplicates,return=minimal"
+          },
+          body: JSON.stringify(state.records)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        state.records.forEach(r => (r.synced = true));
+        state.lastSync = new Date().toLocaleTimeString("ar-EG", { hour12: false });
+        saveState();
+        logEvent(`تمت مزامنة ${state.records.length} سجل مباشرة مع Supabase.`);
+        notify("تمت المزامنة بنجاح.");
+      } catch (err) {
+        logEvent(`فشلت المزامنة: ${err.message}`);
+        notify(`تعذرت المزامنة: ${err.message}`, true);
+      } finally {
+        setNetStatus();
+        renderAll();
+      }
+    }
+
+    window.deleteRecord = function(id) {
+      if (!state.perms.del) {
+        return notify("صلاحية حذف السجلات غير مفعّلة.", true);
+      }
+      state.records = state.records.filter(r => r.id !== id);
+      saveState();
+      logEvent(`تم حذف السجل #${id}`);
+      renderAll();
+      if (navigator.onLine && state.perms.autoSync) syncSupabase();
+    };
+
+    function renderStats() {
+      const balance = state.records.reduce((sum, r) => {
+        const val = Number(r.amount) || 0;
+        return r.type === "income" ? sum + val : sum - val;
+      }, 0);
+      const roleLabels = { admin: "مدير النظام", accountant: "محاسب", viewer: "مشاهد" };
+      document.getElementById("statCount").textContent = state.records.length;
+      document.getElementById("statBalance").textContent = balance.toFixed(2);
+      document.getElementById("statRole").textContent = roleLabels[state.role] || state.role;
+      document.getElementById("statSync").textContent = state.lastSync || "لم تتم بعد";
+    }
+
+    function renderRecords() {
+      closeAddIfDenied();
+      document.getElementById("toggleAddBtn").disabled = !state.perms.write;
+
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+      const tf = document.getElementById("typeFilter").value;
+      const list = state.records.filter(r => {
+        const okType = tf === "all" || r.type === tf;
+        const okText = !q || String(r.title).toLowerCase().includes(q);
+        return okType && okText;
+      });
+
+      document.getElementById("recordsRows").innerHTML = list.map(r => `
+        <tr>
+          <td>${escapeHtml(r.title)}</td>
+          <td>${r.type === "income" ? "إيراد" : "مصروف"}</td>
+          <td>${Number(r.amount).toFixed(2)}</td>
+          <td>${r.synced ? "مزامَن" : "محلي / بالانتظار"}</td>
+          <td>${state.perms.del ? `<button type="button" class="btn-danger" style="padding:4px 8px; font-size:0.78rem;" onclick="deleteRecord('${r.id}')">حذف</button>` : "مقفل"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--muted);">لا توجد سجلات مطابقة</td></tr>`;
+    }
+
+    function renderSettings() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("roleSelect").value = state.role;
+      document.getElementById("permWrite").checked = state.perms.write;
+      document.getElementById("permDelete").checked = state.perms.del;
+      document.getElementById("permAutoSync").checked = state.perms.autoSync;
+      document.getElementById("permQueue").checked = state.perms.queue;
+      document.getElementById("sbUrl").value = state.sb.url;
+      document.getElementById("sbKey").value = state.sb.key;
+      document.getElementById("sbTable").value = state.sb.table;
+    }
+
+    function renderAll() {
+      renderSettings();
+      renderStats();
+      renderRecords();
+      setNetStatus();
+      document.getElementById("logBox").textContent = state.logs.join("\n") || "جاهز للعمل...";
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".section").forEach(sec => sec.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+
+    document.getElementById("roleSelect").addEventListener("change", e => {
+      state.role = e.target.value;
+      state.perms.write = state.role !== "viewer";
+      state.perms.del = state.role === "admin";
+      closeAddIfDenied();
+      saveState();
+      notify("");
+      logEvent(`تبديل الدور إلى ${state.role}`);
+      renderAll();
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      saveState();
+      renderSettings();
+    });
+
+    document.getElementById("syncBtn").addEventListener("click", syncSupabase);
+    document.getElementById("scanEnginesBtn").addEventListener("click", scanEngines);
+    document.getElementById("execEngineBtn").addEventListener("click", executeTarget);
+
+    document.getElementById("toggleAddBtn").addEventListener("click", () => {
+      if (!state.perms.write) {
+        closeAddIfDenied();
+        return notify("صلاحية الإضافة غير متاحة في الدور الحالي.", true);
+      }
+      const card = document.getElementById("addCard");
+      card.style.display = card.style.display === "none" ? "block" : "none";
+    });
+
+    document.getElementById("saveRecBtn").addEventListener("click", () => {
+      if (!state.perms.write) {
+        closeAddIfDenied();
+        return notify("تم إغلاق النموذج لعدم توفر صلاحية الكتابة.", true);
+      }
+      const title = document.getElementById("recTitle").value.trim();
+      const amount = parseFloat(document.getElementById("recAmount").value);
+      const type = document.getElementById("recType").value;
+      if (!title || Number.isNaN(amount)) {
+        return notify("أدخل البيان والمبلغ بشكل صحيح.", true);
+      }
+      if (!navigator.onLine && !state.perms.queue) {
+        logEvent(`رُفض حفظ "${title}" لأن الشبكة مقطوعة و Offline Queue معطّل.`);
+        return notify("الشبكة مقطوعة وطابور عدم الاتصال (Offline Queue) معطّل.", true);
+      }
+
+      state.records.unshift({ id: String(Date.now()), title, type, amount, synced: false });
+      document.getElementById("recTitle").value = "";
+      document.getElementById("recAmount").value = "";
+      document.getElementById("addCard").style.display = "none";
+      saveState();
+      logEvent(`إضافة سجل: ${title} (${amount})${!navigator.onLine ? " [Offline Queue]" : ""}`);
+      notify(!navigator.onLine ? "تم الحفظ في Offline Queue وسيُرفع عند عودة الاتصال." : "تم حفظ السجل.");
+      renderAll();
+      if (navigator.onLine && state.perms.autoSync) syncSupabase();
+    });
+
+    document.getElementById("searchBox").addEventListener("input", renderRecords);
+    document.getElementById("typeFilter").addEventListener("change", renderRecords);
+
+    [
+      ["permWrite", "write"],
+      ["permDelete", "del"],
+      ["permAutoSync", "autoSync"],
+      ["permQueue", "queue"]
+    ].forEach(([id, key]) => {
+      document.getElementById(id).addEventListener("change", e => {
+        state.perms[key] = e.target.checked;
+        if (key === "write") closeAddIfDenied();
+        saveState();
+        notify("");
+        logEvent(`تحديث ${key} = ${e.target.checked}`);
+        renderRecords();
+      });
+    });
+
+    document.getElementById("saveSbBtn").addEventListener("click", () => {
+      const url = document.getElementById("sbUrl").value.trim();
+      const key = document.getElementById("sbKey").value.trim();
+      const table = document.getElementById("sbTable").value.trim() || "erp_records";
+      if (url.includes("workers.dev")) {
+        return notify("يُمنع استخدام رابط workers.dev؛ أدخل رابط Supabase المباشر.", true);
+      }
+      state.sb = { url, key, table };
+      saveState();
+      logEvent("تم حفظ إعدادات Supabase.");
+      notify("تم حفظ إعدادات Supabase.");
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "morsl-erp-backup.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      logEvent("تم تصدير نسخة JSON.");
+      notify("تم تصدير النسخة الاحتياطية.");
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state = structuredClone(defaultState);
+      closeAddIfDenied();
+      saveState();
+      logEvent("تمت إعادة الضبط المحلية.");
+      notify("تمت إعادة الضبط.");
+      renderAll();
+    });
+
+    window.addEventListener("online", () => {
+      setNetStatus("online");
+      logEvent("عاد الاتصال بالشبكة.");
+      if (state.perms.autoSync) syncSupabase();
+    });
+
+    window.addEventListener("offline", () => {
+      setNetStatus("offline");
+      logEvent("انقطع الاتصال بالشبكة.");
+    });
+
+    renderAll();
+    scanEngines();
+  </script>
+</body>
+</html>
