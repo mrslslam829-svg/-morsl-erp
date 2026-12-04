@@ -86,6 +86,18 @@
       opacity: 0.6;
       cursor: not-allowed;
     }
+    .morsl-offline-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      background: #1f2937;
+      color: #93c5fd;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
     .morsl-gate-msg {
       margin-top: 12px;
       font-size: 13px;
@@ -130,6 +142,7 @@
           <input id="morsl-password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
         </div>
         <button id="morsl-login-submit" class="morsl-gate-btn" type="submit">تسجيل الدخول</button>
+        <button id="morsl-offline-login" class="morsl-offline-btn" type="button">الدخول بالوضع المحلي للمنشأة (Offline)</button>
         <div id="morsl-gate-msg" class="morsl-gate-msg"></div>
       </form>
     </div>
@@ -147,6 +160,7 @@
   const emailEl = document.getElementById('morsl-email');
   const passwordEl = document.getElementById('morsl-password');
   const submitEl = document.getElementById('morsl-login-submit');
+  const offlineBtn = document.getElementById('morsl-offline-login');
   const msgEl = document.getElementById('morsl-gate-msg');
 
   function setMessage(text) {
@@ -189,6 +203,10 @@
 
   async function checkInitialSession() {
     try {
+      if (localStorage.getItem('morsl_local_session') === EXPECTED_ORG_ID) {
+        unlockApp();
+        return;
+      }
       const client = getClient();
       const { data, error } = await client.auth.getSession();
       if (error || !data.session) {
@@ -200,6 +218,11 @@
       lockApp(err.message || 'تعذر التحقق من الجلسة.');
     }
   }
+
+  offlineBtn.addEventListener('click', function () {
+    localStorage.setItem('morsl_local_session', EXPECTED_ORG_ID);
+    unlockApp();
+  });
 
   formEl.addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -214,7 +237,8 @@
 
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error || !data.session) {
-        lockApp('بيانات الدخول غير صحيحة أو الحساب غير مفعل.');
+        const detail = error && error.message ? ' (' + error.message + ')' : '';
+        lockApp('بيانات الدخول غير صحيحة أو الحساب غير مفعل' + detail);
         return;
       }
 
@@ -229,6 +253,7 @@
   });
 
   logoutBtn.addEventListener('click', async function () {
+    localStorage.removeItem('morsl_local_session');
     try {
       const client = getClient();
       await client.auth.signOut();
@@ -242,7 +267,7 @@
     try {
       const client = getClient();
       client.auth.onAuthStateChange(async function (_event, session) {
-        if (!session) {
+        if (!session && localStorage.getItem('morsl_local_session') !== EXPECTED_ORG_ID) {
           lockApp('');
           return;
         }
