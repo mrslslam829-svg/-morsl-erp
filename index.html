@@ -1172,6 +1172,75 @@
       accObj.balance = (parseFloat(accObj.balance) || 0) + delta;
     }
 
+    function renderGeminiApiCard(containerEl) {
+      if (!containerEl) return;
+      const currentKey = getGeminiApiKey();
+      containerEl.innerHTML = `
+        <div class="gc-win">
+          <div class="gc-wtitle">
+            <span>🔑 ربط محرك الذكاء الاصطناعي Google Gemini API</span>
+            <span>${currentKey ? 'متصل ✅ (2.5 Pro / Flash)' : 'غير مربوط ⚠️'}</span>
+          </div>
+          <div class="gc-grid-form">
+            <div class="gc-fld" style="grid-column: 1 / -1;">
+              <label>مفتاح Google Gemini API Key</label>
+              <input type="password" id="gc-gemini-key-input" value="${escapeHtmlText(currentKey)}" placeholder="AIzaSy..." autocomplete="off" />
+            </div>
+          </div>
+          <div class="gc-acts">
+            <button type="button" class="gc-btn ok" id="gc-gemini-save-btn">💾 حفظ وتفعيل Gemini</button>
+            <button type="button" class="gc-btn info" id="gc-gemini-test-btn">🧪 اختبار الاتصال الآن</button>
+            <button type="button" class="gc-btn del" id="gc-gemini-clear-btn">مسح المفتاح</button>
+          </div>
+        </div>
+      `;
+
+      const saveKey = (keyVal) => {
+        const clean = String(keyVal || '').trim();
+        ctrlState.geminiApiKey = clean;
+        try {
+          if (clean) {
+            localStorage.setItem('GEMINI_API_KEY', clean);
+            localStorage.setItem('gc_gemini_api_key', clean);
+          } else {
+            localStorage.removeItem('GEMINI_API_KEY');
+            localStorage.removeItem('gc_gemini_api_key');
+          }
+        } catch (_) {}
+        saveAll();
+      };
+
+      containerEl.querySelector('#gc-gemini-save-btn')?.addEventListener('click', () => {
+        const val = containerEl.querySelector('#gc-gemini-key-input')?.value || '';
+        saveKey(val);
+        addLog(
+          val.trim()
+            ? 'تم حفظ وتفعيل مفتاح Google Gemini API بنجاح.'
+            : 'تم تفريغ مفتاح Google Gemini API.',
+          val.trim() ? 'ok' : 'warn'
+        );
+        renderTab();
+      });
+
+      containerEl.querySelector('#gc-gemini-test-btn')?.addEventListener('click', async () => {
+        const val = containerEl.querySelector('#gc-gemini-key-input')?.value || '';
+        saveKey(val);
+        if (!getGeminiApiKey()) {
+          addLog('أدخل مفتاح Gemini أولاً ثم اضغط اختبار الاتصال.', 'warn');
+          return;
+        }
+        addLog('جاري اختبار الاتصال بـ Gemini 2.5...', 'info');
+        const ans = await callGeminiIfConfigured('اختبار اتصال سريع: رد بكلمة "متصل" فقط.', '', false);
+        addLog(ans ? `نجح الاتصال بـ Gemini: ${ans}` : 'تعذر الاتصال بـ Gemini؛ تحقق من صحة المفتاح أو الشبكة.', ans ? 'ok' : 'warn');
+      });
+
+      containerEl.querySelector('#gc-gemini-clear-btn')?.addEventListener('click', () => {
+        saveKey('');
+        addLog('تم مسح مفتاح Gemini.', 'warn');
+        renderTab();
+      });
+    }
+
     function renderCurrencyManagerCard(rootEl) {
       if (!rootEl) return;
       const curList = getCurrencyList();
@@ -1546,56 +1615,12 @@
 
       if (isSovereignOrLeadershipQuery(q)) {
         openedTab = 'sovereign';
-        reply = t('تم فتح غرفة القيادة السيادية (رمز الدخول 2026) للتحكم الكامل بالسيادة والاشتراكات والتجميد والمراقبة.', 'Opened Sovereign Command Center (PIN 2026).');
-      } else if (n.includes('صيانه') || n.includes('اصلاح النظام') || n.includes('فحص النظام') || n.includes('self heal')) {
-        const h = runSelfHealingEngine(false);
-        const gem = await callGeminiIfConfigured(`${q}\nنتيجة الفحص الآلي: ${h.msg}`, `Sales=${sSum}, Purchases=${pSum}, Cash=${cf.currentCash}`, true);
-        reply = gem ? `${h.msg}\n\n${gem}` : h.msg;
-      } else if (n.includes('جدول حي') || n.includes('ابني جدول') || n.includes('انشئ جدول')) {
-        liveTable = {
-          title: t('جدول تحليل سريع مولّد من النظام', 'Live System Summary Table'),
-          headers: [t('المؤشر', 'Metric'), t('القيمة', 'Value')],
-          rows: [
-            [t('إجمالي المبيعات', 'Total Sales'), sSum.toLocaleString()],
-            [t('إجمالي المشتريات', 'Total Purchases'), pSum.toLocaleString()],
-            [t('السيولة الحالية', 'Current Cash'), cf.currentCash.toLocaleString()],
-            [t('عدد الأصناف', 'Items Count'), String(d.items.length)]
-          ]
-        };
-        const gem = await callGeminiIfConfigured(q, `Sales=${sSum}, Purchases=${pSum}, Cash=${cf.currentCash}`, false);
-        reply = gem || t('تم إنشاء الجدول الحي أسفل المحادثة؛ يمكنك طلب أي أعمدة أو بيانات إضافية.', 'Generated live table below chat.');
-      } else if (n.includes('اضف صنف') || n.includes('صنف جديد') || n.includes('add item')) {
-        const nameMatch = q.match(/(?:صنف|item)\s+([^\s،,0-9]+)/i);
-        const priceMatch = q.match(/(?:بسعر|سعر|price)\s*(\d+(?:\.\d+)?)/i);
-        const qtyMatch = q.match(/(?:كميه|بكميه|qty)\s*(\d+(?:\.\d+)?)/i);
-        const itemName = nameMatch ? nameMatch[1] : t('صنف ذكي', 'Smart Item');
-        const price = priceMatch ? (parseFloat(priceMatch[1]) || 2500) : 2500;
-        const qty = qtyMatch ? (parseFloat(qtyMatch[1]) || 10) : 10;
-        const sku = 'ITM-' + Date.now().toString().slice(-4);
-        d.items.push({ sku, barcode: '6281' + Date.now().toString().slice(-8), name: itemName, unit: t('حبة', 'PCS'), qty, avgCost: Math.round(price * 0.8), price, warehouse: docState.warehouse, reorderPoint: 5, expiryDate: '2027-12-31', batchNo: 'AI-BATCH' });
-        appendImmutableAudit('AI_ADD_ITEM', 'inventory_items', sku, null, { sku, name: itemName, qty, price });
-        saveAll();
-        openedTab = 'inventory';
-        reply = t(`تمت إضافة الصنف (${itemName}) برمز ${sku} وكمية ${qty} بسعر ${price.toLocaleString()} وترحيله للمخزون.`, `Added item ${itemName} (${sku}), qty ${qty}, price ${price.toLocaleString()}.`);
-      } else if (n.includes('سجل فاتوره') || n.includes('اصدر فاتوره') || n.includes('فاتوره') || n.includes('invoice')) {
-        if (!enforceSupremeGuards('AI Invoice').ok) {
-          reply = t('تعذر إصدار الفاتورة بسبب قيود السيادة أو الدوام أو التجميد.', 'Blocked by Supreme Guards.');
-        } else {
-          const amtMatch = q.match(/(\d+(?:\.\d+)?)/);
-          const amt = amtMatch ? (parseFloat(amtMatch[1]) || 5000) : 5000;
-          const docNo = 'INV-AI-' + Date.now().toString().slice(-5);
-          const rec = { id: docNo, docNo, docDate: new Date().toISOString().slice(0, 10), paymentMethod: 'نقد', partyName: t('عميل أمر AI', 'AI Customer'), currency: ctrlState.defaultCurrency, warehouse: docState.warehouse, costCenter: 'المركز الرئيسي', discount: 0, tax: 0, paidAmount: amt, changeAmount: 0, total: amt, pos: false, lines: [{ sku: 'ITM-001', barcode: '628100000001', name: t('دقيق أبيض', 'White Flour'), unit: t('كيس', 'Bag'), qty: 1, price: amt }] };
-          await finalizeInvoicePosting(rec, true, false);
-          openedTab = 'sales';
-          reply = t(`تم تسجيل وترحيل فاتورة المبيعات ${docNo} بقيمة ${amt.toLocaleString()} ${ctrlState.defaultCurrency}.`, `Posted sales invoice ${docNo} for ${amt.toLocaleString()}.`);
-        }
-      } else if (n.includes('الطيار الالي') || n.includes('autopilot')) {
-        reply = await runFullBusinessAutopilot();
+        reply = t('تم فتح غرفة القيادة السيادية (رمز الدخول 2026).', 'Opened Sovereign Command Center (PIN 2026).');
       } else {
-        const scr = resolveScreenFromQuery(q);
         const gem = await callGeminiIfConfigured(
           q,
-          `Org=${ctrlState.orgName}, Currency=${ctrlState.defaultCurrency}, Sales=${sSum}, Purchases=${pSum}, Cash=${cf.currentCash}, Forecast30d=${cf.day30}`
+          `Org=${ctrlState.orgName}, Currency=${ctrlState.defaultCurrency}, Sales=${sSum}, Purchases=${pSum}, Cash=${cf.currentCash}, Forecast30d=${cf.day30}`,
+          n.includes('صيانه') || n.includes('تحليل') || n.includes('استشاره')
         );
         if (gem) {
           const parsed = applyAiControlTags(gem);
@@ -1603,14 +1628,17 @@
           if (parsed.openedTab) openedTab = parsed.openedTab;
           if (parsed.liveTable) liveTable = parsed.liveTable;
           if (parsed.liveWidget) liveWidget = parsed.liveWidget;
-        } else if (scr) {
-          openedTab = scr.tabId;
-          reply = t(`تم فتح شاشة ${scr.labelAr}.`, `Opened ${scr.labelEn}.`);
         } else {
-          reply = t(
-            'أنا جاهز للحديث معك في أي موضوع (ثقافة، استشارات، نكت، تجارة، أو برمجة) والتحكم بالنظام؛ أضف مفتاح Gemini API Key في الإعدادات لتفعيل الذكاء الكامل، أو اطلب فتح شاشة أو إضافة صنف أو صيانة النظام.',
-            'Ready to chat on any topic and control the system; add your Gemini API Key in Settings for full AI responses, or ask to open a tab, add an item, or run self-heal.'
-          );
+          const scr = resolveScreenFromQuery(q);
+          if (scr) {
+            openedTab = scr.tabId;
+            reply = t(`تم فتح شاشة ${scr.labelAr}.`, `Opened ${scr.labelEn}.`);
+          } else {
+            reply = t(
+              'لم يتم العثور على مفتاح Gemini API؛ أضفه في بطاقة «🔑 ربط محرك الذكاء الاصطناعي Google Gemini API» واحفظه لتفعيل الذكاء الكامل.',
+              'Gemini API key not set; add and save it in the Gemini API card to enable full AI.'
+            );
+          }
         }
       }
 
@@ -1968,6 +1996,7 @@
 
       const totalRev = tenantsList.filter((x) => x.status === 'نشط').reduce((s, x) => s + (parseFloat(x.price) || 199), 0);
       body.innerHTML = `
+        <div id="sov-gemini-box"></div>
         <div class="gc-win">
           <div class="gc-wtitle sovereign"><span>👑 ${t('غرفة القيادة السيادية', 'Sovereign Command Center')}</span><span>${tenantsList.length} Tenants</span></div>
           <div class="gc-kpi-grid">
@@ -1989,6 +2018,7 @@
         </div>
         <div id="sov-fx-box"></div>
       `;
+      renderGeminiApiCard(body.querySelector('#sov-gemini-box'));
       renderCurrencyManagerCard(body.querySelector('#sov-fx-box'));
       body.querySelector('#sov-lock-gate')?.addEventListener('click', () => { sovereignModeActive = false; ghostTenant = null; switchToTab('control'); });
       body.querySelector('#sup-save-guards')?.addEventListener('click', () => {
@@ -2552,18 +2582,17 @@
 
     function renderSettingsTab(body) {
       const curList = getCurrencyList();
-      const gemKey = getGeminiApiKey();
       body.innerHTML = `
+        <div id="st-gemini-box"></div>
         <div class="gc-win">
-          <div class="gc-wtitle sovereign"><span>${t('الإعدادات والربط مع Gemini وغرفة السيادة', 'Settings, Gemini & Sovereignty')}</span><button type="button" class="gc-btn owner sm" id="st-open-sovereign-top">${t('👑 السيادة (2026)', '👑 Sovereign (2026)')}</button></div>
+          <div class="gc-wtitle sovereign"><span>${t('الإعدادات والسيادة', 'Settings & Sovereignty')}</span><button type="button" class="gc-btn owner sm" id="st-open-sovereign-top">${t('👑 السيادة (2026)', '👑 Sovereign (2026)')}</button></div>
           <div class="gc-grid-form">
             <div class="gc-fld"><label>${t('المنشأة', 'Org Name')}</label><input type="text" id="st-name" value="${escapeHtmlText(ctrlState.orgName)}" /></div>
-            <div class="gc-fld"><label>Google Gemini API Key</label><input type="password" id="st-gemini" value="${escapeHtmlText(gemKey)}" placeholder="AIza..." /></div>
             <div class="gc-fld"><label>${t('الدور', 'Role')}</label><select id="st-role"><option value="CASHIER" ${ctrlState.currentRole === 'CASHIER' ? 'selected' : ''}>CASHIER</option><option value="SUPERVISOR" ${ctrlState.currentRole === 'SUPERVISOR' ? 'selected' : ''}>SUPERVISOR</option><option value="CFO" ${ctrlState.currentRole === 'CFO' ? 'selected' : ''}>CFO</option></select></div>
             <div class="gc-fld"><label>${t('العملة الأساسية', 'Base Currency')}</label><select id="st-cur">${curList.map((c) => `<option value="${escapeHtmlText(c)}" ${ctrlState.defaultCurrency === c ? 'selected' : ''}>${escapeHtmlText(c)}</option>`).join('')}</select></div>
           </div>
           <div class="gc-acts">
-            <button type="button" class="gc-btn ok" id="st-save">${t('حفظ الإعدادات وGemini', 'Save Settings & Gemini')}</button>
+            <button type="button" class="gc-btn ok" id="st-save">${t('حفظ الإعدادات', 'Save Settings')}</button>
             <button type="button" class="gc-btn info" id="st-google-login">${t('🔑 ربط Google', '🔑 Google Sign-In')}</button>
             <button type="button" class="gc-btn vision" id="st-verify-chain">${t('فحص سلسلة SHA-256', 'Verify SHA-256')}</button>
           </div>
@@ -2574,13 +2603,11 @@
           <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الوقت', 'Time')}</th><th>${t('الدور', 'Role')}</th><th>${t('العملية', 'Action')}</th><th>${t('المرجع', 'Ref')}</th><th>SHA-256</th></tr></thead><tbody>${auditTrail.slice(0, 20).map((x) => `<tr><td>${escapeHtmlText(x.timestamp.slice(0, 19).replace('T', ' '))}</td><td>${escapeHtmlText(x.actorRole)}</td><td>${escapeHtmlText(x.action)}</td><td>${escapeHtmlText(x.refId)}</td><td>${escapeHtmlText(x.hash)}</td></tr>`).join('')}</tbody></table></div>
         </div>
       `;
+      renderGeminiApiCard(body.querySelector('#st-gemini-box'));
       renderCurrencyManagerCard(body.querySelector('#st-fx-box'));
       body.querySelector('#st-open-sovereign-top')?.addEventListener('click', () => switchToTab('sovereign'));
       body.querySelector('#st-save')?.addEventListener('click', () => {
         ctrlState.orgName = body.querySelector('#st-name')?.value || 'الحاسوب العالمي';
-        const gk = (body.querySelector('#st-gemini')?.value || '').trim();
-        ctrlState.geminiApiKey = gk;
-        try { if (gk) localStorage.setItem('GEMINI_API_KEY', gk); else localStorage.removeItem('GEMINI_API_KEY'); } catch (_) {}
         ctrlState.currentRole = body.querySelector('#st-role')?.value || 'CFO';
         ctrlState.defaultCurrency = body.querySelector('#st-cur')?.value || 'YER';
         saveAll(); addLog(t('تم حفظ الإعدادات.', 'Saved settings.'), 'ok'); renderTab();
@@ -2632,7 +2659,7 @@
           <div class="gc-ai-portal">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
               <strong>🧠 ${t('العقل التنفيذي ومهندس الصيانة للحاسوب العالمي', 'Global Computer AI Executive & Self-Heal')}</strong>
-              <span>${getGeminiApiKey() ? 'Pro + Flash ✅' : t('وضع الأوامر الذكية السحابي', 'Cloud Smart Command')}</span>
+              <span>${getGeminiApiKey() ? 'Gemini 2.5 Pro + Flash ✅' : t('بانتظار مفتاح Gemini API', 'Awaiting Gemini API Key')}</span>
             </div>
             <div class="gc-ai-feed">${aiCommandHistory.map((m) => `<div class="gc-ai-line"><strong>${m.role === 'user' ? t('أنت:', 'You:') : t('العقل:', 'AI:')}</strong> ${formatAiHtml(m.text)}</div>`).join('')}</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
