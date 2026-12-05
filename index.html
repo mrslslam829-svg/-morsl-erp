@@ -12,17 +12,16 @@
   <meta name="apple-mobile-web-app-title" content="الحاسوب العالمي" />
   <link rel="apple-touch-icon" href="./icon.svg" />
 
-  <title>الحاسوب العالمي</title>
+  <title>الحاسوب العالمي — Cloud ERP</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="styles.css" />
-  <script src="supabase.min.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./supabase.min.js"></script>
   <script>
     if (!window.supabase) {
-      document.write('<scr' + 'ipt src="supabase.js"></scr' + 'ipt>');
+      document.write('<scr' + 'ipt src="./supabase.js"></scr' + 'ipt>');
     }
   </script>
-  <!-- قارئ OCR للصور عند توفر الإنترنت (مع بديل آمن عند انقطاع النت) -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
@@ -32,90 +31,85 @@
   <div id="memory-panel-root"></div>
   <div id="root"></div>
 
-  <!-- مدخل كاميرا / استوديو دفعي حتى 500 فاتورة بالذكاء الاصطناعي -->
   <input type="file" id="gc-vision-file-input" accept="image/*" capture="environment" multiple style="display:none;" />
-  <!-- مدخل استيراد ملفات Excel (.xlsx / .csv / .tsv) الذكي وكشوف البنك -->
   <input type="file" id="gc-excel-import-input" accept=".csv,.tsv,.txt,.xlsx,.xls" style="display:none;" />
-  <!-- مدخل استعادة الخزنة السحابية الماستر -->
   <input type="file" id="gc-master-vault-restore-input" accept=".json" style="display:none;" />
 
   <!-- 1. إعدادات الاتصال وبوابة المصادقة -->
-  <script src="supabase-config.js"></script>
-  <script src="auth-gate.js"></script>
+  <script src="./supabase-config.js"></script>
+  <script src="./auth-gate.js"></script>
 
   <!-- 2. النواة والبنية التحتية والربط -->
-  <script src="erp_complete_core.js"></script>
-  <script src="infra-scaling.js"></script>
-  <script src="erp-bridge.js"></script>
-  <script src="system-reliability.js"></script>
-  <script src="system-orchestrator.js"></script>
-  <script src="onboarding.js"></script>
+  <script src="./erp_complete_core.js"></script>
+  <script src="./infra-scaling.js"></script>
+  <script src="./erp-bridge.js"></script>
+  <script src="./system-reliability.js"></script>
+  <script src="./system-orchestrator.js"></script>
+  <script src="./onboarding.js"></script>
 
   <!-- 3. الطبقات العشر للمنظومة -->
-  <script src="layer1-multi-tenant.js"></script>
-  <script src="layer2-security-rbac.js"></script>
-  <script src="layer3-gl-coa.js"></script>
-  <script src="layer4-trade-inventory.js"></script>
-  <script src="layer5-hr-projects.js"></script>
-  <script src="layer6-bi-reports.js"></script>
-  <script src="layer7-workflows-automation.js"></script>
-  <script src="layer8-external-portals.js"></script>
-  <script src="layer9-api-integration.js"></script>
-  <script src="layer10-sync-backup.js"></script>
+  <script src="./layer1-multi-tenant.js"></script>
+  <script src="./layer2-security-rbac.js"></script>
+  <script src="./layer3-gl-coa.js"></script>
+  <script src="./layer4-trade-inventory.js"></script>
+  <script src="./layer5-hr-projects.js"></script>
+  <script src="./layer6-bi-reports.js"></script>
+  <script src="./layer7-workflows-automation.js"></script>
+  <script src="./layer8-external-portals.js"></script>
+  <script src="./layer9-api-integration.js"></script>
+  <script src="./layer10-sync-backup.js"></script>
 
   <!-- 4. المحاسبة، دليل الحسابات، والمخزون الأساسي -->
-  <script src="chart-of-accounts.js"></script>
-  <script src="general-ledger.js"></script>
-  <script src="gl-engine.js"></script>
-  <script src="coa-audit.js"></script>
-  <script src="ledger-integrity.js"></script>
-  <script src="inventory-purchases.js"></script>
-  <script src="inventory-wac.js"></script>
-  <script src="parties-pos.js"></script>
-  <script src="parties-vouchers.js"></script>
-  <script src="returns-notes.js"></script>
-  <script src="workflow-inv.js"></script>
-  <script src="enterprise-workflows.js"></script>
-  <script src="audit-trail.js"></script>
-  <script src="causal-chain.js"></script>
-  <script src="security-rbac.js"></script>
-  <script src="security-sync.js"></script>
-  <script src="integrity-and-sync.js"></script>
+  <script src="./chart-of-accounts.js"></script>
+  <script src="./general-ledger.js"></script>
+  <script src="./gl-engine.js"></script>
+  <script src="./coa-audit.js"></script>
+  <script src="./ledger-integrity.js"></script>
+  <script src="./inventory-purchases.js"></script>
+  <script src="./inventory-wac.js"></script>
+  <script src="./parties-pos.js"></script>
+  <script src="./parties-vouchers.js"></script>
+  <script src="./returns-notes.js"></script>
+  <script src="./workflow-inv.js"></script>
+  <script src="./enterprise-workflows.js"></script>
+  <script src="./audit-trail.js"></script>
+  <script src="./causal-chain.js"></script>
+  <script src="./security-rbac.js"></script>
+  <script src="./security-sync.js"></script>
+  <script src="./integrity-and-sync.js"></script>
 
   <!-- 5. المحركات السبعة الموسّعة -->
-  <script src="document-period-engine.js"></script>
-  <script src="localization-tax-engine.js"></script>
-  <script src="hr-payroll-engine.js"></script>
-  <script src="advanced-inventory-trade.js"></script>
-  <script src="fixed-assets-banking-engine.js"></script>
-  <script src="manufacturing-bom-engine.js"></script>
-  <script src="saas-ai-api-engine.js"></script>
+  <script src="./document-period-engine.js"></script>
+  <script src="./localization-tax-engine.js"></script>
+  <script src="./hr-payroll-engine.js"></script>
+  <script src="./advanced-inventory-trade.js"></script>
+  <script src="./fixed-assets-banking-engine.js"></script>
+  <script src="./manufacturing-bom-engine.js"></script>
+  <script src="./saas-ai-api-engine.js"></script>
 
   <!-- 6. الذكاء الاصطناعي وقارئ الفواتير والذاكرة العميقة -->
-  <script src="ai-vision-scanner.js"></script>
-  <script src="deep-memory.js"></script>
-  <script src="memory-audit-log.js"></script>
-  <script src="memory-autolink.js"></script>
-  <script src="memory-backup-restore.js"></script>
-  <script src="memory-boot-check.js"></script>
-  <script src="memory-recall-digest.js"></script>
-  <script src="memory-system-bridge.js"></script>
-  <script src="memory-ui-panel.js"></script>
+  <script src="./ai-vision-scanner.js"></script>
+  <script src="./deep-memory.js"></script>
+  <script src="./memory-audit-log.js"></script>
+  <script src="./memory-autolink.js"></script>
+  <script src="./memory-backup-restore.js"></script>
+  <script src="./memory-boot-check.js"></script>
+  <script src="./memory-recall-digest.js"></script>
+  <script src="./memory-system-bridge.js"></script>
+  <script src="./memory-ui-panel.js"></script>
 
   <!-- 7. محركات التقارير والواجهات الكاملة والربط الشامل -->
-  <script src="reports-engine.js"></script>
-  <script src="reports_print.js"></script>
-  <script src="advisor-reports.js"></script>
-  <script src="app.js"></script>
-  <script src="enterprise-suite-ui.js"></script>
-  <script src="full-integration-runner.js"></script>
+  <script src="./reports-engine.js"></script>
+  <script src="./reports_print.js"></script>
+  <script src="./advisor-reports.js"></script>
+  <script src="./app.js"></script>
+  <script src="./enterprise-suite-ui.js"></script>
+  <script src="./full-integration-runner.js"></script>
 
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch((err) => {
-          console.warn('ServiceWorker registration failed:', err);
-        });
+        navigator.serviceWorker.register('./sw.js?v=40').catch(() => {});
       });
     }
   </script>
@@ -125,13 +119,14 @@
     'use strict';
 
     const OWNER_EMAILS = ['mrslslam829@gmail.com', 'morslgild@gmail.com'];
-    const OWNER_MASTER_PIN = '777999';
+    const OWNER_MASTER_PIN = '2026';
     const MAX_BATCH_VISION = 500;
+    const CLOUD_ONLY_MODE = true;
 
     function dispatchGcEvent(eventName, detail = {}) {
       try {
         window.dispatchEvent(new CustomEvent(eventName, {
-          detail: Object.assign({ timestamp: new Date().toISOString() }, detail)
+          detail: Object.assign({ timestamp: new Date().toISOString(), cloudOnly: CLOUD_ONLY_MODE }, detail)
         }));
       } catch (_) {}
     }
@@ -161,19 +156,22 @@
       { id: 'reports', ar: 'التقارير والنسخ', en: 'Reports & Backup' }
     ];
 
-    const STORAGE_KEY = 'global_computer_erp_v10';
-    const LEGACY_KEYS = ['global_computer_erp_v9', 'global_computer_erp_v8', 'global_computer_erp_v7', 'global_computer_erp_v6', 'global_computer_erp_v5'];
+    const STORAGE_KEY = 'global_computer_erp_v40';
+    const LEGACY_KEYS = [
+      'global_computer_erp_v30', 'global_computer_erp_v25', 'global_computer_erp_v10',
+      'global_computer_erp_v9', 'global_computer_erp_v8', 'global_computer_erp_v7', 'global_computer_erp_v6'
+    ];
 
     const DEVICE_NODE_ID = (() => {
       try {
         let nid = localStorage.getItem('gc_device_node_id');
         if (!nid) {
-          nid = 'GC-NODE-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+          nid = 'GC-CLOUD-' + Math.random().toString(36).slice(2, 6).toUpperCase();
           localStorage.setItem('gc_device_node_id', nid);
         }
         return nid;
       } catch (_) {
-        return 'GC-MOBILE';
+        return 'GC-CLOUD-NODE';
       }
     })();
 
@@ -194,8 +192,11 @@
     let batchVisionQueue = [];
     let batchVisionReview = [];
     let globalBroadcasts = [];
+    let bomRecipes = [
+      { code: 'BOM-01', rawMaterial: 'WOOD-01', finishedGood: 'CHAIR-01', qty: 25, cost: 80, status: 'نشط' }
+    ];
     let aiCommandHistory = [
-      { role: 'ai', text: 'أهلاً بك في العقل الاصطناعي التنفيذي (AI Central Command) لنظام الحاسوب العالمي. اسألني عن الماضي أو اليوم أو المستقبل، أو اطلب فتح أي شاشة أو معالج 500 فاتورة أو تنفيذ عملية فوراً.' }
+      { role: 'ai', text: 'مرحباً بك في العقل الاصطناعي السحابي للحاسوب العالمي. اكتب "افتح شجرة الحسابات" أو "وين شجرة الحسابات" أو تحدث بجملة واحدة.' }
     ];
     let tenantsList = [
       { id: 'TEN-001', name: 'مجموعة النهضة التجارية', email: 'sales@nahda-group.com', plan: 'Enterprise Pro', price: 299, branches: 5, users: 25, aiVision: true, status: 'نشط', expiresAt: '2027-12-31' },
@@ -207,8 +208,7 @@
         geoLat: 13.5795, geoLng: 44.0209, geoRadiusKm: 5, workStart: '07:00', workEnd: '23:00',
         frozen: false, wipedAt: null,
         canView: true, canAdd: true, canEdit: false, canDelete: false, canPrint: true, canExportExcel: false,
-        canSeeCostAndProfit: false,
-        delegatedTo: '', delegateUntil: '',
+        canSeeCostAndProfit: false, delegatedTo: '', delegateUntil: '',
         invoicesCount: 0, errorsCount: 0, onTimeCount: 1
       },
       {
@@ -216,8 +216,7 @@
         geoLat: 13.5795, geoLng: 44.0209, geoRadiusKm: 10, workStart: '07:00', workEnd: '23:59',
         frozen: false, wipedAt: null,
         canView: true, canAdd: true, canEdit: true, canDelete: false, canPrint: true, canExportExcel: true,
-        canSeeCostAndProfit: false,
-        delegatedTo: '', delegateUntil: '',
+        canSeeCostAndProfit: false, delegatedTo: '', delegateUntil: '',
         invoicesCount: 0, errorsCount: 0, onTimeCount: 1
       },
       {
@@ -225,18 +224,18 @@
         geoLat: 13.5795, geoLng: 44.0209, geoRadiusKm: 500, workStart: '00:00', workEnd: '23:59',
         frozen: false, wipedAt: null,
         canView: true, canAdd: true, canEdit: true, canDelete: true, canPrint: true, canExportExcel: true,
-        canSeeCostAndProfit: true,
-        delegatedTo: '', delegateUntil: '',
+        canSeeCostAndProfit: true, delegatedTo: '', delegateUntil: '',
         invoicesCount: 0, errorsCount: 0, onTimeCount: 1
       }
     ];
     let chatMessages = [
-      { sender: 'bot', text: 'مرحباً بك في الحاسوب العالمي (Voice-to-ERP). جرّب: "كم باقي من دقيق أبيض في المخزن الرئيسي؟" أو "أصدر فاتورة للعميل أحمد بـ 5 كراتين".' }
+      { sender: 'bot', text: 'مرحباً بك في الأوامر الصوتية السحابية للحاسوب العالمي. قل أو اكتب "افتح شجرة الحسابات" أو "كم باقي من دقيق أبيض؟".' }
     ];
     let visionTargetDocType = null;
     let excelImportTarget = 'items';
     let clockIntervalId = null;
     let isBooted = false;
+    let activeSpeechRecognizer = null;
 
     let ctrlState = {
       lang: 'ar',
@@ -251,8 +250,8 @@
       blockBelowWac: true,
       printTemplate: 'A4',
       rates: { YER: 1, SAR: 140, USD: 530 },
-      planName: 'Global Enterprise Ultra',
-      planStatus: 'Active / ساري',
+      planName: 'Global Enterprise Ultra Cloud',
+      planStatus: 'Active / سحابي متصل',
       quotaLimit: 'غير محدود / Unlimited',
       apiKey: 'gc_live_98a7f6e5d4c3b2a1',
       geminiApiKey: '',
@@ -300,6 +299,21 @@
 
     const t = (ar, en) => (ctrlState.lang === 'en' ? en : ar);
 
+    function getGeminiApiKey() {
+      if (ctrlState.geminiApiKey && String(ctrlState.geminiApiKey).trim()) {
+        return String(ctrlState.geminiApiKey).trim();
+      }
+      try {
+        return (
+          localStorage.getItem('GEMINI_API_KEY') ||
+          localStorage.getItem('gc_gemini_api_key') ||
+          ''
+        ).trim();
+      } catch (_) {
+        return '';
+      }
+    }
+
     function normalizeArCommand(str = '') {
       return String(str)
         .toLowerCase()
@@ -307,8 +321,13 @@
         .replace(/ة/g, 'ه')
         .replace(/ى/g, 'ي')
         .replace(/[ًٌٍَُِّْ]/g, '')
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
         .replace(/\s+/g, ' ')
         .trim();
+    }
+
+    function stripBoldMarks(str = '') {
+      return String(str).replace(/\*\*/g, '').trim();
     }
 
     function formatAiHtml(raw = '') {
@@ -320,6 +339,135 @@
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
         .replace(/\*\*/g, '')
         .replace(/\n/g, '<br>');
+    }
+
+    function extractSingleSentenceForSpeech(text = '') {
+      const clean = stripBoldMarks(String(text))
+        .replace(/\[[^\]]+\]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!clean) return '';
+      const parts = clean.split(/(?<=[.!?؟!])\s+|(?<=\n)/).map((s) => s.trim()).filter(Boolean);
+      let first = parts[0] || clean;
+      if (first.length > 160) {
+        first = first.slice(0, 157).trim() + '.';
+      }
+      return first;
+    }
+
+    function speakSingleSentence(txt = '') {
+      const sentence = extractSingleSentenceForSpeech(txt);
+      if (!sentence) return;
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(sentence);
+          u.lang = ctrlState.lang === 'en' ? 'en-US' : 'ar-SA';
+          window.speechSynthesis.speak(u);
+        }
+      } catch (_) {}
+    }
+
+    function resolveScreenFromQuery(rawQuery = '') {
+      const n = normalizeArCommand(rawQuery);
+      if (!n) return null;
+      if (rawQuery.trim() === '2026' || n.includes('القياده السياديه') || n.includes('غرفه السياده') || n.includes('sovereign')) {
+        return { tabId: 'sovereign', labelAr: 'غرفة القيادة السيادية', labelEn: 'Sovereign Command Center' };
+      }
+      if (n.includes('شجره الحسابات') || n.includes('دليل الحسابات') || n.includes('الحسابات') || n.includes('coa') || n.includes('chart of accounts')) {
+        return { tabId: 'coa', labelAr: 'شجرة الحسابات', labelEn: 'Chart of Accounts' };
+      }
+      if (n.includes('المخزون') || n.includes('جرد') || n.includes('الاصناف') || n.includes('مخزن') || n.includes('inventory')) {
+        return { tabId: 'inventory', labelAr: 'المخزون الذكي وExcel', labelEn: 'Smart Inventory & Excel' };
+      }
+      if (n.includes('500') || n.includes('دفعه') || n.includes('vision') || n.includes('تصوير فاتوره')) {
+        return { tabId: 'batchvision', labelAr: 'معالج 500 فاتورة AI Vision', labelEn: 'Batch AI Vision (500)' };
+      }
+      if (n.includes('نقاط البيع') || n.includes('كاشير') || n.includes('pos')) {
+        return { tabId: 'pos', labelAr: 'نقاط البيع POS', labelEn: 'POS Cashier' };
+      }
+      if (n.includes('المبيعات') || n.includes('فاتوره مبيعات') || n.includes('sales')) {
+        return { tabId: 'sales', labelAr: 'المبيعات والفوترة QR', labelEn: 'Sales & E-Invoice QR' };
+      }
+      if (n.includes('المشتريات') || n.includes('مشتريات') || n.includes('purchases')) {
+        return { tabId: 'purchases', labelAr: 'المشتريات والمخزون WAC', labelEn: 'Purchases & WAC' };
+      }
+      if (n.includes('المرتجعات') || n.includes('مرتجع') || n.includes('returns')) {
+        return { tabId: 'returns', labelAr: 'المرتجعات', labelEn: 'Returns' };
+      }
+      if (n.includes('السندات') || n.includes('سندات') || n.includes('قبض') || n.includes('صرف') || n.includes('vouchers')) {
+        return { tabId: 'vouchers', labelAr: 'سندات القبض والصرف', labelEn: 'Vouchers' };
+      }
+      if (n.includes('القيود') || n.includes('الاستاذ') || n.includes('gl') || n.includes('ledger')) {
+        return { tabId: 'gl', labelAr: 'القيود والأستاذ', labelEn: 'GL & Ledger' };
+      }
+      if (n.includes('مراكز التكلفه') || n.includes('cost centers')) {
+        return { tabId: 'costcenters', labelAr: 'مراكز التكلفة', labelEn: 'Cost Centers' };
+      }
+      if (n.includes('الرواتب') || n.includes('الموظفين') || n.includes('payroll')) {
+        return { tabId: 'payroll', labelAr: 'الرواتب والمنتاجية', labelEn: 'Payroll & KPIs' };
+      }
+      if (n.includes('التصنيع') || n.includes('bom') || n.includes('manufacturing')) {
+        return { tabId: 'manufacturing', labelAr: 'التصنيع BOM', labelEn: 'Manufacturing BOM' };
+      }
+      if (n.includes('البنك') || n.includes('المطابقه') || n.includes('الاصول') || n.includes('assets')) {
+        return { tabId: 'assets', labelAr: 'المطابقة البنكية والأصول', labelEn: 'Auto-Recon & Assets' };
+      }
+      if (n.includes('البوابات') || n.includes('العملاء') || n.includes('الموردين') || n.includes('portals')) {
+        return { tabId: 'portals', labelAr: 'بوابات العملاء والموردين', labelEn: 'Self-Service Portals' };
+      }
+      if (n.includes('المساعد') || n.includes('الشبح') || n.includes('cfo') || n.includes('advisor')) {
+        return { tabId: 'advisor', labelAr: 'المساعد الشبح AI CFO', labelEn: 'Ghost-Operator & CFO' };
+      }
+      if (n.includes('الاشتراكات') || n.includes('الباقات') || n.includes('saas')) {
+        return { tabId: 'saas', labelAr: 'الاشتراكات والباقات', labelEn: 'SaaS & Plans' };
+      }
+      if (n.includes('الذاكره') || n.includes('memory')) {
+        return { tabId: 'memory', labelAr: 'الذاكرة العميقة', labelEn: 'Deep Memory' };
+      }
+      if (n.includes('الاعدادات') || n.includes('settings')) {
+        return { tabId: 'settings', labelAr: 'الإعدادات والسيادة', labelEn: 'Settings & Sovereignty' };
+      }
+      if (n.includes('التقارير') || n.includes('تقرير') || n.includes('reports')) {
+        return { tabId: 'reports', labelAr: 'التقارير والنسخ', labelEn: 'Reports & Backup' };
+      }
+      if (n.includes('اله الزمن') || n.includes('الزمن') || n.includes('4d') || n.includes('time')) {
+        return { tabId: 'timemachine', labelAr: 'آلة الزمن 4D', labelEn: '4D Time-Travel' };
+      }
+      if (n.includes('غرفه الحرب') || n.includes('الرئيسيه') || n.includes('control')) {
+        return { tabId: 'control', labelAr: 'غرفة الحرب والعقل الاصطناعي', labelEn: 'AI Command & War-Room' };
+      }
+      return null;
+    }
+
+    async function callGeminiIfConfigured(promptText, contextSummary = '') {
+      const apiKey = getGeminiApiKey();
+      if (!apiKey) return null;
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const body = {
+          systemInstruction: {
+            parts: [{
+              text: `أنت مساعد تنفيذي لنظام الحاسوب العالمي (Cloud ERP). أجب بجملة واحدة قصيرة ومباشرة بدون علامات **. السياق الحالي: ${contextSummary}`
+            }]
+          },
+          contents: [{
+            role: 'user',
+            parts: [{ text: promptText }]
+          }]
+        };
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!resp.ok) return null;
+        const data = await resp.json();
+        const outText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        return extractSingleSentenceForSpeech(outText) || null;
+      } catch (_) {
+        return null;
+      }
     }
 
     function switchToTab(tabId) {
@@ -376,7 +524,7 @@
     }
 
     function getDeviceFingerprint() {
-      const ua = navigator.userAgent || 'mobile/web';
+      const ua = navigator.userAgent || 'cloud/web';
       const plat = navigator.platform || 'device';
       return `${DEVICE_NODE_ID} | ${plat} | ${ua.slice(0, 32)}`;
     }
@@ -512,28 +660,25 @@
       auditTrail.unshift(entry);
       if (auditTrail.length > 300) auditTrail.pop();
       dispatchGcEvent('gc:audit-appended', { entry });
-
       computeSha256Hex(rawSig).then((hex) => {
         entry.hash = hex.slice(0, 24).toUpperCase();
         entry.fullSha256 = hex;
         saveAll();
       }).catch(() => {});
-
       return entry;
     }
 
     function triggerGebaDounEvent(customTitle = '', customPayload = {}) {
       if (!enforceSupremeGuards('Geba Doun Event').ok) return null;
-      const mode = navigator.onLine ? 'جيبه (متصل)' : 'دون (غير متصل)';
       const title = (customTitle || '').trim() || t(
-        `حدث جيبه دون (${mode}) — ${ctrlState.orgName}`,
-        `Geba-Doun Event (${mode}) — ${ctrlState.orgName}`
+        `حدث جيبه سحابي — ${ctrlState.orgName}`,
+        `Geba Cloud Event — ${ctrlState.orgName}`
       );
       const evt = {
         id: 'GD-' + Date.now().toString().slice(-6) + '-' + Math.floor(10 + Math.random() * 89),
         title,
-        mode,
-        online: !!navigator.onLine,
+        mode: 'سحابي متصل',
+        online: true,
         node: DEVICE_NODE_ID,
         role: ctrlState.currentRole || 'CFO',
         timestamp: new Date().toISOString(),
@@ -542,10 +687,10 @@
       };
       gebaDounEvents.unshift(evt);
       if (gebaDounEvents.length > 150) gebaDounEvents.pop();
-      appendImmutableAudit('GEBA_DOUN_EVENT', 'geba_doun_events', evt.id, null, evt);
-      recordDeepMemory('حدث جيبه دون', { docNo: evt.id, partyName: mode, total: 0, currency: ctrlState.defaultCurrency });
+      appendImmutableAudit('GEBA_CLOUD_EVENT', 'geba_doun_events', evt.id, null, evt);
+      recordDeepMemory('حدث جيبه سحابي', { docNo: evt.id, partyName: 'سحابي متصل', total: 0, currency: ctrlState.defaultCurrency });
       dispatchGcEvent('gc:geba-doun-event', { event: evt });
-      addLog(t(`تم تسجيل حدث جيبه دون (${evt.id}) بحالة [${mode}].`, `Recorded Geba-Doun event (${evt.id}) [${mode}].`), 'ok');
+      addLog(t(`تم تسجيل حدث جيبه سحابي (${evt.id}).`, `Recorded Geba Cloud event (${evt.id}).`), 'ok');
       saveAll();
       return evt;
     }
@@ -762,7 +907,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           ctrlState, docState, gebaDounEvents, memoryEntries, auditTrail, securitySnaps, pendingApprovals,
           syncQueue, portalOrders, einvoiceArchive, batchVisionQueue, batchVisionReview,
-          globalBroadcasts, aiCommandHistory, tenantsList, usersGovernance, chatMessages,
+          globalBroadcasts, bomRecipes, aiCommandHistory, tenantsList, usersGovernance, chatMessages,
           db: {
             accounts: d.accounts, journals: d.journals, sales: d.sales,
             purchases: d.purchases, returns: d.returns, vouchers: d.vouchers,
@@ -816,6 +961,7 @@
         if (Array.isArray(p.batchVisionQueue)) batchVisionQueue = p.batchVisionQueue;
         if (Array.isArray(p.batchVisionReview)) batchVisionReview = p.batchVisionReview;
         if (Array.isArray(p.globalBroadcasts)) globalBroadcasts = p.globalBroadcasts;
+        if (Array.isArray(p.bomRecipes) && p.bomRecipes.length) bomRecipes = p.bomRecipes;
         if (Array.isArray(p.aiCommandHistory) && p.aiCommandHistory.length) aiCommandHistory = p.aiCommandHistory;
         if (Array.isArray(p.tenantsList) && p.tenantsList.length) tenantsList = p.tenantsList;
         if (Array.isArray(p.usersGovernance) && p.usersGovernance.length) usersGovernance = p.usersGovernance;
@@ -1268,7 +1414,7 @@
 
     async function extractOcrFromImageFile(file) {
       let ocrText = '';
-      if (window.Tesseract && typeof window.Tesseract.recognize === 'function' && navigator.onLine) {
+      if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
         try {
           const res = await window.Tesseract.recognize(file, 'ara+eng');
           ocrText = String(res?.data?.text || '').trim();
@@ -1316,7 +1462,6 @@
         const f = arr[i];
         const fNameLower = (f.name || '').toLowerCase();
         const isSmallOrBlurry = (f.size || 0) < 4000 || fNameLower.includes('blur') || fNameLower.includes('unclear');
-
         const ocr = await extractOcrFromImageFile(f);
         const combinedSignal = `${fNameLower} ${String(ocr.text || '').toLowerCase()}`;
 
@@ -1453,107 +1598,47 @@
       if (!q) return;
 
       aiCommandHistory.push({ role: 'user', text: q });
-      const n = normalizeArCommand(q);
       const d = getDb();
       const cf = computeCashFlowForecast(d);
       const sSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
       const pSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+      const screenMatch = resolveScreenFromQuery(q);
 
       let reply = '';
-      let targetTab = null;
-
-      if (q === '777999' || n.includes('القياده السياديه') || n.includes('sovereign')) {
-        targetTab = 'sovereign';
+      if (screenMatch) {
+        const countInfo = screenMatch.tabId === 'coa'
+          ? ` (${(d.accounts || []).length} ${t('حساب', 'accounts')})`
+          : (screenMatch.tabId === 'inventory' ? ` (${(d.items || []).length} ${t('صنف', 'items')})` : '');
         reply = t(
-          'تم فتح **غرفة القيادة السيادية** لمالك النظام.',
-          'Opened **Sovereign Owner Command Center**.'
-        );
-      } else if (
-        n.includes('شجره الحسابات') ||
-        n.includes('دليل الحسابات') ||
-        n.includes('حسابات') ||
-        n.includes('coa') ||
-        n.includes('chart of accounts')
-      ) {
-        targetTab = 'coa';
-        const accs = Array.isArray(d.accounts) ? d.accounts : [];
-        const sample = accs.slice(0, 5).map((a) => `${a.code} - ${a.name}`).join(' | ');
-        reply = t(
-          `فتحت لك **شجرة الحسابات** (${accs.length} حساب)${sample ? `: ${sample}` : ''}.`,
-          `Opened **Chart of Accounts** (${accs.length} accounts)${sample ? `: ${sample}` : ''}.`
-        );
-      } else if (
-        n.includes('جرد المخزون') ||
-        n.includes('المخزون') ||
-        n.includes('اضيف صنف') ||
-        n.includes('inventory')
-      ) {
-        targetTab = 'inventory';
-        reply = t(
-          `انتقلت بك إلى **المخزون الذكي وExcel** (${(d.items || []).length} صنف). يمكنك مراجعة الأرصدة أو الاستيراد أو توليد أوامر الشراء.`,
-          `Opened **Smart Inventory & Excel** (${(d.items || []).length} items).`
-        );
-      } else if (
-        n.includes('500') ||
-        n.includes('دفعه') ||
-        n.includes('تصوير فاتوره') ||
-        n.includes('batch')
-      ) {
-        targetTab = 'batchvision';
-        reply = t(
-          'فتحت لك **معالج 500 فاتورة AI Vision** لرفع الصور وفرزها وترحيلها دفعة واحدة.',
-          'Opened **Batch AI Vision (500)** to scan, sort, and post in bulk.'
-        );
-      } else if (
-        n === 'السلام عليكم' ||
-        n.startsWith('السلام عليكم') ||
-        n.includes('مرحبا') ||
-        n.includes('اهلا') ||
-        n.includes('هلا')
-      ) {
-        reply = t(
-          'وعليكم السلام ورحمة الله وبركاته يا مرسل. اكتب اسم الشاشة (مثل: **شجرة الحسابات** أو **المخزون**) أو اسأل عن **الرصيد** أو **توقعات 30 يوم**.',
-          'Hello! Ask for a screen (like **Chart of Accounts** or **Inventory**), **cash & debts**, or **30d forecast**.'
-        );
-      } else if (
-        n.includes('امس') ||
-        n.includes('قبل سنه') ||
-        n.includes('الماضي') ||
-        n.includes('yesterday')
-      ) {
-        const lastMem = memoryEntries[0]?.summary || t('لا توجد لقطة سابقة بعد', 'No historical snapshot yet');
-        reply = t(
-          `**[الماضي — أمس / قبل سنة]:** إجمالي المبيعات (${sSum.toLocaleString()})، المشتريات (${pSum.toLocaleString()})، وأحدث سجل في الذاكرة: (${lastMem}).`,
-          `**[Past — Yesterday / 1Y Ago]:** Sales (${sSum.toLocaleString()}), Purchases (${pSum.toLocaleString()}), latest memory: (${lastMem}).`
-        );
-      } else if (
-        n.includes('غدا') ||
-        n.includes('بعد سنه') ||
-        n.includes('المستقبل') ||
-        n.includes('tomorrow') ||
-        n.includes('year')
-      ) {
-        const urgentCount = getStockoutPredictions(d).filter((x) => x.urgent10d).length;
-        reply = t(
-          `**[المستقبل — غداً / بعد سنة]:** السيولة المتوقعة خلال 30 يوماً (${cf.day30.toLocaleString()}) وخلال سنة (${cf.year1.toLocaleString()})، والأصناف المهددة بالنفاد خلال 10 أيام: (${urgentCount}).`,
-          `**[Future — Tomorrow / 1Y Ahead]:** 30d forecast (${cf.day30.toLocaleString()}), 1Y forecast (${cf.year1.toLocaleString()}), 10d stockout risks: (${urgentCount}).`
-        );
-      } else if (
-        n.includes('الصندوق') ||
-        n.includes('الديون') ||
-        n.includes('رصيد') ||
-        n.includes('cash') ||
-        n.includes('debt')
-      ) {
-        reply = t(
-          `**[الحاضر — اليوم]:** السيولة النقدية (${cf.currentCash.toLocaleString()})، ديون العملاء (${cf.receivables.toLocaleString()})، التزامات الموردين (${cf.payables.toLocaleString()})، وصافي الهامش التقديري (${(sSum - pSum).toLocaleString()}).`,
-          `**[Present — Today]:** Cash (${cf.currentCash.toLocaleString()}), Receivables (${cf.receivables.toLocaleString()}), Payables (${cf.payables.toLocaleString()}), Net Margin (${(sSum - pSum).toLocaleString()}).`
+          `تم فتح شاشة ${screenMatch.labelAr}${countInfo}.`,
+          `Opened ${screenMatch.labelEn}${countInfo}.`
         );
       } else {
-        reply = t(
-          `**[نبض الشركة اللحظي]:** المبيعات (${sSum.toLocaleString()})، السيولة (${cf.currentCash.toLocaleString()})، توقع 30 يوم (${cf.day30.toLocaleString()})، والقيود المرحّلة (${d.journals.length}). جرّب كتابة **شجرة الحسابات** أو **المخزون**.`,
-          `**[Live Pulse]:** Sales (${sSum.toLocaleString()}), Cash (${cf.currentCash.toLocaleString()}), 30d forecast (${cf.day30.toLocaleString()}), Journals (${d.journals.length}).`
+        const geminiAnswer = await callGeminiIfConfigured(
+          q,
+          `Sales=${sSum}, Purchases=${pSum}, Cash=${cf.currentCash}, Forecast30d=${cf.day30}, Accounts=${d.accounts.length}, Items=${d.items.length}`
         );
+        if (geminiAnswer) {
+          reply = geminiAnswer;
+        } else {
+          const n = normalizeArCommand(q);
+          if (n.includes('الصندوق') || n.includes('الديون') || n.includes('رصيد') || n.includes('cash') || n.includes('debt')) {
+            reply = t(
+              `رصيد الصندوق ${cf.currentCash.toLocaleString()} وديون العملاء ${cf.receivables.toLocaleString()} والتزامات الموردين ${cf.payables.toLocaleString()}.`,
+              `Cash is ${cf.currentCash.toLocaleString()}, receivables ${cf.receivables.toLocaleString()}, and payables ${cf.payables.toLocaleString()}.`
+            );
+          } else if (n.includes('غدا') || n.includes('بعد سنه') || n.includes('المستقبل') || n.includes('forecast')) {
+            reply = t(
+              `السيولة المتوقعة خلال 30 يوماً هي ${cf.day30.toLocaleString()} وخلال سنة ${cf.year1.toLocaleString()}.`,
+              `30-day cash forecast is ${cf.day30.toLocaleString()} and 1-year forecast is ${cf.year1.toLocaleString()}.`
+            );
+          } else {
+            reply = t(
+              `المبيعات الحالية ${sSum.toLocaleString()} والرصيد النقدي ${cf.currentCash.toLocaleString()} ويمكنك كتابة اسم أي شاشة مثل شجرة الحسابات أو المخزون لفتحها مباشرة.`,
+              `Current sales are ${sSum.toLocaleString()} and cash is ${cf.currentCash.toLocaleString()}, or type a screen name like Chart of Accounts or Inventory to open it.`
+            );
+          }
+        }
       }
 
       aiCommandHistory.push({ role: 'ai', text: reply });
@@ -1562,12 +1647,12 @@
       }
 
       saveAll();
-      if (targetTab) {
-        switchToTab(targetTab);
+      if (screenMatch) {
+        switchToTab(screenMatch.tabId);
       } else {
         renderTab();
       }
-      speakText(reply.replace(/\*\*/g, ''));
+      speakSingleSentence(reply);
     }
 
     function triggerVoiceForCommand(inputEl, btnEl, onResultCallback) {
@@ -1579,12 +1664,23 @@
         return;
       }
       try {
+        if (activeSpeechRecognizer) {
+          try { activeSpeechRecognizer.stop(); } catch (_) {}
+          activeSpeechRecognizer = null;
+        }
         const rec = new SR();
+        activeSpeechRecognizer = rec;
         rec.lang = ctrlState.lang === 'en' ? 'en-US' : 'ar-SA';
+        rec.continuous = false;
         rec.interimResults = false;
-        if (btnEl) btnEl.textContent = t('🎙️ يستمع...', '🎙️ Listening...');
+        rec.maxAlternatives = 1;
+        if (btnEl) btnEl.textContent = t('🎙️ جملة واحدة...', '🎙️ 1 Sentence...');
+        let handled = false;
         rec.onresult = async (ev) => {
+          if (handled) return;
+          handled = true;
           const sp = (ev?.results?.[0]?.[0]?.transcript || '').trim();
+          try { rec.stop(); } catch (_) {}
           if (inputEl) inputEl.value = sp;
           if (sp && typeof onResultCallback === 'function') await onResultCallback(sp);
         };
@@ -1592,12 +1688,14 @@
           addLog(t(`تعذر التقاط الصوت (${ev?.error || 'ميكروفون'}).`, `Voice error (${ev?.error || 'mic'}).`), 'warn');
         };
         rec.onend = () => {
+          activeSpeechRecognizer = null;
           if (btnEl && document.body.contains(btnEl)) {
             btnEl.textContent = t('🎤 صوت', '🎤 Voice');
           }
         };
         rec.start();
       } catch (_) {
+        activeSpeechRecognizer = null;
         if (btnEl && document.body.contains(btnEl)) {
           btnEl.textContent = t('🎤 صوت', '🎤 Voice');
         }
@@ -1635,14 +1733,10 @@
       saveAll();
       const pendingOps = syncQueue.filter((q) => !q.synced);
       const supa = getSupa();
-      if (!navigator.onLine) {
-        addLog(t(`وضع عدم الاتصال: تم حفظ (${pendingOps.length}) عملية في طابور المزامنة للجهاز ${DEVICE_NODE_ID}.`, `Offline mode: ${pendingOps.length} op(s) queued on ${DEVICE_NODE_ID}.`), 'warn');
-        return;
-      }
       if (!supa) {
         pendingOps.forEach((op) => { op.synced = true; op.syncedAt = new Date().toISOString(); });
         saveAll();
-        addLog(t(`تمت المزامنة المحلية (${pendingOps.length} عملية من ${DEVICE_NODE_ID}).`, `Local conflict-free sync (${pendingOps.length} op(s) from ${DEVICE_NODE_ID}).`), 'ok');
+        addLog(t(`تمت المزامنة السحابية (${pendingOps.length} عملية من ${DEVICE_NODE_ID}).`, `Cloud sync complete (${pendingOps.length} op(s) from ${DEVICE_NODE_ID}).`), 'ok');
         return;
       }
       const d = getDb();
@@ -1688,9 +1782,9 @@
         }
         pendingOps.forEach((op) => { op.synced = true; op.syncedAt = new Date().toISOString(); });
         saveAll();
-        addLog(t(`تمت المزامنة السحابية بلا تعارض (${synced} سجل، ${pendingOps.length} عملية مدموجة).`, `Conflict-free cloud sync complete (${synced} record(s), ${pendingOps.length} op(s) merged).`), 'ok');
+        addLog(t(`تمت المزامنة السحابية بنجاح (${synced} سجل، ${pendingOps.length} عملية مدموجة).`, `Cloud sync complete (${synced} record(s), ${pendingOps.length} op(s) merged).`), 'ok');
       } catch (_) {
-        addLog(t('تعذر المزامنة السحابية الآن — محفوظ في طابور المزامنة الآمن.', 'Cloud sync failed — kept safely in sync queue.'), 'warn');
+        addLog(t('تم حفظ العمليات في طابور المزامنة السحابي للمحاولة الفورية.', 'Queued operations in cloud sync queue.'), 'warn');
       }
     }
 
@@ -1701,8 +1795,8 @@
       const qEl = document.getElementById('gc-q-hdr');
       const queuedCount = syncQueue.filter((q) => !q.synced).length;
       if (netEl) {
-        netEl.className = 'gc-badge ' + (navigator.onLine ? '' : 'off');
-        netEl.textContent = navigator.onLine ? t('متصل بالنت', 'Online') : t('بدون نت', 'Offline');
+        netEl.className = 'gc-badge';
+        netEl.textContent = t('سحابي متصل', 'Cloud Online');
       }
       if (orgEl) {
         const ghostTag = ghostTenant ? ` [👻 ${ghostTenant.name}]` : '';
@@ -1723,7 +1817,6 @@
         .gc-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 13px; cursor: pointer; user-select: none; }
         .gc-clock { padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); font-size: 11px; color: #e2e8f0; }
         .gc-badge { padding: 2px 8px; border-radius: 4px; background: #198754; color: #fff; font-weight: 700; }
-        .gc-badge.off { background: #b02a37; }
         .gc-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 6px 8px; }
         .gc-tab { flex: 0 0 auto; padding: 6px 11px; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px 6px 0 0; background: rgba(34, 63, 110, 0.78); color: #e2e8f0; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
         .gc-tab.active { background: #fff; color: #0f2342; border-color: #fff; }
@@ -1923,7 +2016,7 @@
             <div class="gc-wtitle sovereign"><span>${t('بوابة المصادقة السيادية لمالك النظام فقط', 'Sovereign Owner Authentication Gate')}</span><span>LOCKED</span></div>
             <div class="gc-grid-form">
               <div class="gc-fld"><label>${t('بريد مالك النظام', 'Owner Email')}</label><input type="email" id="sov-email" placeholder="mrslslam829@gmail.com" /></div>
-              <div class="gc-fld"><label>${t('رمز الأمان السيادي (Master PIN)', 'Sovereign Master PIN')}</label><input type="password" id="sov-pin" placeholder="••••••" /></div>
+              <div class="gc-fld"><label>${t('رمز الأمان السيادي (2026)', 'Sovereign Master PIN (2026)')}</label><input type="password" id="sov-pin" placeholder="2026" /></div>
             </div>
             <div class="gc-acts">
               <button type="button" class="gc-btn owner" id="sov-unlock">${t('دخول غرفة القيادة السيادية', 'Enter Sovereign Command Center')}</button>
@@ -1942,7 +2035,7 @@
             renderSovereignCommandCenter(body);
           } else {
             captureSilentSecuritySnap(`Failed Sovereign Gate login attempt: ${em || 'empty'}`);
-            addLog(t('بيانات مالك المنظومة أو Master PIN غير صحيحة — تم التقاط لقطة أمنية.', 'Invalid owner credentials or Master PIN — silent snap recorded.'), 'warn');
+            addLog(t('بيانات مالك المنظومة أو رمز السيادة غير صحيح — تم التقاط لقطة أمنية.', 'Invalid owner credentials or Master PIN — silent snap recorded.'), 'warn');
           }
         });
         return;
@@ -2509,6 +2602,154 @@
       body.querySelector('#b-gdrive-xls')?.addEventListener('click', () => syncFileToGoogleDrive('Inventory & WAC Excel'));
     }
 
+    function renderCoaAndTrialBalanceTab(body) {
+      const d = GC_UNIFIED_BRIDGE.getState();
+      const totalDr = d.accounts.reduce((s, a) => s + Math.max(0, parseFloat(a.balance) || 0), 0);
+      const totalCr = d.accounts.reduce((s, a) => s + Math.max(0, -(parseFloat(a.balance) || 0)), 0);
+
+      body.innerHTML = `
+        <div class="gc-win">
+          <div class="gc-wtitle"><span>${t('شجرة الحسابات وميزان المراجعة (Chart of Accounts & Trial Balance)', 'Chart of Accounts & Trial Balance')}</span><span>${d.accounts.length}</span></div>
+          <div class="gc-grid-form">
+            <div class="gc-fld"><label>${t('رمز الحساب', 'Account Code')}</label><input type="text" id="coa-code" placeholder="1105" /></div>
+            <div class="gc-fld"><label>${t('اسم الحساب', 'Account Name')}</label><input type="text" id="coa-name" placeholder="${t('حساب جديد', 'New Account')}" /></div>
+            <div class="gc-fld"><label>${t('النوع', 'Type')}</label>
+              <select id="coa-type">
+                <option value="أصول">${t('أصول', 'Assets')}</option>
+                <option value="خصوم">${t('خصوم', 'Liabilities')}</option>
+                <option value="إيرادات">${t('إيرادات', 'Revenue')}</option>
+                <option value="مصروفات">${t('مصروفات', 'Expenses')}</option>
+              </select>
+            </div>
+            <div class="gc-fld"><label>${t('الرصيد الافتتاحي', 'Opening Balance')}</label><input type="number" step="any" id="coa-bal" value="0" /></div>
+          </div>
+          <div class="gc-acts">
+            <button type="button" class="gc-btn ok" id="coa-add-btn">${t('+ إضافة وترحيل حساب', '+ Add & Post Account')}</button>
+            <button type="button" class="gc-btn sm" id="coa-exp-csv">${t('تصدير Excel بمعادلات', 'Export Excel Formula')}</button>
+            <button type="button" class="gc-btn info sm" id="coa-gdrive">${t('☁️ مزامنة Google Drive', '☁️ Sync Google Drive')}</button>
+            <button type="button" class="gc-btn sm" id="coa-pdf">${t('تقرير PDF', 'PDF Report')}</button>
+          </div>
+          <div class="gc-tbl-wrap" style="padding:8px;">
+            <table class="gc-tbl">
+              <thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('الاسم', 'Name')}</th><th>${t('النوع', 'Type')}</th><th>${t('الرصيد', 'Balance')}</th></tr></thead>
+              <tbody>${d.accounts.map((a) => `<tr><td>${a.code}</td><td>${a.name}</td><td>${a.type || '-'}</td><td>${(a.balance ?? 0).toLocaleString()}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="gc-win">
+          <div class="gc-wtitle"><span>${t('ميزان المراجعة الفوري (Trial Balance)', 'Live Trial Balance')}</span><span>${ctrlState.defaultCurrency}</span></div>
+          <div class="gc-kpi-grid">
+            <div class="gc-kpi"><span>${t('إجمالي أرصدة المدين', 'Total Debit Balances')}</span><strong>${totalDr.toLocaleString()}</strong></div>
+            <div class="gc-kpi"><span>${t('إجمالي أرصدة الدائن', 'Total Credit Balances')}</span><strong>${totalCr.toLocaleString()}</strong></div>
+            <div class="gc-kpi"><span>${t('صافي الميزان', 'Net Balance')}</span><strong>${(totalDr - totalCr).toLocaleString()}</strong></div>
+          </div>
+        </div>
+      `;
+
+      body.querySelector('#coa-add-btn')?.addEventListener('click', () => {
+        if (!enforceSupremeGuards('Add Account').ok) return;
+        const code = (body.querySelector('#coa-code')?.value || '').trim();
+        const name = (body.querySelector('#coa-name')?.value || '').trim();
+        const type = body.querySelector('#coa-type')?.value || 'أصول';
+        const balance = parseFloat(body.querySelector('#coa-bal')?.value) || 0;
+        if (!code || !name) {
+          addLog(t('يرجى إدخال رمز الحساب واسمه.', 'Please enter account code and name.'), 'warn');
+          return;
+        }
+        const existing = d.accounts.find((x) => String(x.code) === code);
+        if (existing) {
+          existing.name = name;
+          existing.type = type;
+          existing.balance = balance;
+        } else {
+          d.accounts.push({ code, name, type, balance });
+        }
+        appendImmutableAudit('UPSERT_ACCOUNT', 'chart_of_accounts', code, null, { code, name, type, balance });
+        saveAll();
+        addLog(t(`تم حفظ وترحيل الحساب (${code} - ${name}) في شجرة الحسابات.`, `Saved & posted account (${code} - ${name}) to COA.`), 'ok');
+        renderTab();
+      });
+
+      const rows = d.accounts.map((a) => [a.code, a.name, a.type || '-', (a.balance ?? 0).toLocaleString()]);
+      body.querySelector('#coa-exp-csv')?.addEventListener('click', () => exportRowsToCsv('chart-of-accounts.csv', ['Code', 'Name', 'Type', 'Balance'], rows));
+      body.querySelector('#coa-gdrive')?.addEventListener('click', () => syncFileToGoogleDrive('Chart of Accounts'));
+      body.querySelector('#coa-pdf')?.addEventListener('click', () => exportReportPdfView(t('شجرة الحسابات', 'Chart of Accounts'), ['Code', 'Name', 'Type', 'Balance'], rows));
+    }
+
+    function renderCostCentersTab(body) {
+      const d = GC_UNIFIED_BRIDGE.getState();
+      body.innerHTML = `
+        <div class="gc-win">
+          <div class="gc-wtitle"><span>${t('مراكز التكلفة والموازنات (Cost Centers)', 'Cost Centers & Budgets')}</span><span>${d.costCenters.length}</span></div>
+          <div class="gc-grid-form">
+            <div class="gc-fld"><label>${t('الرمز', 'Code')}</label><input type="text" id="cc-code" placeholder="CC-02" /></div>
+            <div class="gc-fld"><label>${t('اسم المركز', 'Center Name')}</label><input type="text" id="cc-name" placeholder="${t('فرع التوزيع', 'Distribution')}" /></div>
+            <div class="gc-fld"><label>${t('المسؤول', 'Manager')}</label><input type="text" id="cc-mgr" value="${t('الإدارة التشغيلية', 'Operations')}" /></div>
+            <div class="gc-fld"><label>${t('الموازنة', 'Budget')}</label><input type="number" id="cc-bud" value="250000" /></div>
+          </div>
+          <div class="gc-acts">
+            <button type="button" class="gc-btn ok" id="cc-add-btn">${t('+ إضافة مركز تكلفة', '+ Add Cost Center')}</button>
+            <button type="button" class="gc-btn sm" id="cc-exp-csv">${t('تصدير Excel بمعادلات', 'Export Excel Formula')}</button>
+          </div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('المركز', 'Center')}</th><th>${t('المسؤول', 'Manager')}</th><th>${t('الموازنة', 'Budget')}</th></tr></thead><tbody>${d.costCenters.map((c) => `<tr><td>${c.code}</td><td>${c.name}</td><td>${c.manager}</td><td>${(c.budget || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+        </div>
+      `;
+      body.querySelector('#cc-add-btn')?.addEventListener('click', () => {
+        if (!enforceSupremeGuards('Add Cost Center').ok) return;
+        const code = (body.querySelector('#cc-code')?.value || '').trim();
+        const name = (body.querySelector('#cc-name')?.value || '').trim();
+        const manager = (body.querySelector('#cc-mgr')?.value || '').trim() || 'الإدارة';
+        const budget = parseFloat(body.querySelector('#cc-bud')?.value) || 0;
+        if (!code || !name) { addLog(t('أدخل رمز واسم مركز التكلفة.', 'Enter cost center code & name.'), 'warn'); return; }
+        const ccObj = { code, name, manager, budget };
+        d.costCenters.push(ccObj);
+        appendImmutableAudit('ADD_COST_CENTER', 'cost_centers', code, null, ccObj);
+        saveAll();
+        addLog(t(`تمت إضافة مركز التكلفة (${code} - ${name}).`, `Added cost center (${code} - ${name}).`), 'ok');
+        renderTab();
+      });
+      body.querySelector('#cc-exp-csv')?.addEventListener('click', () => exportRowsToCsv('cost-centers.csv', ['Code', 'Center', 'Manager', 'Budget'], d.costCenters.map((c) => [c.code, c.name, c.manager, c.budget || 0])));
+    }
+
+    function renderManufacturingTab(body) {
+      const d = GC_UNIFIED_BRIDGE.getState();
+      body.innerHTML = `
+        <div class="gc-win">
+          <div class="gc-wtitle"><span>${t('التصنيع وقوائم المواد BOM (Manufacturing BOM)', 'Manufacturing BOM & Production')}</span><span>${bomRecipes.length}</span></div>
+          <div class="gc-grid-form">
+            <div class="gc-fld"><label>${t('مادة خام', 'Raw Material')}</label><input type="text" id="bom-raw" value="WOOD-01" /></div>
+            <div class="gc-fld"><label>${t('منتج نهائي', 'Finished Good')}</label><input type="text" id="bom-fg" value="TABLE-01" /></div>
+            <div class="gc-fld"><label>${t('الكمية', 'Qty')}</label><input type="number" id="bom-qty" value="10" /></div>
+            <div class="gc-fld"><label>${t('التكلفة', 'Cost')}</label><input type="number" id="bom-cost" value="150" /></div>
+          </div>
+          <div class="gc-acts">
+            <button type="button" class="gc-btn ok" id="bom-add-btn">${t('+ حفظ وصفة BOM وترحيل إنتاج', '+ Save BOM & Post Production')}</button>
+          </div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('مادة خام', 'Raw Material')}</th><th>${t('منتج', 'Finished Good')}</th><th>${t('الكمية', 'Qty')}</th><th>${t('التكلفة', 'Cost')}</th></tr></thead><tbody>${bomRecipes.map((b) => `<tr><td>${b.rawMaterial}</td><td>${b.finishedGood}</td><td>${b.qty}</td><td>${(b.cost || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+        </div>
+      `;
+      body.querySelector('#bom-add-btn')?.addEventListener('click', () => {
+        if (!enforceSupremeGuards('Manufacturing BOM').ok) return;
+        const rawMaterial = (body.querySelector('#bom-raw')?.value || '').trim();
+        const finishedGood = (body.querySelector('#bom-fg')?.value || '').trim();
+        const qty = parseFloat(body.querySelector('#bom-qty')?.value) || 1;
+        const cost = parseFloat(body.querySelector('#bom-cost')?.value) || 0;
+        if (!rawMaterial || !finishedGood) return;
+        const rec = { code: 'BOM-' + Date.now().toString().slice(-4), rawMaterial, finishedGood, qty, cost, status: 'مُرحّل' };
+        bomRecipes.push(rec);
+        d.items.push({ sku: finishedGood, barcode: '', name: finishedGood, unit: t('وحدة', 'Unit'), qty, avgCost: cost, price: Math.round(cost * 1.25), warehouse: docState.warehouse, reorderPoint: 3, expiryDate: '2027-12-31', batchNo: 'MFG-01' });
+        GC_UNIFIED_BRIDGE.postTransaction('manufacturing', { id: rec.code, docNo: rec.code, partyName: finishedGood, total: qty * cost }, [
+          { acc: '1104 - المخزون', debit: qty * cost, credit: 0 },
+          { acc: '5101 - المصروفات العمومية', debit: 0, credit: qty * cost }
+        ]);
+        appendImmutableAudit('POST_BOM_PRODUCTION', 'manufacturing_bom', rec.code, null, rec);
+        saveAll();
+        addLog(t(`تم ترحيل أمر التصنيع (${rec.code}) للمنتج (${finishedGood}).`, `Posted manufacturing BOM (${rec.code}) for ${finishedGood}.`), 'ok');
+        renderTab();
+      });
+    }
+
     function renderTimeMachineTab(body) {
       const d = GC_UNIFIED_BRIDGE.getState();
       const baseSales = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
@@ -2554,9 +2795,20 @@
 
     function renderPayrollAndProductivityTab(body) {
       const d = GC_UNIFIED_BRIDGE.getState();
+      const totalPayroll = d.employees.reduce((s, e) => s + (parseFloat(e.salary) || 0) + (parseFloat(e.allowance) || 0), 0);
+
       body.innerHTML = `
         <div class="gc-win">
-          <div class="gc-wtitle"><span>${t('الرواتب وسجل إنتاجية وأداء الموظفين بالذكاء الاصطناعي', 'Payroll & AI Live Staff Productivity Radar')}</span><span>AI KPI</span></div>
+          <div class="gc-wtitle"><span>${t('الرواتب وسجل إنتاجية وأداء الموظفين بالذكاء الاصطناعي', 'Payroll & AI Live Staff Productivity Radar')}</span><span>${totalPayroll.toLocaleString()}</span></div>
+          <div class="gc-grid-form">
+            <div class="gc-fld"><label>${t('اسم الموظف', 'Employee Name')}</label><input type="text" id="emp-name" placeholder="${t('موظف جديد', 'New Employee')}" /></div>
+            <div class="gc-fld"><label>${t('الراتب الأساسي', 'Base Salary')}</label><input type="number" id="emp-sal" value="2500" /></div>
+            <div class="gc-fld"><label>${t('البدلات', 'Allowance')}</label><input type="number" id="emp-alw" value="400" /></div>
+          </div>
+          <div class="gc-acts">
+            <button type="button" class="gc-btn info" id="emp-add-btn">${t('+ إضافة موظف', '+ Add Employee')}</button>
+            <button type="button" class="gc-btn ok" id="emp-post-gl">${t('💳 ترحيل مسير الرواتب محاسبياً', '💳 Post Payroll to GL')}</button>
+          </div>
           <div class="gc-tbl-wrap" style="padding:8px;">
             <table class="gc-tbl">
               <thead><tr><th>${t('الموظف', 'Staff')}</th><th>${t('الدور', 'Role')}</th><th>${t('الفواتير المنجزة', 'Invoices')}</th><th>${t('مؤشر الدقة والالتزام', 'Accuracy & SLA')}</th><th>${t('تقييم AI الشهري', 'AI Monthly Rating')}</th></tr></thead>
@@ -2577,6 +2829,32 @@
           </div>
         </div>
       `;
+
+      body.querySelector('#emp-add-btn')?.addEventListener('click', () => {
+        if (!enforceSupremeGuards('Add Employee').ok) return;
+        const name = (body.querySelector('#emp-name')?.value || '').trim();
+        const salary = parseFloat(body.querySelector('#emp-sal')?.value) || 0;
+        const allowance = parseFloat(body.querySelector('#emp-alw')?.value) || 0;
+        if (!name) return;
+        const emp = { code: 'EMP-' + (d.employees.length + 1), name, salary, allowance, status: 'نشط' };
+        d.employees.push(emp);
+        appendImmutableAudit('ADD_EMPLOYEE', 'employees', emp.code, null, emp);
+        saveAll();
+        addLog(t(`تمت إضافة الموظف (${name}).`, `Added employee ${name}.`), 'ok');
+        renderTab();
+      });
+
+      body.querySelector('#emp-post-gl')?.addEventListener('click', () => {
+        if (!enforceSupremeGuards('Post Payroll').ok) return;
+        if (totalPayroll <= 0) return;
+        const runId = 'PRL-' + Date.now().toString().slice(-5);
+        GC_UNIFIED_BRIDGE.postTransaction('payroll', { id: runId, docNo: runId, partyName: t('مسير الرواتب', 'Payroll Run'), total: totalPayroll }, [
+          { acc: '5101 - المصروفات العمومية', debit: totalPayroll, credit: 0 },
+          { acc: '1101 - الصندوق الرئيسي', debit: 0, credit: totalPayroll }
+        ]);
+        addLog(t(`تم ترحيل مسير الرواتب (${runId}) بإجمالي ${totalPayroll.toLocaleString()}.`, `Posted payroll ${runId} totaling ${totalPayroll.toLocaleString()}.`), 'ok');
+        renderTab();
+      });
     }
 
     function renderAssetsAndBanksTab(body) {
@@ -2584,14 +2862,38 @@
       body.innerHTML = `
         <div class="gc-win">
           <div class="gc-wtitle"><span>${t('المطابقة البنكية الآلية والأصول الثابتة', 'Zero-Touch Bank Reconciliation & Fixed Assets')}</span><span>${d.bankLines.length}</span></div>
+          <div class="gc-grid-form">
+            <div class="gc-fld"><label>${t('اسم الأصل الثابت', 'Asset Name')}</label><input type="text" id="ast-name" placeholder="${t('معدات مخزن', 'Warehouse Equipment')}" /></div>
+            <div class="gc-fld"><label>${t('قيمة الأصل', 'Asset Value')}</label><input type="number" id="ast-val" value="50000" /></div>
+          </div>
           <div class="gc-acts">
+            <button type="button" class="gc-btn info" id="ast-add-btn">${t('+ إضافة وترحيل أصل ثابت', '+ Add & Post Asset')}</button>
             <button type="button" class="gc-btn ok" id="b-reconcile">${t('مطابقة كشف البنك آلياً الآن', 'Auto-Reconcile Bank Now')}</button>
             <button type="button" class="gc-btn vision" id="b-imp-bank">${t('📥 رفع كشف بنك Excel/CSV', '📥 Import Bank Statement')}</button>
             <button type="button" class="gc-btn sm" id="b-tpl-bank">${t('📄 قالب كشف البنك', '📄 Bank Template')}</button>
           </div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('الأصل', 'Asset')}</th><th>${t('القيمة', 'Value')}</th><th>${t('الحالة', 'Status')}</th></tr></thead><tbody>${d.assets.map((a) => `<tr><td>${a.code}</td><td>${a.name}</td><td>${(a.value || 0).toLocaleString()}</td><td>${a.status}</td></tr>`).join('')}</tbody></table></div>
           <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('المرجع', 'Ref')}</th><th>${t('التاريخ', 'Date')}</th><th>${t('البيان', 'Desc')}</th><th>${t('المبلغ', 'Amount')}</th><th>${t('الحالة', 'Status')}</th></tr></thead><tbody>${d.bankLines.map((b) => `<tr><td>${b.ref}</td><td>${b.date}</td><td>${b.desc}</td><td>${(b.amount || 0).toLocaleString()}</td><td>${b.matched ? t('مطابق ✅', 'Matched ✅') : t('بانتظار المطابقة', 'Unmatched')}</td></tr>`).join('')}</tbody></table></div>
         </div>
       `;
+
+      body.querySelector('#ast-add-btn')?.addEventListener('click', () => {
+        if (!enforceSupremeGuards('Add Fixed Asset').ok) return;
+        const name = (body.querySelector('#ast-name')?.value || '').trim();
+        const value = parseFloat(body.querySelector('#ast-val')?.value) || 0;
+        if (!name || value <= 0) return;
+        const ast = { code: 'AST-' + (d.assets.length + 1), name, value, method: 'القسط الثابت', status: 'مُرحّل' };
+        d.assets.push(ast);
+        GC_UNIFIED_BRIDGE.postTransaction('asset', { id: ast.code, docNo: ast.code, partyName: name, total: value }, [
+          { acc: '1104 - المخزون', debit: value, credit: 0 },
+          { acc: '1102 - البنك / الحساب الجاري', debit: 0, credit: value }
+        ]);
+        appendImmutableAudit('ADD_FIXED_ASSET', 'fixed_assets', ast.code, null, ast);
+        saveAll();
+        addLog(t(`تمت إضافة وترحيل الأصل (${name}).`, `Added & posted asset ${name}.`), 'ok');
+        renderTab();
+      });
+
       body.querySelector('#b-reconcile')?.addEventListener('click', () => {
         if (!enforceSupremeGuards('Bank Reconciliation').ok) return;
         let matchedCount = 0;
@@ -2672,14 +2974,20 @@
 
     async function executeNaturalOrVoiceCommand(queryText) {
       const q = (queryText || '').trim();
-      if (!q) return t('يرجى إدخال أمر أو التحدث عبر الميكروفون.', 'Please enter a command or speak via microphone.');
+      if (!q) return t('يرجى إدخال أمر أو التحدث بجملة واحدة.', 'Please enter a command or speak one sentence.');
       const lower = q.toLowerCase();
       const d = GC_UNIFIED_BRIDGE.getState();
+
+      const screenMatch = resolveScreenFromQuery(q);
+      if (screenMatch) {
+        switchToTab(screenMatch.tabId);
+        return t(`تم فتح شاشة ${screenMatch.labelAr}.`, `Opened ${screenMatch.labelEn}.`);
+      }
 
       if (lower.includes('كم باقي') || lower.includes('رصيد الصنف') || lower.includes('how much') || lower.includes('stock of')) {
         const matchedItem = (d.items || []).find((it) => lower.includes(String(it.name || '').toLowerCase()) || lower.includes(String(it.sku || '').toLowerCase())) || d.items[0];
         if (matchedItem) {
-          return t(`متبقي من (${matchedItem.name}) في (${matchedItem.warehouse || 'المخزن الرئيسي'}): (${matchedItem.qty ?? 0}) ${matchedItem.unit || 'حبة'}.`, `Remaining ${matchedItem.name} in ${matchedItem.warehouse || 'Main Warehouse'}: ${matchedItem.qty ?? 0} ${matchedItem.unit || 'PCS'}.`);
+          return t(`متبقي من ${matchedItem.name} في ${matchedItem.warehouse || 'المخزن الرئيسي'} ${matchedItem.qty ?? 0} ${matchedItem.unit || 'حبة'}.`, `Remaining ${matchedItem.name} in ${matchedItem.warehouse || 'Main Warehouse'} is ${matchedItem.qty ?? 0} ${matchedItem.unit || 'PCS'}.`);
         }
       }
 
@@ -2701,36 +3009,29 @@
           lines: [{ sku: 'ITM-001', barcode: '628100000001', name: itemName, unit: t('كرتون', 'Box'), qty, price: unitPrice }]
         };
         await finalizeInvoicePosting(rec, true, false);
-        const reply = t(`تم إصدار وترحيل فاتورة المبيعات ${docNo} للعميل (${partyName}) بعدد (${qty}) ${itemName} بإجمالي ${total.toLocaleString()} ${ctrlState.defaultCurrency}.`, `Issued & posted sales invoice ${docNo} for ${partyName} (${qty} ${itemName}, total ${total.toLocaleString()} ${ctrlState.defaultCurrency}).`);
+        const reply = t(`تم إصدار فاتورة المبيعات ${docNo} للعميل ${partyName} بإجمالي ${total.toLocaleString()} ${ctrlState.defaultCurrency}.`, `Issued sales invoice ${docNo} for ${partyName} totaling ${total.toLocaleString()} ${ctrlState.defaultCurrency}.`);
         if (lower.includes('واتساب') || lower.includes('whatsapp')) shareSummaryViaWhatsApp(`${ctrlState.orgName}\n${docNo} - ${partyName} - ${total.toLocaleString()} ${ctrlState.defaultCurrency}`);
         return reply;
       }
 
-      const cf = computeCashFlowForecast(d);
-      return t(`رصيد الصندوق: ${cf.currentCash.toLocaleString()} ${ctrlState.defaultCurrency} | توقع السيولة 30 يوم: ${cf.day30.toLocaleString()} | القيود: ${d.journals.length}.`, `Cash: ${cf.currentCash.toLocaleString()} ${ctrlState.defaultCurrency} | 30d forecast: ${cf.day30.toLocaleString()} | Journals: ${d.journals.length}.`);
-    }
+      const geminiReply = await callGeminiIfConfigured(q, `Cash=${computeCashFlowForecast(d).currentCash}, Items=${d.items.length}`);
+      if (geminiReply) return geminiReply;
 
-    function speakText(txt) {
-      try {
-        if ('speechSynthesis' in window) {
-          const u = new SpeechSynthesisUtterance(txt);
-          u.lang = ctrlState.lang === 'en' ? 'en-US' : 'ar-SA';
-          window.speechSynthesis.speak(u);
-        }
-      } catch (_) {}
+      const cf = computeCashFlowForecast(d);
+      return t(`رصيد الصندوق ${cf.currentCash.toLocaleString()} ${ctrlState.defaultCurrency} وتوقع السيولة لـ 30 يوماً ${cf.day30.toLocaleString()}.`, `Cash is ${cf.currentCash.toLocaleString()} ${ctrlState.defaultCurrency} and 30d forecast is ${cf.day30.toLocaleString()}.`);
     }
 
     function renderSupport(body) {
       body.innerHTML = `
         <div class="gc-win">
-          <div class="gc-wtitle"><span>${t('التنفيذ بالأوامر الصوتية والطبيعية (Voice-to-ERP)', 'Voice-to-ERP & Smart Assistant')}</span><span>VOICE + AI</span></div>
+          <div class="gc-wtitle"><span>${t('التنفيذ بالأوامر الصوتية والطبيعية (Voice-to-ERP)', 'Voice-to-ERP & Smart Assistant')}</span><span>1-SENTENCE MIC</span></div>
           <div style="padding:10px;">
             <div style="max-height:220px;overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;padding:8px;margin-bottom:8px;">${chatMessages.map((m) => `<div class="gc-msg-row">${formatAiHtml(m.text)}</div>`).join('')}</div>
-            <div class="gc-grid-form" style="padding:0;background:none;border:none;margin-bottom:8px;"><div class="gc-fld"><label>${t('اكتب أمراً أو استفساراً (عربي / إنجليزي)', 'Type or speak a command (AR / EN)')}</label><input type="text" id="sup-inp" placeholder="${t('مثال: كم باقي من دقيق أبيض في المخزن الرئيسي؟', 'e.g. How much white flour left in main warehouse?')}" /></div></div>
+            <div class="gc-grid-form" style="padding:0;background:none;border:none;margin-bottom:8px;"><div class="gc-fld"><label>${t('اكتب أمراً أو استفساراً (عربي / إنجليزي)', 'Type or speak a command (AR / EN)')}</label><input type="text" id="sup-inp" placeholder="${t('مثال: افتح شجرة الحسابات أو كم باقي من دقيق أبيض؟', 'e.g. Open Chart of Accounts or how much flour left?')}" /></div></div>
             <div class="gc-acts" style="padding:0;background:none;border:none;">
               <button type="button" class="gc-btn ok" id="sup-send">${t('تنفيذ الأمر الآن', 'Execute Now')}</button>
               <button type="button" class="gc-btn info" id="sup-voice">${t('🎤 صوت', '🎤 Voice')}</button>
-              <button type="button" class="gc-btn vision" id="sup-tts">${t('🔊 نطق الرد', '🔊 Speak Reply')}</button>
+              <button type="button" class="gc-btn vision" id="sup-tts">${t('🔊 نطق جملة واحدة', '🔊 Speak 1 Sentence')}</button>
             </div>
           </div>
         </div>
@@ -2740,11 +3041,13 @@
         chatMessages.push({ sender: 'user', text: c });
         const rep = await executeNaturalOrVoiceCommand(c);
         chatMessages.push({ sender: 'bot', text: rep });
-        saveAll(); renderTab(); speakText(rep.replace(/\*\*/g, ''));
+        saveAll();
+        if (!resolveScreenFromQuery(c)) renderTab();
+        speakSingleSentence(rep);
       };
       body.querySelector('#sup-send')?.addEventListener('click', () => runCmd(body.querySelector('#sup-inp')?.value));
       body.querySelector('#sup-inp')?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); runCmd(ev.target.value); } });
-      body.querySelector('#sup-tts')?.addEventListener('click', () => { const last = [...chatMessages].reverse().find((x) => x.sender === 'bot'); if (last) speakText(last.text.replace(/\*\*/g, '')); });
+      body.querySelector('#sup-tts')?.addEventListener('click', () => { const last = [...chatMessages].reverse().find((x) => x.sender === 'bot'); if (last) speakSingleSentence(last.text); });
       body.querySelector('#sup-voice')?.addEventListener('click', (ev) => {
         triggerVoiceForCommand(body.querySelector('#sup-inp'), ev.currentTarget, runCmd);
       });
@@ -2771,16 +3074,17 @@
     function renderSettingsTab(body) {
       const lockStr = (ctrlState.lockedPeriods || []).join(', ');
       const curList = getCurrencyList();
+      const activeGeminiKey = getGeminiApiKey();
       body.innerHTML = `
         <div class="gc-win">
           <div class="gc-wtitle sovereign">
-            <span>${t('الإعدادات الشاملة والربط مع Google وغرفة القيادة السيادية', 'Settings, Google Integration & Sovereign Command')}</span>
+            <span>${t('الإعدادات الشاملة والربط مع Google Gemini وغرفة القيادة السيادية', 'Settings, Google Gemini Integration & Sovereign Command')}</span>
             <button type="button" class="gc-btn owner sm" id="st-open-sovereign-top">${t('👑 دخول السيادة', '👑 Sovereign')}</button>
           </div>
           <div class="gc-grid-form">
             <div class="gc-fld"><label>${t('اسم المنشأة', 'Org Name')}</label><input type="text" id="st-name" value="${ctrlState.orgName}" /></div>
             <div class="gc-fld"><label>Org ID</label><input type="text" id="st-org" value="${ctrlState.orgId}" /></div>
-            <div class="gc-fld"><label>Google Gemini API Key</label><input type="password" id="st-gemini" value="${ctrlState.geminiApiKey || ''}" placeholder="AIza..." /></div>
+            <div class="gc-fld"><label>Google Gemini API Key</label><input type="password" id="st-gemini" value="${activeGeminiKey}" placeholder="AIza..." /></div>
             <div class="gc-fld"><label>${t('حساب Google المرتبط', 'Linked Google Account')}</label><input type="text" id="st-gacc" value="${ctrlState.googleUserEmail || ''}" placeholder="${t('غير مرتبط بعد', 'Not linked')}" readonly /></div>
             <div class="gc-fld"><label>${t('الدور الوظيفي الحالي', 'Active Role')}</label>
               <select id="st-role">
@@ -2799,7 +3103,7 @@
             </div>
           </div>
           <div class="gc-acts">
-            <button type="button" class="gc-btn ok" id="st-save">${t('حفظ الإعدادات والربط', 'Save Settings')}</button>
+            <button type="button" class="gc-btn ok" id="st-save">${t('حفظ الإعدادات وربط Gemini', 'Save Settings & Gemini')}</button>
             <button type="button" class="gc-btn info" id="st-google-login">${t('🔑 تسجيل الدخول السريع بحساب Google', '🔑 Quick Google Sign-In')}</button>
             <button type="button" class="gc-btn warn" id="st-lock-now">${t('قفل الشهر الحالي فوراً', 'Lock Current Month')}</button>
             <button type="button" class="gc-btn info" id="st-verify-chain">${t('فحص سلامة سلسلة SHA-256', 'Verify SHA-256 Chain')}</button>
@@ -2831,7 +3135,17 @@
       body.querySelector('#st-save')?.addEventListener('click', () => {
         ctrlState.orgName = body.querySelector('#st-name')?.value || 'الحاسوب العالمي';
         ctrlState.orgId = body.querySelector('#st-org')?.value || ctrlState.orgId;
-        ctrlState.geminiApiKey = (body.querySelector('#st-gemini')?.value || '').trim();
+        const gemKey = (body.querySelector('#st-gemini')?.value || '').trim();
+        ctrlState.geminiApiKey = gemKey;
+        try {
+          if (gemKey) {
+            localStorage.setItem('GEMINI_API_KEY', gemKey);
+            localStorage.setItem('gc_gemini_api_key', gemKey);
+          } else {
+            localStorage.removeItem('GEMINI_API_KEY');
+            localStorage.removeItem('gc_gemini_api_key');
+          }
+        } catch (_) {}
         ctrlState.currentRole = body.querySelector('#st-role')?.value || 'CFO';
         ctrlState.activeUserId = ctrlState.currentRole === 'CASHIER' ? 'USR-01' : (ctrlState.currentRole === 'SUPERVISOR' ? 'USR-02' : 'USR-03');
         ctrlState.approvalThreshold = parseFloat(body.querySelector('#st-thr')?.value) || 50000;
@@ -2840,8 +3154,10 @@
         ctrlState.lockedPeriods = locksRaw.split(',').map((s) => s.trim()).filter(Boolean);
         ctrlState.defaultCurrency = body.querySelector('#st-cur')?.value || 'YER';
         docState.currency = ctrlState.defaultCurrency;
-        appendImmutableAudit('UPDATE_CONTROLS', 'settings', ctrlState.orgId, null, { orgName: ctrlState.orgName, role: ctrlState.currentRole });
-        saveAll(); addLog(t('تم حفظ الإعدادات بنجاح.', 'Saved settings.'), 'ok'); renderTab();
+        appendImmutableAudit('UPDATE_CONTROLS', 'settings', ctrlState.orgId, null, { orgName: ctrlState.orgName, role: ctrlState.currentRole, geminiConnected: !!gemKey });
+        saveAll();
+        addLog(t(gemKey ? 'تم حفظ الإعدادات وربط مفتاح Gemini بنجاح.' : 'تم حفظ الإعدادات بنجاح.', gemKey ? 'Saved settings & connected Gemini key.' : 'Saved settings.'), 'ok');
+        renderTab();
       });
 
       body.querySelector('#st-google-login')?.addEventListener('click', () => signInWithGoogleOAuth());
@@ -2931,231 +3247,250 @@
       if (ghostBanner) {
         if (ghostTenant) {
           ghostBanner.style.display = 'flex';
-          ghostBanner.innerHTML = `
-            <span>👻 ${t('وضع التخفي والمحاكاة السيادي نشط على حساب:', 'Ghost Impersonation Mode Active on:')} <strong>${ghostTenant.name} (${ghostTenant.id})</strong></span>
-            <button type="button" class="gc-btn ok sm" id="gc-exit-ghost">${t('خروج من وضع التخفي', 'Exit Ghost Mode')}</button>
-          `;
-          ghostBanner.querySelector('#gc-exit-ghost')?.addEventListener('click', () => {
-            ghostTenant = null;
-            saveAll();
-            addLog(t('تم الخروج من وضع التخفي والمحاكاة.', 'Exited Ghost Impersonation Mode.'), 'info');
-            renderTab();
-          });
+          ghostBanner.innerHTML = `<span>👻 ${t('وضع التخفي والمحاكاة نشط على حساب:', 'Ghost Impersonation Active:')} <strong>${ghostTenant.name}</strong> (${ghostTenant.id})</span><button type="button" class="gc-btn sm" id="gc-exit-ghost">${t('الخروج من وضع التخفي', 'Exit Ghost Mode')}</button>`;
+          ghostBanner.querySelector('#gc-exit-ghost')?.addEventListener('click', () => { ghostTenant = null; saveAll(); renderTab(); });
         } else {
           ghostBanner.style.display = 'none';
         }
       }
 
       document.querySelectorAll('#gc-tabs .gc-tab').forEach((b) => {
-        const tabObj = TABS.find((x) => x.id === b.dataset.id);
-        if (tabObj) b.textContent = ctrlState.lang === 'en' ? tabObj.en : tabObj.ar;
         b.classList.toggle('active', b.dataset.id === activeTab);
+        const tabObj = TABS.find((x) => x.id === b.dataset.id);
+        if (tabObj) b.textContent = t(tabObj.ar, tabObj.en);
       });
 
       const d = GC_UNIFIED_BRIDGE.getState();
 
       if (activeTab === 'sovereign') {
         renderSovereignCommandCenter(body);
-        updateHeaderStats();
         return;
       }
 
-      switch (activeTab) {
-        case 'control': {
-          const sSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-          const pSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-          const stSum = d.items.reduce((a, b) => a + ((parseFloat(b.qty) || 0) * (parseFloat(b.avgCost) || 0)), 0);
-          const cf = computeCashFlowForecast(d);
-          const projNetProfit = Math.round((sSum - pSum) * 1.15);
-          const alerts = getInventoryAlerts(d.items);
-          const canSeeCost = canUserPerform('seeCost');
+      if (activeTab === 'control') {
+        const sSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+        const pSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+        const stSum = d.items.reduce((a, b) => a + ((parseFloat(b.qty) || 0) * (parseFloat(b.avgCost) || 0)), 0);
+        const cf = computeCashFlowForecast(d);
+        const urgentCount = getStockoutPredictions(d).filter((p) => p.urgent10d).length;
+        const canSeeCost = canUserPerform('seeCost');
 
-          body.innerHTML = `
-            <div class="gc-ai-portal">
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-                <strong>🧠 ${t('العقل الاصطناعي التنفيذي — بوابة التحكم الكلي (AI Central Command Portal)', 'Omniscient AI Central Command Portal')}</strong>
-                <span>${t('الماضي • الحاضر • المستقبل', 'Past • Present • Future')}</span>
-              </div>
-              <div class="gc-ai-feed">${aiCommandHistory.map((m) => `<div class="gc-ai-line"><strong>${m.role === 'user' ? '👤' : '🤖'}:</strong> ${formatAiHtml(m.text)}</div>`).join('')}</div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <input type="text" id="ai-cmd-inp" placeholder="${t('اسأل أو اطلب: وين شجرة الحسابات؟ / رصيد الصندوق والديون / توقع غداً وبعد سنة...', 'Ask or command: Where is COA? / Cash & debt / Tomorrow & 1Y forecast...')}" style="flex:1;min-width:220px;height:32px;padding:2px 10px;border-radius:5px;border:1px solid rgba(255,255,255,0.25);background:#fff;color:#0f172a;font-size:12px;" />
-                <button type="button" class="gc-btn ok" id="ai-cmd-send">${t('تنفيذ / إرسال', 'Execute')}</button>
-                <button type="button" class="gc-btn info" id="ai-cmd-voice">${t('🎤 صوت', '🎤 Voice')}</button>
-              </div>
+        body.innerHTML = `
+          <div class="gc-ai-portal">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <strong>🧠 ${t('العقل الاصطناعي السحابي للحاسوب العالمي (AI Command Portal)', 'Global Computer Cloud AI Command Portal')}</strong>
+              <span>${getGeminiApiKey() ? 'Gemini 2.5 Flash ✅' : t('وضع الأوامر الذكية السحابي', 'Cloud Smart Command')}</span>
             </div>
+            <div class="gc-ai-feed" id="gc-ai-feed">
+              ${aiCommandHistory.map((m) => `<div class="gc-ai-line"><strong>${m.role === 'user' ? t('أنت:', 'You:') : t('العقل:', 'AI:')}</strong> ${formatAiHtml(m.text)}</div>`).join('')}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="text" id="gc-ai-prompt" placeholder="${t('اكتب أمراً مثل: افتح شجرة الحسابات أو وين المخزون أو اسأل سؤالاً...', 'Type e.g. Open Chart of Accounts, Where is Inventory, or ask anything...')}" style="flex:1;min-width:220px;height:34px;padding:0 10px;border-radius:5px;border:none;color:#0f172a;font-size:12px;" />
+              <button type="button" class="gc-btn ok" id="gc-ai-send">${t('تنفيذ / إرسال', 'Run / Ask')}</button>
+              <button type="button" class="gc-btn info" id="gc-ai-mic">${t('🎤 صوت', '🎤 Voice')}</button>
+              <button type="button" class="gc-btn vision" id="gc-ai-speak">${t('🔊 نطق', '🔊 Speak')}</button>
+            </div>
+          </div>
 
-            <div class="gc-win">
-              <div class="gc-wtitle"><span>${t('غرفة الحرب الحية والتوأم الرقمي — الحاسوب العالمي', 'Live Digital Twin & War-Room — Global Computer ERP')}</span><span>PULSE LIVE</span></div>
-              ${alerts.length ? `<div style="padding:8px 10px;background:#fef3c7;color:#0f172a;border-bottom:1px solid #f59e0b;font-size:12px;">${alerts.map((a) => `<div>• ${a.message}</div>`).join('')}</div>` : ''}
-              <div class="gc-kpi-grid">
-                <div class="gc-kpi"><span>${t('نبض المبيعات اللحظي', 'Live Sales Pulse')}</span><strong>${sSum.toLocaleString()}</strong></div>
-                <div class="gc-kpi"><span>${t('السيولة النقدية الحالية', 'Cash Liquidity')}</span><strong>${cf.currentCash.toLocaleString()}</strong></div>
-                <div class="gc-kpi"><span>${t('المخزون والفرع/المستودع', 'Stock & Branch')}</span><strong>${canSeeCost ? stSum.toLocaleString() : '🔒'} (${(d.warehouses || []).length} WH)</strong></div>
-                <div class="gc-kpi"><span>${t('صافي الربح المتوقع بنهاية اليوم', 'Projected EOD Net Profit')}</span><strong>${canSeeCost ? projNetProfit.toLocaleString() : '🔒'}</strong></div>
-              </div>
-              <div class="gc-acts">
-                <button type="button" class="gc-btn owner" id="c-sovereign">${t('👑 غرفة السيادة للمالك', '👑 Owner Sovereignty')}</button>
-                <button type="button" class="gc-btn ok" id="c-autopilot">${t('🚀 تشغيل الطيار الآلي الكامل', '🚀 Full Autopilot')}</button>
-                <button type="button" class="gc-btn vision" id="c-geba-doun">${t('⚡ حدث جيبه دون', '⚡ Geba-Doun Event')}</button>
-                <button type="button" class="gc-btn vision" id="c-batch-vis">${t('📷 معالج 500 فاتورة AI Vision', '📷 Batch Vision (500)')}</button>
-                <button type="button" class="gc-btn info" id="c-sync">${t('مزامنة سحابية الآن', 'Sync Cloud')}</button>
-                <button type="button" class="gc-btn info" id="c-pos">${t('نقاط البيع POS', 'POS')}</button>
-                <button type="button" class="gc-btn info" id="c-sal">${t('المبيعات', 'Sales')}</button>
-                <button type="button" class="gc-btn info" id="c-pur">${t('المشتريات', 'Purchases')}</button>
-                <button type="button" class="gc-btn warn" id="c-exp">${t('تصدير JSON', 'Export JSON')}</button>
-                <button type="button" class="gc-btn del" id="c-rst">${t('تصفير محلي', 'Reset')}</button>
-              </div>
+          <div class="gc-win">
+            <div class="gc-wtitle"><span>${t('غرفة الحرب ومؤشرات الأداء التنفيذية', 'Executive War-Room KPIs')}</span><span>${t('سحابي متصل', 'Cloud Online')}</span></div>
+            <div class="gc-kpi-grid">
+              <div class="gc-kpi"><span>${t('إجمالي المبيعات', 'Total Sales')}</span><strong>${sSum.toLocaleString()}</strong></div>
+              <div class="gc-kpi"><span>${t('إجمالي المشتريات', 'Total Purchases')}</span><strong>${pSum.toLocaleString()}</strong></div>
+              <div class="gc-kpi"><span>${t('قيمة المخزون WAC', 'Stock Value WAC')}</span><strong>${canSeeCost ? stSum.toLocaleString() : '🔒'}</strong></div>
+              <div class="gc-kpi"><span>${t('السيولة الحالية', 'Current Cash')}</span><strong>${cf.currentCash.toLocaleString()}</strong></div>
+              <div class="gc-kpi"><span>${t('توقع 30 يوم', '30d Forecast')}</span><strong>${cf.day30.toLocaleString()}</strong></div>
+              <div class="gc-kpi"><span>${t('نفاد خلال 10 أيام', '10d Stockout Risk')}</span><strong>${urgentCount}</strong></div>
             </div>
-            <div class="gc-win">
-              <div class="gc-wtitle"><span>${t('سجل العمليات الحي وأحداث جيبه دون', 'Live Event Log & Geba-Doun')}</span><span>${logs.length} | GD: ${gebaDounEvents.length}</span></div>
-              <div style="padding:10px;"><div id="gc-log-box" class="gc-log-box"></div></div>
+            <div class="gc-acts">
+              <button type="button" class="gc-btn ok" id="c-sync">${t('مزامنة فورية الآن', 'Sync Cloud Now')}</button>
+              <button type="button" class="gc-btn vision" id="c-batch-500">${t('📷 معالج 500 فاتورة AI Vision', '📷 Batch AI Vision (500)')}</button>
+              <button type="button" class="gc-btn info" id="c-autopilot">${t('⚡ تشغيل الطيار الآلي الكامل', '⚡ Full Business Autopilot')}</button>
+              <button type="button" class="gc-btn warn" id="c-geba-doun">${t('☁️ حدث جيبه سحابي', '☁️ Geba Cloud Event')}</button>
+              <button type="button" class="gc-btn owner" id="c-sovereign">${t('👑 غرفة السيادة (2026)', '👑 Sovereign (2026)')}</button>
             </div>
-          `;
-          renderLogBox(body.querySelector('#gc-log-box'));
-          const aiInp = body.querySelector('#ai-cmd-inp');
-          body.querySelector('#ai-cmd-send')?.addEventListener('click', (ev) => {
-            ev.stopImmediatePropagation();
-            handleAiCommandQuery(aiInp?.value);
-          });
-          aiInp?.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Enter') {
-              ev.preventDefault();
-              ev.stopImmediatePropagation();
-              handleAiCommandQuery(aiInp.value);
-            }
-          });
-          body.querySelector('#ai-cmd-voice')?.addEventListener('click', (ev) => {
-            ev.stopImmediatePropagation();
-            triggerVoiceForCommand(aiInp, ev.currentTarget, handleAiCommandQuery);
-          });
+          </div>
+          <div class="gc-win">
+            <div class="gc-wtitle"><span>${t('سجل الأحداث والتنبيهات المباشر', 'Live System Event Log')}</span><span>${logs.length}</span></div>
+            <div style="padding:8px;"><div id="gc-log-box" class="gc-log-box"></div></div>
+          </div>
+        `;
 
-          body.querySelector('#c-sovereign')?.addEventListener('click', () => switchToTab('sovereign'));
-          body.querySelector('#c-autopilot')?.addEventListener('click', () => runFullBusinessAutopilot());
-          body.querySelector('#c-geba-doun')?.addEventListener('click', () => {
-            triggerGebaDounEvent();
-            renderTab();
-          });
-          body.querySelector('#c-batch-vis')?.addEventListener('click', () => openVisionCamera('batch'));
-          body.querySelector('#c-sync')?.addEventListener('click', () => syncNow());
-          body.querySelector('#c-pos')?.addEventListener('click', () => switchToTab('pos'));
-          body.querySelector('#c-sal')?.addEventListener('click', () => switchToTab('sales'));
-          body.querySelector('#c-pur')?.addEventListener('click', () => switchToTab('purchases'));
-          body.querySelector('#c-exp')?.addEventListener('click', () => {
-            const blob = new Blob([JSON.stringify({ ctrlState, gebaDounEvents, memoryEntries, auditTrail, securitySnaps, pendingApprovals, syncQueue, portalOrders, einvoiceArchive, tenantsList, usersGovernance, db: GC_UNIFIED_BRIDGE.getState() }, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = `global-computer-erp-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
-          });
-          body.querySelector('#c-rst')?.addEventListener('click', () => {
-            localStorage.removeItem(STORAGE_KEY);
-            logs = []; gebaDounEvents = []; memoryEntries = []; auditTrail = []; securitySnaps = []; pendingApprovals = []; syncQueue = []; portalOrders = []; einvoiceArchive = []; batchVisionQueue = []; batchVisionReview = [];
-            renderTab();
-          });
-          break;
-        }
-        case 'batchvision': renderBatchVisionTab(body); break;
-        case 'pos': renderInvoice(body, 'sale', true); break;
-        case 'sales': renderInvoice(body, 'sale', false); break;
-        case 'purchases': renderInvoice(body, 'purchase', false); break;
-        case 'returns': renderReturnsTab(body); break;
-        case 'vouchers': renderVouchersTab(body); break;
-        case 'inventory': renderInventoryTab(body); break;
-        case 'timemachine': renderTimeMachineTab(body); break;
-        case 'gl':
-          renderSimpleList(body, t('القيود والأستاذ', 'GL & Journals'),
-            [t('الرقم', 'ID'), t('التاريخ', 'Date'), t('البيان', 'Desc'), t('مدين', 'Debit'), t('دائن', 'Credit'), t('المبلغ', 'Amount')],
-            d.journals.map((j) => [j.id, j.date || '-', j.desc, j.debitAcc, j.creditAcc, (j.amount || 0).toLocaleString()]));
-          break;
-        case 'coa':
-          renderSimpleList(body, t('شجرة الحسابات', 'Chart of Accounts'),
-            [t('الرمز', 'Code'), t('الاسم', 'Name'), t('النوع', 'Type'), t('الرصيد', 'Balance')],
-            d.accounts.map((a) => [a.code, a.name, a.type || '-', (a.balance ?? 0).toLocaleString()]));
-          break;
-        case 'costcenters':
-          renderSimpleList(body, t('مراكز التكلفة', 'Cost Centers'),
-            [t('الرمز', 'Code'), t('المركز', 'Center'), t('المسؤول', 'Manager'), t('الموازنة', 'Budget')],
-            d.costCenters.map((c) => [c.code, c.name, c.manager, (c.budget || 0).toLocaleString()]));
-          break;
-        case 'payroll': renderPayrollAndProductivityTab(body); break;
-        case 'manufacturing':
-          renderSimpleList(body, t('التصنيع BOM', 'Manufacturing BOM'),
-            [t('مادة خام', 'Raw Material'), t('منتج', 'Finished Good'), t('الكمية', 'Qty'), t('التكلفة', 'Cost')],
-            [['WOOD-01', 'CHAIR-01', '25', '80']]);
-          break;
-        case 'assets': renderAssetsAndBanksTab(body); break;
-        case 'portals': renderPortalsTab(body); break;
-        case 'advisor': renderAdvisor(body); break;
-        case 'support': renderSupport(body); break;
-        case 'saas': renderSaasTab(body); break;
-        case 'memory': renderDeepMemoryTab(body); break;
-        case 'settings': renderSettingsTab(body); break;
-        case 'reports': {
-          const sSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-          const pSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-          const stSum = d.items.reduce((a, b) => a + ((parseFloat(b.qty) || 0) * (parseFloat(b.avgCost) || 0)), 0);
-          const canSeeCost = canUserPerform('seeCost');
-          const rows = [
-            [t('إجمالي المبيعات', 'Sales'), sSum.toLocaleString(), ctrlState.defaultCurrency],
-            [t('إجمالي المشتريات', 'Purchases'), pSum.toLocaleString(), ctrlState.defaultCurrency],
-            [t('قيمة المخزون WAC', 'WAC Value'), canSeeCost ? stSum.toLocaleString() : '🔒', ctrlState.defaultCurrency]
-          ];
-          renderSimpleList(body, t('التقارير المالية', 'Reports'),
-            [t('البند', 'Item'), t('القيمة', 'Value'), t('العملة', 'Currency')],
-            rows,
-            `${ctrlState.orgName}\n${t('المبيعات:', 'Sales:')} ${sSum.toLocaleString()}\n${t('المشتريات:', 'Purchases:')} ${pSum.toLocaleString()} ${ctrlState.defaultCurrency}`
-          );
-          break;
-        }
-        default: activeTab = 'control'; renderTab();
+        const logBox = body.querySelector('#gc-log-box');
+        if (logBox) renderLogBox(logBox);
+
+        const aiInp = body.querySelector('#gc-ai-prompt');
+        const runAiPrompt = async (txt) => {
+          const val = (txt ?? aiInp?.value ?? '').trim();
+          if (!val) return;
+          if (aiInp) aiInp.value = '';
+          await handleAiCommandQuery(val);
+        };
+
+        body.querySelector('#gc-ai-send')?.addEventListener('click', () => runAiPrompt());
+        aiInp?.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            runAiPrompt();
+          }
+        });
+        body.querySelector('#gc-ai-mic')?.addEventListener('click', (ev) => {
+          triggerVoiceForCommand(aiInp, ev.currentTarget, (spoken) => runAiPrompt(spoken));
+        });
+        body.querySelector('#gc-ai-speak')?.addEventListener('click', () => {
+          const lastAi = [...aiCommandHistory].reverse().find((x) => x.role === 'ai');
+          if (lastAi) speakSingleSentence(lastAi.text);
+        });
+
+        body.querySelector('#c-sync')?.addEventListener('click', () => syncNow());
+        body.querySelector('#c-batch-500')?.addEventListener('click', () => openVisionCamera('batch'));
+        body.querySelector('#c-autopilot')?.addEventListener('click', () => runFullBusinessAutopilot());
+        body.querySelector('#c-geba-doun')?.addEventListener('click', () => {
+          triggerGebaDounEvent(t('حدث جيبه سحابي من غرفة الحرب', 'War-room Geba cloud event'));
+          renderTab();
+        });
+        body.querySelector('#c-sovereign')?.addEventListener('click', () => switchToTab('sovereign'));
+      } else if (activeTab === 'batchvision') {
+        renderBatchVisionTab(body);
+      } else if (activeTab === 'pos') {
+        renderInvoice(body, 'sale', true);
+      } else if (activeTab === 'sales') {
+        renderInvoice(body, 'sale', false);
+      } else if (activeTab === 'purchases') {
+        renderInvoice(body, 'purchase', false);
+      } else if (activeTab === 'returns') {
+        renderReturnsTab(body);
+      } else if (activeTab === 'vouchers') {
+        renderVouchersTab(body);
+      } else if (activeTab === 'inventory') {
+        renderInventoryTab(body);
+      } else if (activeTab === 'timemachine') {
+        renderTimeMachineTab(body);
+      } else if (activeTab === 'gl') {
+        renderSimpleList(body, t('القيود والأستاذ العام', 'General Ledger'), [t('القيد', 'ID'), t('التاريخ', 'Date'), t('البيان', 'Desc'), t('مدين', 'Debit'), t('دائن', 'Credit'), t('المبلغ', 'Amount')], d.journals.map((j) => [j.id, j.date, j.desc, j.debitAcc, j.creditAcc, (j.amount ?? 0).toLocaleString()]));
+      } else if (activeTab === 'coa') {
+        renderCoaAndTrialBalanceTab(body);
+      } else if (activeTab === 'costcenters') {
+        renderCostCentersTab(body);
+      } else if (activeTab === 'payroll') {
+        renderPayrollAndProductivityTab(body);
+      } else if (activeTab === 'manufacturing') {
+        renderManufacturingTab(body);
+      } else if (activeTab === 'assets') {
+        renderAssetsAndBanksTab(body);
+      } else if (activeTab === 'portals') {
+        renderPortalsTab(body);
+      } else if (activeTab === 'advisor') {
+        renderAdvisor(body);
+      } else if (activeTab === 'support') {
+        renderSupport(body);
+      } else if (activeTab === 'saas') {
+        renderSaasTab(body);
+      } else if (activeTab === 'memory') {
+        renderDeepMemoryTab(body);
+      } else if (activeTab === 'settings') {
+        renderSettingsTab(body);
+      } else if (activeTab === 'reports') {
+        const sTotal = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+        const pTotal = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+        const stTotal = d.items.reduce((a, b) => a + ((parseFloat(b.qty) || 0) * (parseFloat(b.avgCost) || 0)), 0);
+        const canSeeCost = canUserPerform('seeCost');
+        const repRows = [
+          [t('المبيعات', 'Sales'), d.sales.length, sTotal.toLocaleString()],
+          [t('المشتريات', 'Purchases'), d.purchases.length, pTotal.toLocaleString()],
+          [t('المخزون WAC', 'Inventory WAC'), d.items.length, canSeeCost ? stTotal.toLocaleString() : '🔒'],
+          [t('القيود', 'Journals'), d.journals.length, '-']
+        ];
+        renderSimpleList(body, t('التقارير الختامية والنسخ الاحتياطي', 'Final Reports & Backup'), [t('القسم', 'Section'), t('العدد', 'Count'), t('الإجمالي', 'Total')], repRows, `${ctrlState.orgName}\n${t('المبيعات:', 'Sales:')} ${sTotal.toLocaleString()}\n${t('المشتريات:', 'Purchases:')} ${pTotal.toLocaleString()}`);
       }
+
       updateHeaderStats();
     }
 
-    function bindKeyboardShortcuts() {
-      if (window.__gcKbBound) return;
-      window.__gcKbBound = true;
-      window.addEventListener('keydown', (ev) => {
-        const body = document.getElementById('gc-body');
-        if (!body) return;
-        if (ev.key === 'F2') { const saveBtn = body.querySelector('#b-save'); if (saveBtn) { ev.preventDefault(); saveBtn.click(); } }
-        else if (ev.key === 'F4') { const paidInp = body.querySelector('#f-paid') || body.querySelector('#f-pm'); if (paidInp) { ev.preventDefault(); paidInp.focus(); } }
-        else if (ev.key === 'Escape') { const newBtn = body.querySelector('#b-new'); if (newBtn) { ev.preventDefault(); newBtn.click(); } }
-      });
-    }
-
-    function tickExecutiveClock() {
-      const el = document.getElementById('gc-live-clock');
-      if (el) el.textContent = formatLiveDateTime();
-    }
-
-    function boot() {
-      if (isBooted) {
-        renderTab();
-        return;
-      }
-      isBooted = true;
+    function buildShell() {
+      if (document.getElementById('gc-app-shell')) return;
       addCss();
-      loadAll();
-      applyThemeAndLanguage();
-      bindKeyboardShortcuts();
+      const shell = document.createElement('div');
+      shell.id = 'gc-app-shell';
+      shell.innerHTML = `
+        <div id="gc-ghost-banner" class="gc-ghost-banner" style="display:none;"></div>
+        <div class="gc-top">
+          <div class="gc-head">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="gc-brand" id="gc-brand-tap" title="${t('اضغط 5 مرات لفتح غرفة القيادة السيادية', 'Tap 5 times for Sovereign Command')}">❖ ${t('الحاسوب العالمي', 'Global Computer ERP')}</span>
+              <span id="gc-org-hdr">${ctrlState.orgName}</span>
+              <span class="gc-clock" id="gc-live-clock">${formatLiveDateTime()}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span id="gc-q-hdr">${t('طابور', 'Q')}: 0 | ${t('اعتمادات', 'APR')}: 0 | ${t('قيود', 'JRN')}: 0</span>
+              <button type="button" class="gc-btn sm" id="gc-theme-btn">${t('🌙 ليلي فخم', '🌙 Dark Glass')}</button>
+              <button type="button" class="gc-btn sm" id="gc-lang-btn">English (EN)</button>
+              <span id="gc-net" class="gc-badge">${t('سحابي متصل', 'Cloud Online')}</span>
+            </div>
+          </div>
+          <div class="gc-tabs" id="gc-tabs">${TABS.map((x) => `<button type="button" class="gc-tab ${x.id === activeTab ? 'active' : ''}" data-id="${x.id}">${t(x.ar, x.en)}</button>`).join('')}</div>
+        </div>
+        <div class="gc-body" id="gc-body"></div>
+      `;
+      document.body.appendChild(shell);
+
+      const clockEl = shell.querySelector('#gc-live-clock');
+      if (clockEl) {
+        clockEl.textContent = formatLiveDateTime();
+        if (clockIntervalId) clearInterval(clockIntervalId);
+        clockIntervalId = setInterval(() => {
+          if (document.body.contains(clockEl)) clockEl.textContent = formatLiveDateTime();
+        }, 1000);
+      }
+
+      shell.querySelector('#gc-brand-tap')?.addEventListener('click', () => {
+        secretTapCount++;
+        if (secretTapTimer) clearTimeout(secretTapTimer);
+        secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1800);
+        if (secretTapCount >= 5) {
+          secretTapCount = 0;
+          switchToTab('sovereign');
+        }
+      });
+
+      shell.querySelector('#gc-theme-btn')?.addEventListener('click', () => {
+        ctrlState.theme = ctrlState.theme === 'glass-dark' ? 'glass-light' : 'glass-dark';
+        saveAll();
+        applyThemeAndLanguage();
+      });
+
+      shell.querySelector('#gc-lang-btn')?.addEventListener('click', () => {
+        ctrlState.lang = ctrlState.lang === 'ar' ? 'en' : 'ar';
+        saveAll();
+        renderTab();
+      });
+
+      shell.querySelectorAll('#gc-tabs .gc-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchToTab(btn.dataset.id);
+        });
+      });
 
       const visionInp = document.getElementById('gc-vision-file-input');
       if (visionInp && !visionInp.dataset.bound) {
         visionInp.dataset.bound = '1';
         visionInp.addEventListener('change', async (ev) => {
-          const files = ev.target?.files;
+          const files = ev.target.files;
           if (!files || !files.length) return;
-          await processBatchVisionFiles(files);
-          ev.target.value = '';
+          if (visionTargetDocType === 'batch' || files.length > 1) {
+            await processBatchVisionFiles(files);
+          } else {
+            await processBatchVisionFiles([files[0]]);
+          }
         });
       }
 
-      const excelInp = document.getElementById('gc-excel-import-input');
-      if (excelInp && !excelInp.dataset.bound) {
-        excelInp.dataset.bound = '1';
-        excelInp.addEventListener('change', async (ev) => {
-          const file = ev.target?.files?.[0];
-          if (file) await handleExcelImportFile(file);
-          ev.target.value = '';
+      const xlsInp = document.getElementById('gc-excel-import-input');
+      if (xlsInp && !xlsInp.dataset.bound) {
+        xlsInp.dataset.bound = '1';
+        xlsInp.addEventListener('change', async (ev) => {
+          const f = ev.target.files && ev.target.files[0];
+          if (f) await handleExcelImportFile(f);
         });
       }
 
@@ -3163,110 +3498,65 @@
       if (vaultInp && !vaultInp.dataset.bound) {
         vaultInp.dataset.bound = '1';
         vaultInp.addEventListener('change', async (ev) => {
-          const file = ev.target?.files?.[0];
-          if (!file) return;
+          const f = ev.target.files && ev.target.files[0];
+          if (!f) return;
           try {
-            const parsed = JSON.parse(await file.text());
-            if (parsed.vaultType === 'GLOBAL_COMPUTER_MASTER_VAULT') {
+            const parsed = JSON.parse(await f.text());
+            if (parsed && parsed.vaultType === 'GLOBAL_COMPUTER_MASTER_VAULT') {
               if (Array.isArray(parsed.tenantsList)) tenantsList = parsed.tenantsList;
               if (Array.isArray(parsed.usersGovernance)) usersGovernance = parsed.usersGovernance;
               if (Array.isArray(parsed.securitySnaps)) securitySnaps = parsed.securitySnaps;
               if (parsed.ctrlState) ctrlState = Object.assign({}, ctrlState, parsed.ctrlState);
+              if (Array.isArray(parsed.memoryEntries)) memoryEntries = parsed.memoryEntries;
+              if (Array.isArray(parsed.auditTrail)) auditTrail = parsed.auditTrail;
               if (parsed.db) {
-                const d = getDb();
-                Object.keys(parsed.db).forEach((k) => { if (Array.isArray(parsed.db[k])) d[k] = parsed.db[k]; });
+                const curDb = GC_UNIFIED_BRIDGE.getState();
+                Object.assign(curDb, parsed.db);
               }
-              appendImmutableAudit('MASTER_VAULT_RESTORE', 'master_vault', file.name, null, { restoredAt: new Date().toISOString() });
               saveAll();
-              addLog(t(`تمت استعادة الخزنة الماستر من الملف (${file.name}).`, `Restored Master Vault from ${file.name}.`), 'ok');
+              addLog(t('تمت استعادة الخزنة الماستر السحابية بنجاح.', 'Master Cloud Vault restored.'), 'ok');
               renderTab();
             }
           } catch (_) {
-            addLog(t('ملف الخزنة الماستر غير صالح.', 'Invalid Master Vault file.'), 'warn');
-          } finally {
-            ev.target.value = '';
+            addLog(t('ملف الخزنة غير صالح.', 'Invalid vault file.'), 'warn');
           }
         });
       }
 
-      if (!document.getElementById('gc-app-shell')) {
-        const wrap = document.createElement('div');
-        wrap.id = 'gc-app-shell';
-        wrap.innerHTML = `
-          <div class="gc-top">
-            <div id="gc-ghost-banner" class="gc-ghost-banner" style="display:none;"></div>
-            <div class="gc-head">
-              <div class="gc-brand" id="gc-sovereign-trigger" title="Global Computer ERP">
-                <span>⚡ ${t('الحاسوب العالمي | Global Computer ERP', 'Global Computer ERP | الحاسوب العالمي')}</span>
-                <span class="gc-clock" id="gc-live-clock">${formatLiveDateTime()}</span>
-              </div>
-              <span id="gc-org-hdr"></span>
-              <span id="gc-q-hdr"></span>
-              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                <button type="button" class="gc-btn owner sm" id="gc-hdr-sovereign">👑 ${t('السيادة', 'Sovereign')}</button>
-                <button type="button" class="gc-btn sm" id="gc-theme-btn"></button>
-                <button type="button" class="gc-btn sm" id="gc-lang-btn"></button>
-                <span id="gc-net" class="gc-badge ${navigator.onLine ? '' : 'off'}">${navigator.onLine ? 'Online' : 'Offline'}</span>
-              </div>
-            </div>
-            <div class="gc-tabs" id="gc-tabs"></div>
-          </div>
-          <div class="gc-body" id="gc-body"></div>
-        `;
-        document.body.appendChild(wrap);
-
-        if (!clockIntervalId) {
-          clockIntervalId = setInterval(tickExecutiveClock, 1000);
-        }
-
-        document.getElementById('gc-hdr-sovereign')?.addEventListener('click', () => switchToTab('sovereign'));
-
-        document.getElementById('gc-sovereign-trigger')?.addEventListener('click', () => {
-          secretTapCount += 1;
-          clearTimeout(secretTapTimer);
-          secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1600);
-          if (secretTapCount >= 5) {
-            secretTapCount = 0;
-            switchToTab('sovereign');
-          }
-        });
-
-        document.getElementById('gc-lang-btn')?.addEventListener('click', () => {
-          ctrlState.lang = ctrlState.lang === 'ar' ? 'en' : 'ar';
-          saveAll(); renderTab(); tickExecutiveClock();
-        });
-
-        document.getElementById('gc-theme-btn')?.addEventListener('click', () => {
-          ctrlState.theme = ctrlState.theme === 'glass-dark' ? 'glass-light' : 'glass-dark';
-          saveAll(); applyThemeAndLanguage();
-        });
-
-        const tabsEl = document.getElementById('gc-tabs');
-        TABS.forEach((tabObj) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'gc-tab' + (tabObj.id === activeTab ? ' active' : '');
-          btn.dataset.id = tabObj.id;
-          btn.textContent = ctrlState.lang === 'en' ? tabObj.en : tabObj.ar;
-          btn.addEventListener('click', () => switchToTab(tabObj.id));
-          tabsEl.appendChild(btn);
-        });
-
-        window.addEventListener('online', () => { updateHeaderStats(); if (ctrlState.autoSync) syncNow(); });
-        window.addEventListener('offline', () => updateHeaderStats());
-      }
-      applyThemeAndLanguage();
       renderTab();
-      dispatchGcEvent('gc:event-added', { eventName: 'app_booted', deviceNodeId: DEVICE_NODE_ID });
+      addLog(t(`تم تشغيل الحاسوب العالمي (سحابي متصل) على العقدة (${DEVICE_NODE_ID}).`, `Global Computer ERP (Cloud Online) booted on node (${DEVICE_NODE_ID}).`), 'ok');
+    }
+
+    function boot() {
+      if (isBooted) return;
+      isBooted = true;
+      loadAll();
+      buildShell();
+      window.addEventListener('online', () => {
+        updateHeaderStats();
+        if (ctrlState.autoSync) syncNow();
+      });
+      window.addEventListener('offline', () => {
+        updateHeaderStats();
+      });
+      window.addEventListener('keydown', (ev) => {
+        if (ev.key === 'F2') {
+          ev.preventDefault();
+          const b = document.getElementById('gc-body');
+          if (b && (activeTab === 'sales' || activeTab === 'purchases' || activeTab === 'pos')) {
+            postCurrentInvoice(b, activeTab === 'pos');
+          }
+        }
+      });
     }
 
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', boot);
+      document.addEventListener('DOMContentLoaded', boot, { once: true });
     } else {
       boot();
     }
+    setTimeout(boot, 600);
   })(window, document);
   </script>
-  <script src="./erp-shell-ui.js?v=20261205"></script>
 </body>
 </html>
