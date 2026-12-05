@@ -107,7 +107,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=42').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=43', { updateViaCache: 'none' }).catch(() => {});
       });
     }
   </script>
@@ -1997,6 +1997,19 @@
       const totalRev = tenantsList.filter((x) => x.status === 'نشط').reduce((s, x) => s + (parseFloat(x.price) || 199), 0);
       body.innerHTML = `
         <div id="sov-gemini-box"></div>
+        <div id="sov-main-content"></div>
+      `;
+      try {
+        renderGeminiApiCard(body.querySelector('#sov-gemini-box'));
+      } catch (e) {
+        const gemBox = body.querySelector('#sov-gemini-box');
+        if (gemBox) {
+          gemBox.innerHTML = `<div class="gc-win"><div class="gc-wtitle"><span>🔑 ربط محرك الذكاء الاصطناعي Google Gemini API</span></div><div class="gc-grid-form"><div class="gc-fld" style="grid-column:1/-1;"><label>مفتاح Google Gemini API Key</label><input type="password" id="gc-gemini-key-input" value="${escapeHtmlText(getGeminiApiKey())}" placeholder="AIzaSy..." /></div></div><div class="gc-acts"><button type="button" class="gc-btn ok" id="gc-gemini-save-btn">💾 حفظ وتفعيل Gemini</button></div></div>`;
+        }
+      }
+
+      const mainBox = body.querySelector('#sov-main-content');
+      mainBox.innerHTML = `
         <div class="gc-win">
           <div class="gc-wtitle sovereign"><span>👑 ${t('غرفة القيادة السيادية', 'Sovereign Command Center')}</span><span>${tenantsList.length} Tenants</span></div>
           <div class="gc-kpi-grid">
@@ -2018,18 +2031,17 @@
         </div>
         <div id="sov-fx-box"></div>
       `;
-      renderGeminiApiCard(body.querySelector('#sov-gemini-box'));
-      renderCurrencyManagerCard(body.querySelector('#sov-fx-box'));
-      body.querySelector('#sov-lock-gate')?.addEventListener('click', () => { sovereignModeActive = false; ghostTenant = null; switchToTab('control'); });
-      body.querySelector('#sup-save-guards')?.addEventListener('click', () => {
-        ctrlState.deviceLockEnabled = body.querySelector('#sup-dev')?.value === 'true';
-        ctrlState.timeLockEnabled = body.querySelector('#sup-time')?.value === 'true';
-        ctrlState.geoFenceEnabled = body.querySelector('#sup-geo')?.value === 'true';
-        ctrlState.silentSnapEnabled = body.querySelector('#sup-snap')?.value === 'true';
+      renderCurrencyManagerCard(mainBox.querySelector('#sov-fx-box'));
+      mainBox.querySelector('#sov-lock-gate')?.addEventListener('click', () => { sovereignModeActive = false; ghostTenant = null; switchToTab('control'); });
+      mainBox.querySelector('#sup-save-guards')?.addEventListener('click', () => {
+        ctrlState.deviceLockEnabled = mainBox.querySelector('#sup-dev')?.value === 'true';
+        ctrlState.timeLockEnabled = mainBox.querySelector('#sup-time')?.value === 'true';
+        ctrlState.geoFenceEnabled = mainBox.querySelector('#sup-geo')?.value === 'true';
+        ctrlState.silentSnapEnabled = mainBox.querySelector('#sup-snap')?.value === 'true';
         appendImmutableAudit('SUPREME_GUARDS_UPDATE', 'governance', ctrlState.orgId, null, { dev: ctrlState.deviceLockEnabled });
         saveAll(); addLog(t('تم حفظ القيود.', 'Saved guards.'), 'ok'); renderSovereignCommandCenter(body);
       });
-      body.querySelectorAll('.sov-toggle').forEach((btn) => {
+      mainBox.querySelectorAll('.sov-toggle').forEach((btn) => {
         btn.addEventListener('click', () => {
           const tn = tenantsList[parseInt(btn.dataset.i, 10)];
           if (!tn) return;
