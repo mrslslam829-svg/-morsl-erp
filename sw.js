@@ -1,4 +1,6 @@
 const CACHE_NAME = 'global-computer-erp-v40';
+const CLOUD_ONLY_MODE = true;
+
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -84,7 +86,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  if (!CLOUD_ONLY_MODE || event.request.method !== 'GET') return;
   event.respondWith(
     fetch(event.request)
       .then((networkRes) => {
