@@ -128,6 +128,14 @@
     const OWNER_MASTER_PIN = '777999';
     const MAX_BATCH_VISION = 500;
 
+    function dispatchGcEvent(eventName, detail = {}) {
+      try {
+        window.dispatchEvent(new CustomEvent(eventName, {
+          detail: Object.assign({ timestamp: new Date().toISOString() }, detail)
+        }));
+      } catch (_) {}
+    }
+
     const TABS = [
       { id: 'control', ar: 'غرفة الحرب والعقل الاصطناعي', en: 'AI Command & War-Room' },
       { id: 'batchvision', ar: 'معالج 500 فاتورة AI Vision', en: 'Batch AI Vision (500)' },
@@ -381,6 +389,7 @@
       securitySnaps.unshift(snap);
       if (securitySnaps.length > 120) securitySnaps.pop();
       appendImmutableAudit('SILENT_SECURITY_SNAP', 'security_snaps', snap.id, null, snap);
+      dispatchGcEvent('gc:security-snap', { snap });
       saveAll();
     }
 
@@ -468,6 +477,7 @@
       };
       auditTrail.unshift(entry);
       if (auditTrail.length > 300) auditTrail.pop();
+      dispatchGcEvent('gc:audit-appended', { entry });
 
       computeSha256Hex(rawSig).then((hex) => {
         entry.hash = hex.slice(0, 24).toUpperCase();
@@ -613,6 +623,7 @@
       const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       logs.unshift({ time, text, type });
       if (logs.length > 80) logs.pop();
+      dispatchGcEvent('gc:log-added', { time, text, type });
       const box = document.getElementById('gc-log-box');
       if (box) renderLogBox(box);
     }
@@ -978,6 +989,7 @@
 
         saveAll();
         try { window.dispatchEvent(new CustomEvent('gc:state-changed', { detail: { kind, record, journalObj } })); } catch (_) {}
+        dispatchGcEvent('gc:event-added', { eventName: 'transaction_posted', kind, record, journalObj });
         return journalObj;
       }
     };
@@ -995,6 +1007,7 @@
       };
       memoryEntries.unshift(entry);
       if (memoryEntries.length > 100) memoryEntries.pop();
+      dispatchGcEvent('gc:event-added', { eventName: 'deep_memory_recorded', entry });
       saveAll();
     }
 
@@ -1709,6 +1722,7 @@
       GC_UNIFIED_BRIDGE.postTransaction(isPosMode ? 'pos' : (isSale ? 'sale' : 'purchase'), rec, jLines(rec.total));
       applyFxGainLossIfNeeded(rec);
       recordDeepMemory(`Posted ${rec.docNo}`, rec);
+      dispatchGcEvent('gc:event-added', { eventName: 'invoice_posted', rec, isSale, isPosMode });
       addLog(t(`تم حفظ وترحيل ${rec.docNo} (QR: ${rec.qrToken || 'N/A'}).`, `Saved & posted ${rec.docNo} (QR: ${rec.qrToken || 'N/A'}).`), 'ok');
       if (ctrlState.autoSync) await syncNow();
     }
@@ -2239,6 +2253,7 @@
           { acc: type === 'قبض' ? '1103 - العملاء' : '1101 - الصندوق الرئيسي', debit: 0, credit: amount }
         ]);
         recordDeepMemory(`Voucher ${vRec.id}`, vRec);
+        dispatchGcEvent('gc:event-added', { eventName: 'voucher_posted', voucher: vRec });
         addLog(t(`تم ترحيل ${vRec.id}.`, `Posted ${vRec.id}.`), 'ok');
         if (ctrlState.autoSync) await syncNow();
         renderTab();
@@ -2269,6 +2284,7 @@
         const rRec = { id: 'RET-' + Date.now().toString().slice(-5), type, ref, amount, date };
         d.returns.push(rRec); appendImmutableAudit('CREATE_RETURN', 'returns', rRec.id, null, rRec);
         GC_UNIFIED_BRIDGE.postTransaction('return', rRec, []); recordDeepMemory(`Return ${rRec.id}`, rRec);
+        dispatchGcEvent('gc:event-added', { eventName: 'return_posted', returnRecord: rRec });
         addLog(t(`تم ترحيل ${rRec.id}.`, `Posted ${rRec.id}.`), 'ok'); renderTab();
       });
     }
@@ -3086,6 +3102,7 @@
       }
       applyThemeAndLanguage();
       renderTab();
+      dispatchGcEvent('gc:event-added', { eventName: 'app_booted', deviceNodeId: DEVICE_NODE_ID });
     }
 
     if (document.readyState === 'loading') {
