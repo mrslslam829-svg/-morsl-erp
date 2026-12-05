@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b1120" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -107,7 +107,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=41').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=42').catch(() => {});
       });
     }
   </script>
@@ -120,10 +120,11 @@
     const OWNER_MASTER_PIN = '2026';
     const MAX_BATCH_VISION = 500;
     const CLOUD_ONLY_MODE = true;
-    const STORAGE_KEY = 'global_computer_erp_v41';
+    const STORAGE_KEY = 'global_computer_erp_v42';
     const LEGACY_KEYS = [
-      'global_computer_erp_v40', 'global_computer_erp_v30', 'global_computer_erp_v25',
-      'global_computer_erp_v10', 'global_computer_erp_v9', 'global_computer_erp_v8', 'global_computer_erp_v7'
+      'global_computer_erp_v41', 'global_computer_erp_v40', 'global_computer_erp_v30',
+      'global_computer_erp_v25', 'global_computer_erp_v10', 'global_computer_erp_v9',
+      'global_computer_erp_v8', 'global_computer_erp_v7'
     ];
 
     const DEVICE_NODE_ID = (() => {
@@ -188,7 +189,7 @@
     let aiCommandHistory = [
       {
         role: 'ai',
-        text: 'مرحباً بك في العقل التنفيذي للحاسوب العالمي (gemini-2.5-pro للتحليل العميق والصيانة، وgemini-2.5-flash للأوامر السريعة). أنا مستشارك ومهندس الصيانة الذاتية؛ اطلب فتح أي شاشة أو تنفيذ عملية أو صيانة تلقائية.'
+        text: 'أهلاً بك في العقل الاصطناعي الشامل للحاسوب العالمي (gemini-2.5-pro للتحليل العميق والصيانة، وgemini-2.5-flash للرد السريع). تحدث معي في أي موضوع أو اطلب فتح أي شاشة، إضافة بيانات، تعديل إعدادات، بناء جداول أو إضافات حية، أو صيانة النظام.'
       }
     ];
     let tenantsList = [
@@ -201,7 +202,7 @@
       { id: 'USR-03', name: 'المدير المالي CFO', role: 'CFO', deviceBoundId: DEVICE_NODE_ID, geoLat: 13.5795, geoLng: 44.0209, geoRadiusKm: 500, workStart: '00:00', workEnd: '23:59', frozen: false, wipedAt: null, canView: true, canAdd: true, canEdit: true, canDelete: true, canPrint: true, canExportExcel: true, canSeeCostAndProfit: true, delegatedTo: '', delegateUntil: '', invoicesCount: 0, errorsCount: 0, onTimeCount: 1 }
     ];
     let chatMessages = [
-      { sender: 'bot', text: 'مرحباً بك في الأوامر الصوتية والذكية السحابية. اضغط على الصوت لجملة واحدة أو اكتب أي استشارة أو أمر.' }
+      { sender: 'bot', text: 'مرحباً بك في الأوامر الصوتية والحوار الذكي الشامل. اضغط على الصوت لجملة واحدة أو اكتب أي استشارة أو سؤال أو أمر.' }
     ];
     let visionTargetDocType = null;
     let excelImportTarget = 'items';
@@ -300,11 +301,15 @@
       return String(str).replace(/\*\*/g, '').trim();
     }
 
-    function formatAiHtml(raw = '') {
-      const escaped = String(raw)
+    function escapeHtmlText(str = '') {
+      return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
+    }
+
+    function formatAiHtml(raw = '') {
+      const escaped = escapeHtmlText(raw);
       return escaped
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
         .replace(/\*\*/g, '')
@@ -346,12 +351,26 @@
     }
 
     function buildExpertSystemPrompt(contextSummary = '') {
+      const d = getDb();
+      const tabList = [
+        ...TABS.map((x) => `${x.id} (${x.ar})`),
+        'sovereign (غرفة القيادة السيادية)'
+      ].join('، ');
       return [
-        'أنت العقل التنفيذي والمستشار ومهندس الصيانة الذاتية لنظام "الحاسوب العالمي" (Global Computer Cloud ERP).',
-        'خبراتك: محاسبة مالية وإدارية ومعايير دولية، إدارة وتشغيل وتجارة وسلاسل إمداد، هندسة برمجيات وأمن سيبراني، وتحليل عام شامل وعميق.',
-        'مهندس صيانة ذاتية: إذا طُلب منك فحص أو إصلاح النظام، قدّم تشخيصاً دقيقاً وخطوات تنفيذية فورية بناءً على حالة النظام الفعلية.',
-        'قواعد الصياغة: أجب بوضوح وعمق عملي مباشر باللغة العربية (أو الإنجليزية إذا طلب المستخدم ذلك)، وتجنّب حشو علامات ** الزائدة.',
-        contextSummary ? `الحالة الحية للنظام: ${contextSummary}` : ''
+        'أنت الذكاء الاصطناعي الشامل والعقل التنفيذي ومهندس الصيانة الذاتية لمنظومة "الحاسوب العالمي" (Global Computer Cloud ERP).',
+        'تتحدث وتناقش وتجيب بحرية ومرونة عالية في كل مجالات الحياة: استشارات، ثقافة، نكتة، تجارة، إدارة، محاسبة، هندسة برمجيات، وتحليل عام شامل دون ردود جامدة أو متكررة.',
+        'لديك تحكم كامل ومباشر بالنظام عند الحاجة: يمكنك فتح أي تبويب، إضافة أصناف أو فواتير، تعديل الإعدادات، تشغيل الصيانة الذاتية، أو إنشاء جداول وإضافات حية تظهر فوراً داخل المحادثة.',
+        `التبويبات المتاحة في النظام: ${tabList}.`,
+        'إذا أردت تنفيذ إجراء حي مع ردك، يمكنك تضمين وسوم اختيارية في ردك:',
+        '- لفتح شاشة: [OPEN_TAB:معرف_التبويب] (مثال: [OPEN_TAB:inventory] أو [OPEN_TAB:coa]).',
+        '- لإضافة صنف للمخزون: [ADD_ITEM:{"name":"اسم الصنف","qty":10,"avgCost":2000,"price":2500}].',
+        '- لتسجيل فاتورة مبيعات: [ADD_SALE:{"partyName":"اسم العميل","amount":5000,"itemName":"دقيق أبيض"}].',
+        '- لتعديل إعداد: [SET_SETTING:{"orgName":"اسم المنشأة","taxRate":15,"defaultCurrency":"YER"}].',
+        '- لتشغيل الصيانة الذاتية: [SELF_HEAL].',
+        '- لبناء جدول حي داخل المحادثة: [LIVE_TABLE:{"title":"عنوان الجدول","headers":["عمود 1","عمود 2"],"rows":[["قيمة 1","قيمة 2"]]}].',
+        '- لبناء إضافة/بطاقة حية داخل المحادثة: [LIVE_WIDGET:{"title":"عنوان الإضافة","text":"نص أو ملخص حي"}].',
+        'أجب بوضوح وطبيعية باللغة التي يتحدث بها المستخدم، وتجنّب حشو علامات ** الزائدة.',
+        contextSummary ? `الحالة الحية للنظام: ${contextSummary} | عدد الأصناف: ${d.items.length} | القيود: ${d.journals.length}` : ''
       ].filter(Boolean).join('\n');
     }
 
@@ -360,7 +379,7 @@
       if (!apiKey) return null;
       const primaryModel = selectGeminiModel(promptText, forceDeep);
       const fallbackModel = primaryModel === 'gemini-2.5-pro' ? 'gemini-2.5-flash' : 'gemini-2.5-pro';
-      const recentHistory = aiCommandHistory.slice(-16).map((m) => ({
+      const recentHistory = aiCommandHistory.slice(-24).map((m) => ({
         role: m.role === 'user' ? 'user' : 'model',
         parts: [{ text: String(m.text || '') }]
       }));
@@ -370,7 +389,10 @@
       const body = {
         systemInstruction: { parts: [{ text: buildExpertSystemPrompt(contextSummary) }] },
         contents: recentHistory,
-        generationConfig: { temperature: primaryModel === 'gemini-2.5-pro' ? 0.45 : 0.25 }
+        generationConfig: {
+          temperature: primaryModel === 'gemini-2.5-pro' ? 0.7 : 0.45,
+          maxOutputTokens: 4096
+        }
       };
       for (const modelName of [primaryModel, fallbackModel]) {
         try {
@@ -387,6 +409,145 @@
         } catch (_) {}
       }
       return null;
+    }
+
+    function renderLiveAiArtifactsInFeed() {
+      const feed = document.querySelector('#gc-app-shell .gc-ai-feed');
+      if (!feed) return;
+      const lastMsg = [...aiCommandHistory].reverse().find((m) => m.role === 'ai' && (m.liveTable || m.liveWidget));
+      if (!lastMsg) return;
+      const box = document.createElement('div');
+      box.style.cssText = 'margin-top:8px;padding:8px;border-radius:6px;background:rgba(255,255,255,0.96);color:#0f172a;';
+      if (lastMsg.liveTable && Array.isArray(lastMsg.liveTable.headers)) {
+        const tblTitle = escapeHtmlText(lastMsg.liveTable.title || t('جدول حي مولّد بالذكاء الاصطناعي', 'AI Live Table'));
+        const ths = lastMsg.liveTable.headers.map((h) => `<th>${escapeHtmlText(h)}</th>`).join('');
+        const trs = (lastMsg.liveTable.rows || []).map((r) => `<tr>${(Array.isArray(r) ? r : [r]).map((c) => `<td>${escapeHtmlText(c ?? '')}</td>`).join('')}</tr>`).join('');
+        box.innerHTML += `<div style="font-weight:700;margin-bottom:6px;color:#0f2342;">${tblTitle}</div><div class="gc-tbl-wrap"><table class="gc-tbl"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
+      }
+      if (lastMsg.liveWidget && (lastMsg.liveWidget.text || lastMsg.liveWidget.title)) {
+        const wTitle = escapeHtmlText(lastMsg.liveWidget.title || t('إضافة حية مولّدة بالذكاء الاصطناعي', 'AI Live Widget'));
+        const wText = formatAiHtml(lastMsg.liveWidget.text || '');
+        box.innerHTML += `<div style="margin-top:8px;padding:8px;border:1px solid #94a3b8;border-radius:6px;background:#f8fafc;"><div style="font-weight:700;margin-bottom:6px;color:#0f2342;">${wTitle}</div><div>${wText}</div></div>`;
+      }
+      feed.appendChild(box);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function applyAiControlTags(aiRawText) {
+      const d = getDb();
+      let cleanText = String(aiRawText || '');
+      let openedTab = null;
+      let liveTable = null;
+      let liveWidget = null;
+      const executedNotes = [];
+
+      const openMatch = cleanText.match(/\[OPEN_TAB:([a-zA-Z0-9_-]+)\]/);
+      if (openMatch) {
+        const targetId = openMatch[1].trim();
+        if (targetId === 'sovereign' || TABS.some((x) => x.id === targetId)) {
+          openedTab = targetId;
+          executedNotes.push(t(`تم فتح شاشة ${targetId}.`, `Opened tab ${targetId}.`));
+        }
+        cleanText = cleanText.replace(openMatch[0], '').trim();
+      }
+
+      if (/\[SELF_HEAL\]/.test(cleanText)) {
+        const h = runSelfHealingEngine(false);
+        executedNotes.push(h.msg);
+        cleanText = cleanText.replace(/\[SELF_HEAL\]/g, '').trim();
+      }
+
+      const addItemMatch = cleanText.match(/\[ADD_ITEM:(\{[\s\S]*?\})\]/);
+      if (addItemMatch) {
+        try {
+          const obj = JSON.parse(addItemMatch[1]);
+          const itemName = String(obj.name || t('صنف جديد', 'New Item')).trim();
+          const qty = parseFloat(obj.qty) || 10;
+          const avgCost = parseFloat(obj.avgCost) || 1500;
+          const price = parseFloat(obj.price) || Math.round(avgCost * 1.25);
+          const sku = 'ITM-' + Date.now().toString().slice(-4);
+          d.items.push({
+            sku,
+            barcode: '6281' + Date.now().toString().slice(-8),
+            name: itemName,
+            unit: obj.unit || t('حبة', 'PCS'),
+            qty,
+            avgCost,
+            price,
+            warehouse: docState.warehouse,
+            reorderPoint: 5,
+            expiryDate: '2027-12-31',
+            batchNo: 'AI-LIVE'
+          });
+          appendImmutableAudit('AI_ADD_ITEM', 'inventory_items', sku, null, { sku, name: itemName, qty, price });
+          executedNotes.push(t(`تمت إضافة الصنف (${itemName}) إلى المخزون.`, `Added item ${itemName} to inventory.`));
+        } catch (_) {}
+        cleanText = cleanText.replace(addItemMatch[0], '').trim();
+      }
+
+      const addSaleMatch = cleanText.match(/\[ADD_SALE:(\{[\s\S]*?\})\]/);
+      if (addSaleMatch) {
+        try {
+          const obj = JSON.parse(addSaleMatch[1]);
+          const amt = parseFloat(obj.amount) || 5000;
+          const docNo = 'INV-AI-' + Date.now().toString().slice(-5);
+          const rec = {
+            id: docNo,
+            docNo,
+            docDate: new Date().toISOString().slice(0, 10),
+            paymentMethod: obj.paymentMethod || 'نقد',
+            partyName: obj.partyName || t('عميل AI', 'AI Customer'),
+            currency: ctrlState.defaultCurrency,
+            warehouse: docState.warehouse,
+            costCenter: 'المركز الرئيسي',
+            discount: 0,
+            tax: 0,
+            paidAmount: amt,
+            changeAmount: 0,
+            total: amt,
+            pos: false,
+            lines: [{ sku: 'ITM-001', barcode: '628100000001', name: obj.itemName || t('دقيق أبيض', 'White Flour'), unit: t('كيس', 'Bag'), qty: 1, price: amt }]
+          };
+          finalizeInvoicePosting(rec, true, false);
+          executedNotes.push(t(`تم تسجيل وترحيل فاتورة المبيعات ${docNo}.`, `Posted sales invoice ${docNo}.`));
+        } catch (_) {}
+        cleanText = cleanText.replace(addSaleMatch[0], '').trim();
+      }
+
+      const setSetMatch = cleanText.match(/\[SET_SETTING:(\{[\s\S]*?\})\]/);
+      if (setSetMatch) {
+        try {
+          const obj = JSON.parse(setSetMatch[1]);
+          if (obj.orgName) ctrlState.orgName = String(obj.orgName);
+          if (obj.defaultCurrency) ctrlState.defaultCurrency = String(obj.defaultCurrency);
+          if (obj.taxRate !== undefined) ctrlState.taxRate = parseFloat(obj.taxRate) || 0;
+          if (obj.currentRole) ctrlState.currentRole = String(obj.currentRole);
+          executedNotes.push(t('تم تحديث إعدادات النظام.', 'Updated system settings.'));
+        } catch (_) {}
+        cleanText = cleanText.replace(setSetMatch[0], '').trim();
+      }
+
+      const tblMatch = cleanText.match(/\[LIVE_TABLE:(\{[\s\S]*?\})\]/);
+      if (tblMatch) {
+        try {
+          liveTable = JSON.parse(tblMatch[1]);
+        } catch (_) {}
+        cleanText = cleanText.replace(tblMatch[0], '').trim();
+      }
+
+      const wdgMatch = cleanText.match(/\[LIVE_WIDGET:(\{[\s\S]*?\})\]/);
+      if (wdgMatch) {
+        try {
+          liveWidget = JSON.parse(wdgMatch[1]);
+        } catch (_) {}
+        cleanText = cleanText.replace(wdgMatch[0], '').trim();
+      }
+
+      if (executedNotes.length) {
+        cleanText = `${cleanText}\n\n${executedNotes.join(' | ')}`.trim();
+      }
+
+      return { cleanText, openedTab, liveTable, liveWidget };
     }
 
     function isSovereignOrLeadershipQuery(rawQuery = '') {
@@ -828,7 +989,7 @@
 
     function renderLogBox(box) {
       box.innerHTML = logs.length
-        ? logs.map((l) => `<div class="gc-log-item ${l.type}"><span>[${l.time}]</span> ${l.text}</div>`).join('')
+        ? logs.map((l) => `<div class="gc-log-item ${l.type}"><span>[${escapeHtmlText(l.time)}]</span> ${escapeHtmlText(l.text)}</div>`).join('')
         : `<div class="gc-log-item">${t('لا توجد أحداث مسجلة بعد.', 'No events logged yet.')}</div>`;
     }
 
@@ -946,9 +1107,9 @@
         if (Array.isArray(p.einvoiceArchive)) einvoiceArchive = p.einvoiceArchive;
         if (Array.isArray(p.batchVisionQueue)) batchVisionQueue = p.batchVisionQueue;
         if (Array.isArray(p.batchVisionReview)) batchVisionReview = p.batchVisionReview;
-        if (Array.isArray(p.bomRecipes) && p.bomRecipes.length) bomRecipes = p.bomRecipes;
+        if (Array.isArray(p.bomRecipes)) bomRecipes = p.bomRecipes;
         if (Array.isArray(p.aiCommandHistory) && p.aiCommandHistory.length) aiCommandHistory = p.aiCommandHistory;
-        if (Array.isArray(p.tenantsList) && p.tenantsList.length) tenantsList = p.tenantsList;
+        if (Array.isArray(p.tenantsList)) tenantsList = p.tenantsList;
         if (Array.isArray(p.usersGovernance) && p.usersGovernance.length) usersGovernance = p.usersGovernance;
         if (Array.isArray(p.chatMessages) && p.chatMessages.length) chatMessages = p.chatMessages;
         if (!Array.isArray(docState.lines) || !docState.lines.length) {
@@ -957,7 +1118,7 @@
         if (p.db) {
           const d = getDb();
           ['accounts', 'journals', 'sales', 'purchases', 'returns', 'vouchers', 'items', 'warehouses', 'costCenters', 'portals', 'employees', 'assets', 'bankLines'].forEach((k) => {
-            if (Array.isArray(p.db[k]) && p.db[k].length) d[k] = p.db[k];
+            if (Array.isArray(p.db[k])) d[k] = p.db[k];
           });
         }
       } catch (_) {}
@@ -1018,9 +1179,9 @@
       const baseRate = parseFloat(ctrlState.rates?.[baseCur]) || 1;
       rootEl.innerHTML = `
         <div class="gc-win">
-          <div class="gc-wtitle"><span>💱 ${t('إدارة العملات وأسعار الصرف وفروق العملة', 'Currencies, Exchange Rates & FX')}</span><span>${baseCur}</span></div>
+          <div class="gc-wtitle"><span>💱 ${t('إدارة العملات وأسعار الصرف وفروق العملة', 'Currencies, Exchange Rates & FX')}</span><span>${escapeHtmlText(baseCur)}</span></div>
           <div class="gc-grid-form">
-            <div class="gc-fld"><label>${t('العملة الأساسية', 'Base Currency')}</label><select id="fx-base-cur">${curList.map((c) => `<option value="${c}" ${baseCur === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+            <div class="gc-fld"><label>${t('العملة الأساسية', 'Base Currency')}</label><select id="fx-base-cur">${curList.map((c) => `<option value="${escapeHtmlText(c)}" ${baseCur === c ? 'selected' : ''}>${escapeHtmlText(c)}</option>`).join('')}</select></div>
             <div class="gc-fld"><label>${t('رمز عملة جديدة', 'New Currency Code')}</label><input type="text" id="fx-new-code" placeholder="AED" maxlength="6" /></div>
             <div class="gc-fld"><label>${t('سعر الصرف', 'Exchange Rate')}</label><input type="number" step="any" id="fx-new-rate" placeholder="142" /></div>
           </div>
@@ -1031,7 +1192,7 @@
           <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('العملة', 'Currency')}</th><th>${t('سعر الصرف', 'Rate')}</th><th>${t('100 وحدة بالأساسية', '100 in Base')}</th><th>${t('إجراء', 'Action')}</th></tr></thead><tbody>${curList.map((code) => {
             const rVal = parseFloat(ctrlState.rates?.[code]) ?? 1;
             const c100 = baseRate > 0 ? ((100 * rVal) / baseRate).toFixed(2) : '100.00';
-            return `<tr><td><strong>${code}</strong></td><td><input type="number" step="any" class="fx-rate-inp" data-cur="${code}" value="${rVal}" /></td><td>${c100} ${baseCur}</td><td>${code !== baseCur ? `<button type="button" class="gc-btn del sm fx-rm-btn" data-cur="${code}">${t('حذف', 'Remove')}</button>` : '-'}</td></tr>`;
+            return `<tr><td><strong>${escapeHtmlText(code)}</strong></td><td><input type="number" step="any" class="fx-rate-inp" data-cur="${escapeHtmlText(code)}" value="${rVal}" /></td><td>${c100} ${escapeHtmlText(baseCur)}</td><td>${code !== baseCur ? `<button type="button" class="gc-btn del sm fx-rm-btn" data-cur="${escapeHtmlText(code)}">${t('حذف', 'Remove')}</button>` : '-'}</td></tr>`;
           }).join('')}</tbody></table></div>
         </div>
       `;
@@ -1240,7 +1401,7 @@
     function exportReportPdfView(title, headers, rows) {
       const win = window.open('', '_blank');
       if (!win) { window.print(); return; }
-      win.document.write(`<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${title}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;margin-top:12px;}th,td{border:1px solid #444;padding:8px;text-align:right;font-size:12px;}th{background:#0f2342;color:#fff;}</style></head><body><h2>${ctrlState.orgName} — ${title}</h2><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table><script>window.onload=function(){window.print();};<\/script></body></html>`);
+      win.document.write(`<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${escapeHtmlText(title)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;margin-top:12px;}th,td{border:1px solid #444;padding:8px;text-align:right;font-size:12px;}th{background:#0f2342;color:#fff;}</style></head><body><h2>${escapeHtmlText(ctrlState.orgName)} — ${escapeHtmlText(title)}</h2><table><thead><tr>${headers.map((h) => `<th>${escapeHtmlText(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtmlText(c ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table><script>window.onload=function(){window.print();};<\/script></body></html>`);
       win.document.close();
     }
 
@@ -1377,16 +1538,32 @@
       const sSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
       const pSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
       const n = normalizeArCommand(q);
+
       let reply = '';
       let openedTab = null;
+      let liveTable = null;
+      let liveWidget = null;
 
       if (isSovereignOrLeadershipQuery(q)) {
         openedTab = 'sovereign';
-        reply = t('تم فتح غرفة القيادة السيادية (رمز الدخول 2026) للتحكم الكامل بالسيادة والاشتراكات والتجميد والمراقبة.', 'Opened Sovereign Command Center (PIN 2026) for full governance and remote controls.');
+        reply = t('تم فتح غرفة القيادة السيادية (رمز الدخول 2026) للتحكم الكامل بالسيادة والاشتراكات والتجميد والمراقبة.', 'Opened Sovereign Command Center (PIN 2026).');
       } else if (n.includes('صيانه') || n.includes('اصلاح النظام') || n.includes('فحص النظام') || n.includes('self heal')) {
         const h = runSelfHealingEngine(false);
-        const gem = await callGeminiIfConfigured(`${q}\nنتيجة الفحص الآلي: ${h.msg}`, `Sales=${sSum}, Purchases=${pSum}, Cash=${cf.currentCash}, Items=${d.items.length}, Journals=${d.journals.length}`, true);
-        reply = gem ? `${h.msg}\n${gem}` : h.msg;
+        const gem = await callGeminiIfConfigured(`${q}\nنتيجة الفحص الآلي: ${h.msg}`, `Sales=${sSum}, Purchases=${pSum}, Cash=${cf.currentCash}`, true);
+        reply = gem ? `${h.msg}\n\n${gem}` : h.msg;
+      } else if (n.includes('جدول حي') || n.includes('ابني جدول') || n.includes('انشئ جدول')) {
+        liveTable = {
+          title: t('جدول تحليل سريع مولّد من النظام', 'Live System Summary Table'),
+          headers: [t('المؤشر', 'Metric'), t('القيمة', 'Value')],
+          rows: [
+            [t('إجمالي المبيعات', 'Total Sales'), sSum.toLocaleString()],
+            [t('إجمالي المشتريات', 'Total Purchases'), pSum.toLocaleString()],
+            [t('السيولة الحالية', 'Current Cash'), cf.currentCash.toLocaleString()],
+            [t('عدد الأصناف', 'Items Count'), String(d.items.length)]
+          ]
+        };
+        const gem = await callGeminiIfConfigured(q, `Sales=${sSum}, Purchases=${pSum}, Cash=${cf.currentCash}`, false);
+        reply = gem || t('تم إنشاء الجدول الحي أسفل المحادثة؛ يمكنك طلب أي أعمدة أو بيانات إضافية.', 'Generated live table below chat.');
       } else if (n.includes('اضف صنف') || n.includes('صنف جديد') || n.includes('add item')) {
         const nameMatch = q.match(/(?:صنف|item)\s+([^\s،,0-9]+)/i);
         const priceMatch = q.match(/(?:بسعر|سعر|price)\s*(\d+(?:\.\d+)?)/i);
@@ -1399,7 +1576,7 @@
         appendImmutableAudit('AI_ADD_ITEM', 'inventory_items', sku, null, { sku, name: itemName, qty, price });
         saveAll();
         openedTab = 'inventory';
-        reply = t(`تمت إضافة الصنف (${itemName}) برمز ${sku} وكمية ${qty} بسعر ${price.toLocaleString()} وترحيله للمخزون.`, `Added item ${itemName} (${sku}), qty ${qty}, price ${price.toLocaleString()} to inventory.`);
+        reply = t(`تمت إضافة الصنف (${itemName}) برمز ${sku} وكمية ${qty} بسعر ${price.toLocaleString()} وترحيله للمخزون.`, `Added item ${itemName} (${sku}), qty ${qty}, price ${price.toLocaleString()}.`);
       } else if (n.includes('سجل فاتوره') || n.includes('اصدر فاتوره') || n.includes('فاتوره') || n.includes('invoice')) {
         if (!enforceSupremeGuards('AI Invoice').ok) {
           reply = t('تعذر إصدار الفاتورة بسبب قيود السيادة أو الدوام أو التجميد.', 'Blocked by Supreme Guards.');
@@ -1410,42 +1587,46 @@
           const rec = { id: docNo, docNo, docDate: new Date().toISOString().slice(0, 10), paymentMethod: 'نقد', partyName: t('عميل أمر AI', 'AI Customer'), currency: ctrlState.defaultCurrency, warehouse: docState.warehouse, costCenter: 'المركز الرئيسي', discount: 0, tax: 0, paidAmount: amt, changeAmount: 0, total: amt, pos: false, lines: [{ sku: 'ITM-001', barcode: '628100000001', name: t('دقيق أبيض', 'White Flour'), unit: t('كيس', 'Bag'), qty: 1, price: amt }] };
           await finalizeInvoicePosting(rec, true, false);
           openedTab = 'sales';
-          reply = t(`تم تسجيل وترحيل فاتورة المبيعات ${docNo} بقيمة ${amt.toLocaleString()} ${ctrlState.defaultCurrency} وتوليد قيدها.`, `Posted sales invoice ${docNo} for ${amt.toLocaleString()} ${ctrlState.defaultCurrency} with journal entry.`);
+          reply = t(`تم تسجيل وترحيل فاتورة المبيعات ${docNo} بقيمة ${amt.toLocaleString()} ${ctrlState.defaultCurrency}.`, `Posted sales invoice ${docNo} for ${amt.toLocaleString()}.`);
         }
-      } else if (n.includes('فحص المخزون') || n.includes('حاله المخزون') || n.includes('stock check')) {
-        const alerts = getInventoryAlerts(d.items);
-        openedTab = 'inventory';
-        reply = alerts.length
-          ? t(`فحص المخزون: إجمالي الأصناف ${d.items.length}، ويوجد ${alerts.length} تنبيه مخزني/صلاحية.`, `Stock check: ${d.items.length} items, ${alerts.length} alert(s).`)
-          : t(`فحص المخزون: إجمالي الأصناف ${d.items.length} وجميع الكميات والصلاحيات سليمة.`, `Stock check: ${d.items.length} items, all stock & expiry healthy.`);
-      } else if (n.includes('الارباح') || n.includes('الربح') || n.includes('profit')) {
-        const profit = sSum - pSum;
-        reply = t(`المبيعات ${sSum.toLocaleString()} والمشتريات ${pSum.toLocaleString()} وصافي الهامش التشغيلي ${profit.toLocaleString()} ${ctrlState.defaultCurrency}.`, `Sales ${sSum.toLocaleString()}, purchases ${pSum.toLocaleString()}, net margin ${profit.toLocaleString()} ${ctrlState.defaultCurrency}.`);
       } else if (n.includes('الطيار الالي') || n.includes('autopilot')) {
         reply = await runFullBusinessAutopilot();
       } else {
         const scr = resolveScreenFromQuery(q);
-        const gem = await callGeminiIfConfigured(q, `Org=${ctrlState.orgName}, Currency=${ctrlState.defaultCurrency}, Sales=${sSum}, Purchases=${pSum}, Cash=${cf.currentCash}, Forecast30d=${cf.day30}, Items=${d.items.length}, Journals=${d.journals.length}`);
-        if (scr) {
+        const gem = await callGeminiIfConfigured(
+          q,
+          `Org=${ctrlState.orgName}, Currency=${ctrlState.defaultCurrency}, Sales=${sSum}, Purchases=${pSum}, Cash=${cf.currentCash}, Forecast30d=${cf.day30}`
+        );
+        if (gem) {
+          const parsed = applyAiControlTags(gem);
+          reply = parsed.cleanText;
+          if (parsed.openedTab) openedTab = parsed.openedTab;
+          if (parsed.liveTable) liveTable = parsed.liveTable;
+          if (parsed.liveWidget) liveWidget = parsed.liveWidget;
+        } else if (scr) {
           openedTab = scr.tabId;
-          reply = gem ? `${t(`تم فتح شاشة ${scr.labelAr}.`, `Opened ${scr.labelEn}.`)}\n${gem}` : t(`تم فتح شاشة ${scr.labelAr}.`, `Opened ${scr.labelEn}.`);
+          reply = t(`تم فتح شاشة ${scr.labelAr}.`, `Opened ${scr.labelEn}.`);
         } else {
-          reply = gem || t(`الرصيد النقدي ${cf.currentCash.toLocaleString()} والمبيعات ${sSum.toLocaleString()}؛ اربط مفتاح Gemini من الإعدادات للاستشارات العميقة أو اطلب فتح أي شاشة أو تنفيذ عملية.`, `Cash ${cf.currentCash.toLocaleString()}, sales ${sSum.toLocaleString()}; add Gemini API key in Settings for deep advisory or open any screen.`);
+          reply = t(
+            'أنا جاهز للحديث معك في أي موضوع (ثقافة، استشارات، نكت، تجارة، أو برمجة) والتحكم بالنظام؛ أضف مفتاح Gemini API Key في الإعدادات لتفعيل الذكاء الكامل، أو اطلب فتح شاشة أو إضافة صنف أو صيانة النظام.',
+            'Ready to chat on any topic and control the system; add your Gemini API Key in Settings for full AI responses, or ask to open a tab, add an item, or run self-heal.'
+          );
         }
       }
 
-      aiCommandHistory.push({ role: 'ai', text: reply });
-      if (aiCommandHistory.length > 60) aiCommandHistory.splice(0, aiCommandHistory.length - 60);
+      aiCommandHistory.push({ role: 'ai', text: reply, liveTable, liveWidget });
+      if (aiCommandHistory.length > 80) aiCommandHistory.splice(0, aiCommandHistory.length - 80);
       saveAll();
       if (openedTab) switchToTab(openedTab);
       else renderTab();
+      renderLiveAiArtifactsInFeed();
       speakSingleSentence(reply);
     }
 
     function triggerVoiceForCommand(inputEl, btnEl, onResultCallback) {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
-        addLog(t('المتصفح لا يدعم التعرف الصوتي المباشر، اكتب الأمر مباشرة.', 'SpeechRecognition unsupported; type command.'), 'warn');
+        addLog(t('المتصفح لا يدعم الإدخال الصوتي المباشر؛ اكتب الأمر في الحقل النصي.', 'Voice input is not supported in this browser; type your command.'), 'warn');
         if (inputEl) inputEl.focus();
         return;
       }
@@ -1460,7 +1641,7 @@
         rec.continuous = false;
         rec.interimResults = false;
         rec.maxAlternatives = 1;
-        if (btnEl) btnEl.textContent = t('🎙️ جملة واحدة...', '🎙️ 1 Sentence...');
+        if (btnEl) btnEl.textContent = t('🎙️ جاري الاستماع...', '🎙️ Listening...');
         let handled = false;
         rec.onresult = async (ev) => {
           if (handled) return;
@@ -1472,9 +1653,18 @@
           if (inputEl) inputEl.value = sp;
           if (sp && typeof onResultCallback === 'function') await onResultCallback(sp);
         };
-        rec.onerror = () => {
+        rec.onerror = (ev) => {
           activeSpeechRecognizer = null;
           if (btnEl && document.body.contains(btnEl)) btnEl.textContent = t('🎤 صوت', '🎤 Voice');
+          const errCode = ev?.error || 'unknown';
+          const errMsg = errCode === 'not-allowed'
+            ? t('تم رفض إذن الميكروفون من المتصفح أو النظام.', 'Microphone permission was denied.')
+            : errCode === 'audio-capture'
+              ? t('لم يتم العثور على ميكروفون متاح أو هو مشغول.', 'No available microphone detected.')
+              : errCode === 'network'
+                ? t('تعذر الوصول لخدمة الصوت بسبب الاتصال.', 'Speech recognition network error.')
+                : t(`تعذر تشغيل الصوت (${errCode}).`, `Voice error (${errCode}).`);
+          addLog(errMsg, 'warn');
         };
         rec.onend = () => {
           activeSpeechRecognizer = null;
@@ -1484,6 +1674,7 @@
       } catch (_) {
         activeSpeechRecognizer = null;
         if (btnEl && document.body.contains(btnEl)) btnEl.textContent = t('🎤 صوت', '🎤 Voice');
+        addLog(t('فشل بدء التسجيل الصوتي؛ تأكد من فتح الصفحة عبر HTTPS.', 'Failed to start voice input; ensure HTTPS is used.'), 'warn');
       }
     }
 
@@ -1575,7 +1766,7 @@
         .gc-wtitle { background: linear-gradient(90deg, #0f2342 0%, #1d3c6e 100%); color: #fff; padding: 9px 13px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
         .gc-wtitle.sovereign { background: linear-gradient(90deg, #2e1065 0%, #4c1d95 55%, #0f172a 100%); }
         .gc-ai-portal { background: linear-gradient(120deg, #0b1930 0%, #16325b 60%, #0f4c5c 100%); color: #fff; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-        .gc-ai-feed { max-height: 220px; overflow-y: auto; background: rgba(8, 16, 30, 0.72); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 8px; margin: 8px 0; font-size: 12px; }
+        .gc-ai-feed { max-height: 240px; overflow-y: auto; background: rgba(8, 16, 30, 0.72); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 8px; margin: 8px 0; font-size: 12px; }
         .gc-ai-line { padding: 5px 6px; border-bottom: 1px solid rgba(255,255,255,0.08); }
         .gc-subtabs { display: flex; gap: 4px; padding: 6px 10px 0; background: #e6edf5; border-bottom: 1px solid #9fb3cc; }
         .gc-subtab { padding: 5px 12px; border: 1px solid #9fb3cc; border-bottom: none; border-radius: 4px 4px 0 0; background: #cfdbe8; color: #1b3152; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -1794,7 +1985,7 @@
             <button type="button" class="gc-btn ok" id="sup-save-guards">${t('حفظ القيود', 'Save Guards')}</button>
             <button type="button" class="gc-btn" id="sov-lock-gate">${t('قفل الغرفة', 'Lock Gate')}</button>
           </div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الشركة', 'Tenant')}</th><th>${t('الباقة', 'Plan')}</th><th>${t('الحالة', 'Status')}</th><th>${t('إيقاف / تفعيل', 'Suspend / Activate')}</th></tr></thead><tbody>${tenantsList.map((tn, idx) => `<tr><td><strong>${tn.name}</strong></td><td>${tn.plan} ($${tn.price || 199})</td><td>${tn.status}</td><td><button type="button" class="gc-btn info sm sov-toggle" data-i="${idx}">${tn.status === 'نشط' ? t('إيقاف اشتراك', 'Suspend') : t('تفعيل اشتراك', 'Activate')}</button></td></tr>`).join('')}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الشركة', 'Tenant')}</th><th>${t('الباقة', 'Plan')}</th><th>${t('الحالة', 'Status')}</th><th>${t('إيقاف / تفعيل', 'Suspend / Activate')}</th></tr></thead><tbody>${tenantsList.map((tn, idx) => `<tr><td><strong>${escapeHtmlText(tn.name)}</strong></td><td>${escapeHtmlText(tn.plan)} ($${tn.price || 199})</td><td>${escapeHtmlText(tn.status)}</td><td><button type="button" class="gc-btn info sm sov-toggle" data-i="${idx}">${tn.status === 'نشط' ? t('إيقاف اشتراك', 'Suspend') : t('تفعيل اشتراك', 'Activate')}</button></td></tr>`).join('')}</tbody></table></div>
         </div>
         <div id="sov-fx-box"></div>
       `;
@@ -1822,7 +2013,7 @@
     function renderBatchVisionTab(body) {
       body.innerHTML = `
         <div class="gc-win">
-          <div class="gc-wtitle"><span>${t('معالج 500 فاتورة دفعة واحدة بالذكاء الاصطناعي', 'Batch AI Vision — Up to 500 Invoices')}</span><span>${isProcessingBatch ? batchProgressText : 'MAX 500'}</span></div>
+          <div class="gc-wtitle"><span>${t('معالج 500 فاتورة دفعة واحدة بالذكاء الاصطناعي', 'Batch AI Vision — Up to 500 Invoices')}</span><span>${isProcessingBatch ? escapeHtmlText(batchProgressText) : 'MAX 500'}</span></div>
           <div class="gc-kpi-grid">
             <div class="gc-kpi"><span>${t('جاهزة للترحيل', 'Ready')}</span><strong>${batchVisionQueue.length}</strong></div>
             <div class="gc-kpi"><span>${t('معزولة للمراجعة', 'Review')}</span><strong>${batchVisionReview.length}</strong></div>
@@ -1833,7 +2024,7 @@
             <button type="button" class="gc-btn ok" id="bv-post-all" ${isProcessingBatch ? 'disabled' : ''}>${t('⚡ ترحيل كل الدفعة فوراً', '⚡ Post All Batch')}</button>
             <button type="button" class="gc-btn del" id="bv-clear" ${isProcessingBatch ? 'disabled' : ''}>${t('مسح الطابور', 'Clear')}</button>
           </div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الملف', 'File')}</th><th>${t('الرقم', 'Doc No')}</th><th>${t('النوع', 'Type')}</th><th>${t('القيمة', 'Amount')}</th><th>${t('الحالة', 'Status')}</th></tr></thead><tbody>${[...batchVisionQueue.map((q) => `<tr><td>${q.fileName}</td><td>${q.docNo}</td><td>${q.category}</td><td>${(q.amount || 0).toLocaleString()}</td><td>${t('جاهز ✅', 'Ready ✅')}</td></tr>`), ...batchVisionReview.map((r) => `<tr style="background:#fff7ed;"><td>${r.fileName}</td><td>${r.docNo}</td><td>${r.category}</td><td>${(r.amount || 0).toLocaleString()}</td><td><strong>${r.reason}</strong></td></tr>`)].join('') || `<tr><td colspan="5" style="text-align:center;">${t('اختر صوراً لبدء المعالجة الدفعية.', 'Pick images to start batch scan.')}</td></tr>`}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الملف', 'File')}</th><th>${t('الرقم', 'Doc No')}</th><th>${t('النوع', 'Type')}</th><th>${t('القيمة', 'Amount')}</th><th>${t('الحالة', 'Status')}</th></tr></thead><tbody>${[...batchVisionQueue.map((q) => `<tr><td>${escapeHtmlText(q.fileName)}</td><td>${escapeHtmlText(q.docNo)}</td><td>${escapeHtmlText(q.category)}</td><td>${(q.amount || 0).toLocaleString()}</td><td>${t('جاهز ✅', 'Ready ✅')}</td></tr>`), ...batchVisionReview.map((r) => `<tr style="background:#fff7ed;"><td>${escapeHtmlText(r.fileName)}</td><td>${escapeHtmlText(r.docNo)}</td><td>${escapeHtmlText(r.category)}</td><td>${(r.amount || 0).toLocaleString()}</td><td><strong>${escapeHtmlText(r.reason)}</strong></td></tr>`)].join('') || `<tr><td colspan="5" style="text-align:center;">${t('اختر صوراً لبدء المعالجة الدفعية.', 'Pick images to start batch scan.')}</td></tr>`}</tbody></table></div>
         </div>
       `;
       body.querySelector('#bv-pick')?.addEventListener('click', () => openVisionCamera('batch'));
@@ -1853,7 +2044,7 @@
 
       body.innerHTML = `
         <div class="gc-win">
-          <div class="gc-wtitle"><span>${isPosMode ? t('نقاط البيع الكاشير POS', 'POS Cashier') : (isSale ? t('فاتورة مبيعات + QR', 'Sales Invoice + QR') : t('فاتورة مشتريات + WAC', 'Purchase Invoice + WAC'))}</span><span>QR: ${qrToken}</span></div>
+          <div class="gc-wtitle"><span>${isPosMode ? t('نقاط البيع الكاشير POS', 'POS Cashier') : (isSale ? t('فاتورة مبيعات + QR', 'Sales Invoice + QR') : t('فاتورة مشتريات + WAC', 'Purchase Invoice + WAC'))}</span><span>QR: ${escapeHtmlText(qrToken)}</span></div>
           ${!isPosMode ? `<div class="gc-subtabs"><button type="button" class="gc-subtab ${docState.subTab === 'main' ? 'active' : ''}" data-s="main">${t('البيانات والبنود', 'Main & Lines')}</button><button type="button" class="gc-subtab ${docState.subTab === 'extra' ? 'active' : ''}" data-s="extra">${t('إضافي', 'Extra')}</button><button type="button" class="gc-subtab ${docState.subTab === 'journal' ? 'active' : ''}" data-s="journal">${t('القيد المحاسبي', 'Journal')}</button></div>` : ''}
           <div id="gc-sub-area"></div>
           <div class="gc-tots">
@@ -1880,13 +2071,13 @@
       if (isPosMode || docState.subTab === 'main') {
         subArea.innerHTML = `
           <div class="gc-grid-form">
-            <div class="gc-fld"><label>${t('رقم المستند', 'Doc No')}</label><input type="text" id="f-no" value="${docState.docNo}" /></div>
-            <div class="gc-fld"><label>${t('التاريخ', 'Date')}</label><input type="date" id="f-dt" value="${docState.docDate}" /></div>
+            <div class="gc-fld"><label>${t('رقم المستند', 'Doc No')}</label><input type="text" id="f-no" value="${escapeHtmlText(docState.docNo)}" /></div>
+            <div class="gc-fld"><label>${t('التاريخ', 'Date')}</label><input type="date" id="f-dt" value="${escapeHtmlText(docState.docDate)}" /></div>
             <div class="gc-fld"><label>${t('الدفع', 'Payment')}</label><select id="f-pm"><option value="نقد" ${docState.paymentMethod === 'نقد' ? 'selected' : ''}>${t('نقد', 'Cash')}</option><option value="آجل" ${docState.paymentMethod === 'آجل' ? 'selected' : ''}>${t('آجل', 'Credit')}</option><option value="شيك" ${docState.paymentMethod === 'شيك' ? 'selected' : ''}>${t('شيك', 'Cheque')}</option></select></div>
-            <div class="gc-fld"><label>${isSale ? t('العميل', 'Customer') : t('المورد', 'Vendor')}</label><input type="text" id="f-pt" value="${docState.partyName}" /></div>
-            <div class="gc-fld"><label>${t('المخزن', 'Warehouse')}</label><select id="f-wh">${(d.warehouses || []).map((w) => `<option value="${w.name}" ${docState.warehouse === w.name ? 'selected' : ''}>${w.name}</option>`).join('')}</select></div>
-            <div class="gc-fld"><label>${t('العملة', 'Currency')}</label><select id="f-cur">${curList.map((c) => `<option value="${c}" ${docState.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
-            <div class="gc-fld"><label>${t('مركز التكلفة', 'Cost Center')}</label><select id="f-cc">${d.costCenters.map((c) => `<option value="${c.name}" ${docState.costCenter === c.name ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div>
+            <div class="gc-fld"><label>${isSale ? t('العميل', 'Customer') : t('المورد', 'Vendor')}</label><input type="text" id="f-pt" value="${escapeHtmlText(docState.partyName)}" /></div>
+            <div class="gc-fld"><label>${t('المخزن', 'Warehouse')}</label><select id="f-wh">${(d.warehouses || []).map((w) => `<option value="${escapeHtmlText(w.name)}" ${docState.warehouse === w.name ? 'selected' : ''}>${escapeHtmlText(w.name)}</option>`).join('')}</select></div>
+            <div class="gc-fld"><label>${t('العملة', 'Currency')}</label><select id="f-cur">${curList.map((c) => `<option value="${escapeHtmlText(c)}" ${docState.currency === c ? 'selected' : ''}>${escapeHtmlText(c)}</option>`).join('')}</select></div>
+            <div class="gc-fld"><label>${t('مركز التكلفة', 'Cost Center')}</label><select id="f-cc">${d.costCenters.map((c) => `<option value="${escapeHtmlText(c.name)}" ${docState.costCenter === c.name ? 'selected' : ''}>${escapeHtmlText(c.name)}</option>`).join('')}</select></div>
           </div>
           <div class="gc-lbar">
             <div style="display:flex;gap:6px;flex:1;max-width:420px;">
@@ -1897,13 +2088,13 @@
           </div>
           <div class="gc-tbl-wrap"><table class="gc-tbl"><thead><tr><th>#</th><th>${t('الباركود', 'Barcode')}</th><th>${t('الرمز', 'SKU')}</th><th>${t('الصنف', 'Item')}</th><th>${t('الوحدة', 'Unit')}</th><th>${t('الكمية', 'Qty')}</th><th>${t('السعر', 'Price')}</th>${canSeeCost ? `<th>${t('WAC', 'WAC')}</th>` : ''}<th>${t('الإجمالي', 'Total')}</th><th>${t('حذف', 'Del')}</th></tr></thead><tbody>${docState.lines.map((l, idx) => {
             const invIt = d.items.find((x) => x.sku === l.sku);
-            return `<tr><td>${idx + 1}</td><td><input type="text" class="l-bc" value="${l.barcode || ''}" /></td><td><input type="text" class="l-sku" value="${l.sku}" /></td><td><input type="text" class="l-name" value="${l.name}" /></td><td><input type="text" class="l-unit" value="${l.unit}" /></td><td><input type="number" step="any" class="l-qty" value="${l.qty}" /></td><td><input type="number" step="any" class="l-price" value="${l.price}" /></td>${canSeeCost ? `<td>${(invIt?.avgCost || 0).toLocaleString()}</td>` : ''}<td><strong class="l-tot">${((parseFloat(l.qty) || 0) * (parseFloat(l.price) || 0)).toLocaleString()}</strong></td><td><button type="button" class="gc-btn del sm l-rm" data-i="${idx}">X</button></td></tr>`;
+            return `<tr><td>${idx + 1}</td><td><input type="text" class="l-bc" value="${escapeHtmlText(l.barcode || '')}" /></td><td><input type="text" class="l-sku" value="${escapeHtmlText(l.sku)}" /></td><td><input type="text" class="l-name" value="${escapeHtmlText(l.name)}" /></td><td><input type="text" class="l-unit" value="${escapeHtmlText(l.unit)}" /></td><td><input type="number" step="any" class="l-qty" value="${l.qty}" /></td><td><input type="number" step="any" class="l-price" value="${l.price}" /></td>${canSeeCost ? `<td>${(invIt?.avgCost || 0).toLocaleString()}</td>` : ''}<td><strong class="l-tot">${((parseFloat(l.qty) || 0) * (parseFloat(l.price) || 0)).toLocaleString()}</strong></td><td><button type="button" class="gc-btn del sm l-rm" data-i="${idx}">X</button></td></tr>`;
           }).join('')}</tbody></table></div>
         `;
       } else if (docState.subTab === 'extra') {
-        subArea.innerHTML = `<div class="gc-grid-form"><div class="gc-fld"><label>${t('المرجع', 'Ref')}</label><input type="text" id="f-ref" value="${docState.refNo}" /></div><div class="gc-fld"><label>${t('ملاحظات', 'Notes')}</label><input type="text" id="f-nt" value="${docState.notes}" /></div></div>`;
+        subArea.innerHTML = `<div class="gc-grid-form"><div class="gc-fld"><label>${t('المرجع', 'Ref')}</label><input type="text" id="f-ref" value="${escapeHtmlText(docState.refNo)}" /></div><div class="gc-fld"><label>${t('ملاحظات', 'Notes')}</label><input type="text" id="f-nt" value="${escapeHtmlText(docState.notes)}" /></div></div>`;
       } else {
-        subArea.innerHTML = `<div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الحساب', 'Account')}</th><th>${t('مدين', 'Debit')}</th><th>${t('دائن', 'Credit')}</th></tr></thead><tbody>${jl.map((x) => `<tr><td>${x.acc}</td><td>${x.debit.toLocaleString()}</td><td>${x.credit.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>`;
+        subArea.innerHTML = `<div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الحساب', 'Account')}</th><th>${t('مدين', 'Debit')}</th><th>${t('دائن', 'Credit')}</th></tr></thead><tbody>${jl.map((x) => `<tr><td>${escapeHtmlText(x.acc)}</td><td>${x.debit.toLocaleString()}</td><td>${x.credit.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>`;
       }
 
       body.querySelectorAll('.gc-subtab').forEach((btn) => btn.addEventListener('click', () => { collect(body); docState.subTab = btn.dataset.s; saveAll(); renderTab(); }));
@@ -1967,7 +2158,7 @@
             <div class="gc-fld"><label>${t('البيان', 'Notes')}</label><input type="text" id="v-note" value="${t('دفعة حساب', 'Settlement')}" /></div>
           </div>
           <div class="gc-acts"><button type="button" class="gc-btn ok" id="v-save">${t('ترحيل السند', 'Post Voucher')}</button></div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرقم', 'ID')}</th><th>${t('النوع', 'Type')}</th><th>${t('الطرف', 'Party')}</th><th>${t('المبلغ', 'Amount')}</th><th>${t('البيان', 'Notes')}</th></tr></thead><tbody>${d.vouchers.map((v) => `<tr><td>${v.id}</td><td>${v.type}</td><td>${v.party}</td><td>${(v.amount || 0).toLocaleString()}</td><td>${v.note}</td></tr>`).join('') || `<tr><td colspan="5" style="text-align:center;">${t('لا توجد سندات', 'No vouchers')}</td></tr>`}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرقم', 'ID')}</th><th>${t('النوع', 'Type')}</th><th>${t('الطرف', 'Party')}</th><th>${t('المبلغ', 'Amount')}</th><th>${t('البيان', 'Notes')}</th></tr></thead><tbody>${d.vouchers.map((v) => `<tr><td>${escapeHtmlText(v.id)}</td><td>${escapeHtmlText(v.type)}</td><td>${escapeHtmlText(v.party)}</td><td>${(v.amount || 0).toLocaleString()}</td><td>${escapeHtmlText(v.note)}</td></tr>`).join('') || `<tr><td colspan="5" style="text-align:center;">${t('لا توجد سندات', 'No vouchers')}</td></tr>`}</tbody></table></div>
         </div>
       `;
       body.querySelector('#v-save')?.addEventListener('click', async () => {
@@ -2000,7 +2191,7 @@
             <div class="gc-fld"><label>${t('القيمة', 'Amount')}</label><input type="number" id="r-amt" value="1000" /></div>
           </div>
           <div class="gc-acts"><button type="button" class="gc-btn ok" id="r-save">${t('ترحيل المرتجع', 'Post Return')}</button></div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرقم', 'ID')}</th><th>${t('النوع', 'Type')}</th><th>${t('المرجع', 'Ref')}</th><th>${t('القيمة', 'Amount')}</th></tr></thead><tbody>${d.returns.map((r) => `<tr><td>${r.id}</td><td>${r.type}</td><td>${r.ref}</td><td>${(r.amount || 0).toLocaleString()}</td></tr>`).join('') || `<tr><td colspan="4" style="text-align:center;">${t('لا توجد مرتجعات', 'No returns')}</td></tr>`}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرقم', 'ID')}</th><th>${t('النوع', 'Type')}</th><th>${t('المرجع', 'Ref')}</th><th>${t('القيمة', 'Amount')}</th></tr></thead><tbody>${d.returns.map((r) => `<tr><td>${escapeHtmlText(r.id)}</td><td>${escapeHtmlText(r.type)}</td><td>${escapeHtmlText(r.ref)}</td><td>${(r.amount || 0).toLocaleString()}</td></tr>`).join('') || `<tr><td colspan="4" style="text-align:center;">${t('لا توجد مرتجعات', 'No returns')}</td></tr>`}</tbody></table></div>
         </div>
       `;
       body.querySelector('#r-save')?.addEventListener('click', () => {
@@ -2027,7 +2218,7 @@
       body.innerHTML = `
         <div class="gc-win">
           <div class="gc-wtitle"><span>${t('المخزون الذكي وExcel (FEFO، WAC، تنبؤ 10 أيام)', 'Smart Inventory & Excel')}</span><span>${d.items.length}</span></div>
-          ${alerts.length ? `<div style="padding:8px 10px;background:#fef3c7;color:#0f172a;border-bottom:1px solid #f59e0b;font-size:12px;">${alerts.map((a) => `<div>• ${a.message}</div>`).join('')}</div>` : ''}
+          ${alerts.length ? `<div style="padding:8px 10px;background:#fef3c7;color:#0f172a;border-bottom:1px solid #f59e0b;font-size:12px;">${alerts.map((a) => `<div>• ${escapeHtmlText(a.message)}</div>`).join('')}</div>` : ''}
           <div class="gc-grid-form">
             <div class="gc-fld"><label>${t('إضافة/تحديث صنف', 'Add / Update Item')}</label><input type="text" id="inv-new-name" placeholder="${t('اسم الصنف', 'Item Name')}" /></div>
             <div class="gc-fld"><label>${t('الكمية', 'Qty')}</label><input type="number" id="inv-new-qty" value="10" /></div>
@@ -2053,7 +2244,7 @@
           </div>
           <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'SKU')}</th><th>${t('الصنف', 'Item')}</th><th>${t('الصلاحية', 'Expiry')}</th><th>${t('الكمية', 'Qty')}</th>${canSeeCost ? `<th>${t('WAC', 'WAC')}</th>` : ''}<th>${t('السعر', 'Price')}</th><th>${t('النفاد', 'Stockout')}</th></tr></thead><tbody>${d.items.map((i) => {
             const pr = getStockoutPredictions(d).find((x) => x.sku === i.sku) || { daysLeft: 30, urgent10d: false };
-            return `<tr><td>${i.sku}</td><td>${i.name}</td><td>${i.expiryDate || '-'}</td><td>${i.qty ?? 0}</td>${canSeeCost ? `<td>${(i.avgCost ?? 0).toLocaleString()}</td>` : ''}<td>${(i.price ?? 0).toLocaleString()}</td><td>${pr.urgent10d ? `<strong style="color:#b02a37;">${pr.daysLeft}d ⚠️</strong>` : `${pr.daysLeft}d`}</td></tr>`;
+            return `<tr><td>${escapeHtmlText(i.sku)}</td><td>${escapeHtmlText(i.name)}</td><td>${escapeHtmlText(i.expiryDate || '-')}</td><td>${i.qty ?? 0}</td>${canSeeCost ? `<td>${(i.avgCost ?? 0).toLocaleString()}</td>` : ''}<td>${(i.price ?? 0).toLocaleString()}</td><td>${pr.urgent10d ? `<strong style="color:#b02a37;">${pr.daysLeft}d ⚠️</strong>` : `${pr.daysLeft}d`}</td></tr>`;
           }).join('')}</tbody></table></div>
         </div>
       `;
@@ -2105,7 +2296,7 @@
             <button type="button" class="gc-btn vision sm" id="coa-imp">${t('📥 استيراد Excel', '📥 Import Excel')}</button>
             <button type="button" class="gc-btn sm" id="coa-exp-csv">${t('📤 تصدير Excel', '📤 Export Excel')}</button>
           </div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('الاسم', 'Name')}</th><th>${t('النوع', 'Type')}</th><th>${t('الرصيد', 'Balance')}</th></tr></thead><tbody>${d.accounts.map((a) => `<tr><td>${a.code}</td><td>${a.name}</td><td>${a.type || '-'}</td><td>${(a.balance ?? 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('الاسم', 'Name')}</th><th>${t('النوع', 'Type')}</th><th>${t('الرصيد', 'Balance')}</th></tr></thead><tbody>${d.accounts.map((a) => `<tr><td>${escapeHtmlText(a.code)}</td><td>${escapeHtmlText(a.name)}</td><td>${escapeHtmlText(a.type || '-')}</td><td>${(a.balance ?? 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
         </div>
         <div class="gc-win">
           <div class="gc-wtitle"><span>${t('ميزان المراجعة', 'Trial Balance')}</span><span>${balanced ? t('متوازن ✅', 'Balanced ✅') : t('غير متوازن ⚠️', 'Unbalanced ⚠️')}</span></div>
@@ -2145,7 +2336,7 @@
             <div class="gc-fld"><label>${t('الموازنة', 'Budget')}</label><input type="number" id="cc-bud" value="250000" /></div>
           </div>
           <div class="gc-acts"><button type="button" class="gc-btn ok" id="cc-add-btn">${t('+ إضافة مركز تكلفة', '+ Add Cost Center')}</button></div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('المركز', 'Center')}</th><th>${t('المسؤول', 'Manager')}</th><th>${t('الموازنة', 'Budget')}</th></tr></thead><tbody>${d.costCenters.map((c) => `<tr><td>${c.code}</td><td>${c.name}</td><td>${c.manager}</td><td>${(c.budget || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('المركز', 'Center')}</th><th>${t('المسؤول', 'Manager')}</th><th>${t('الموازنة', 'Budget')}</th></tr></thead><tbody>${d.costCenters.map((c) => `<tr><td>${escapeHtmlText(c.code)}</td><td>${escapeHtmlText(c.name)}</td><td>${escapeHtmlText(c.manager)}</td><td>${(c.budget || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
         </div>
       `;
       body.querySelector('#cc-add-btn')?.addEventListener('click', () => {
@@ -2173,7 +2364,7 @@
             <div class="gc-fld"><label>${t('التكلفة', 'Cost')}</label><input type="number" id="bom-cost" value="150" /></div>
           </div>
           <div class="gc-acts"><button type="button" class="gc-btn ok" id="bom-add-btn">${t('+ ترحيل أمر تصنيع BOM', '+ Post BOM Production')}</button></div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('مادة خام', 'Raw')}</th><th>${t('منتج', 'FG')}</th><th>${t('الكمية', 'Qty')}</th><th>${t('التكلفة', 'Cost')}</th></tr></thead><tbody>${bomRecipes.map((b) => `<tr><td>${b.rawMaterial}</td><td>${b.finishedGood}</td><td>${b.qty}</td><td>${(b.cost || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('مادة خام', 'Raw')}</th><th>${t('منتج', 'FG')}</th><th>${t('الكمية', 'Qty')}</th><th>${t('التكلفة', 'Cost')}</th></tr></thead><tbody>${bomRecipes.map((b) => `<tr><td>${escapeHtmlText(b.rawMaterial)}</td><td>${escapeHtmlText(b.finishedGood)}</td><td>${b.qty}</td><td>${(b.cost || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
         </div>
       `;
       body.querySelector('#bom-add-btn')?.addEventListener('click', () => {
@@ -2231,7 +2422,7 @@
             <button type="button" class="gc-btn info" id="emp-add-btn">${t('+ إضافة موظف', '+ Add Employee')}</button>
             <button type="button" class="gc-btn ok" id="emp-post-gl">${t('💳 ترحيل الرواتب محاسبياً', '💳 Post Payroll')}</button>
           </div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('الموظف', 'Employee')}</th><th>${t('الراتب', 'Salary')}</th><th>${t('البدلات', 'Allowance')}</th></tr></thead><tbody>${d.employees.map((e) => `<tr><td>${e.code}</td><td>${e.name}</td><td>${(e.salary || 0).toLocaleString()}</td><td>${(e.allowance || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('الموظف', 'Employee')}</th><th>${t('الراتب', 'Salary')}</th><th>${t('البدلات', 'Allowance')}</th></tr></thead><tbody>${d.employees.map((e) => `<tr><td>${escapeHtmlText(e.code)}</td><td>${escapeHtmlText(e.name)}</td><td>${(e.salary || 0).toLocaleString()}</td><td>${(e.allowance || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
         </div>
       `;
       body.querySelector('#emp-add-btn')?.addEventListener('click', () => {
@@ -2263,8 +2454,8 @@
             <button type="button" class="gc-btn ok" id="b-reconcile">${t('مطابقة البنك آلياً', 'Auto-Reconcile')}</button>
             <button type="button" class="gc-btn vision" id="b-imp-bank">${t('📥 رفع كشف بنك', '📥 Import Bank')}</button>
           </div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('الأصل', 'Asset')}</th><th>${t('القيمة', 'Value')}</th></tr></thead><tbody>${d.assets.map((a) => `<tr><td>${a.code}</td><td>${a.name}</td><td>${(a.value || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('المرجع', 'Ref')}</th><th>${t('البيان', 'Desc')}</th><th>${t('المبلغ', 'Amount')}</th><th>${t('الحالة', 'Status')}</th></tr></thead><tbody>${d.bankLines.map((b) => `<tr><td>${b.ref}</td><td>${b.desc}</td><td>${(b.amount || 0).toLocaleString()}</td><td>${b.matched ? '✅' : '⏳'}</td></tr>`).join('')}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('الأصل', 'Asset')}</th><th>${t('القيمة', 'Value')}</th></tr></thead><tbody>${d.assets.map((a) => `<tr><td>${escapeHtmlText(a.code)}</td><td>${escapeHtmlText(a.name)}</td><td>${(a.value || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('المرجع', 'Ref')}</th><th>${t('البيان', 'Desc')}</th><th>${t('المبلغ', 'Amount')}</th><th>${t('الحالة', 'Status')}</th></tr></thead><tbody>${d.bankLines.map((b) => `<tr><td>${escapeHtmlText(b.ref)}</td><td>${escapeHtmlText(b.desc)}</td><td>${(b.amount || 0).toLocaleString()}</td><td>${b.matched ? '✅' : '⏳'}</td></tr>`).join('')}</tbody></table></div>
         </div>
       `;
       body.querySelector('#ast-add-btn')?.addEventListener('click', () => {
@@ -2295,7 +2486,7 @@
             <div class="gc-fld"><label>${t('الكمية', 'Qty')}</label><input type="number" id="prt-qty" value="10" /></div>
           </div>
           <div class="gc-acts"><button type="button" class="gc-btn ok" id="prt-send-ord">${t('إرسال طلب', 'Submit Order')}</button></div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'ID')}</th><th>${t('الطرف', 'Party')}</th><th>${t('الصنف', 'Item')}</th><th>${t('الكمية', 'Qty')}</th></tr></thead><tbody>${portalOrders.map((o) => `<tr><td>${o.id}</td><td>${o.party}</td><td>${o.item}</td><td>${o.qty}</td></tr>`).join('') || `<tr><td colspan="4" style="text-align:center;">${t('لا توجد طلبات', 'No orders')}</td></tr>`}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'ID')}</th><th>${t('الطرف', 'Party')}</th><th>${t('الصنف', 'Item')}</th><th>${t('الكمية', 'Qty')}</th></tr></thead><tbody>${portalOrders.map((o) => `<tr><td>${escapeHtmlText(o.id)}</td><td>${escapeHtmlText(o.party)}</td><td>${escapeHtmlText(o.item)}</td><td>${o.qty}</td></tr>`).join('') || `<tr><td colspan="4" style="text-align:center;">${t('لا توجد طلبات', 'No orders')}</td></tr>`}</tbody></table></div>
         </div>
       `;
       body.querySelector('#prt-send-ord')?.addEventListener('click', () => {
@@ -2355,7 +2546,7 @@
 
     function renderSaasTab(body) {
       const displayKey = ctrlState.apiKey || 'غير مُولّد بعد';
-      body.innerHTML = `<div class="gc-win"><div class="gc-wtitle"><span>${t('الاشتراكات والباقات', 'SaaS Plans')}</span><span>${ctrlState.planStatus}</span></div><div class="gc-kpi-grid"><div class="gc-kpi"><span>${t('الباقة', 'Plan')}</span><strong>${ctrlState.planName}</strong></div><div class="gc-kpi"><span>API Key</span><strong>${displayKey}</strong></div></div><div class="gc-acts"><button type="button" class="gc-btn ok" id="saas-rot">${t('توليد / تجديد المفتاح', 'Generate / Rotate Key')}</button></div></div>`;
+      body.innerHTML = `<div class="gc-win"><div class="gc-wtitle"><span>${t('الاشتراكات والباقات', 'SaaS Plans')}</span><span>${escapeHtmlText(ctrlState.planStatus)}</span></div><div class="gc-kpi-grid"><div class="gc-kpi"><span>${t('الباقة', 'Plan')}</span><strong>${escapeHtmlText(ctrlState.planName)}</strong></div><div class="gc-kpi"><span>API Key</span><strong>${escapeHtmlText(displayKey)}</strong></div></div><div class="gc-acts"><button type="button" class="gc-btn ok" id="saas-rot">${t('توليد / تجديد المفتاح', 'Generate / Rotate Key')}</button></div></div>`;
       body.querySelector('#saas-rot')?.addEventListener('click', () => { ctrlState.apiKey = 'gc_live_' + Math.random().toString(36).slice(2, 12); saveAll(); renderTab(); });
     }
 
@@ -2366,10 +2557,10 @@
         <div class="gc-win">
           <div class="gc-wtitle sovereign"><span>${t('الإعدادات والربط مع Gemini وغرفة السيادة', 'Settings, Gemini & Sovereignty')}</span><button type="button" class="gc-btn owner sm" id="st-open-sovereign-top">${t('👑 السيادة (2026)', '👑 Sovereign (2026)')}</button></div>
           <div class="gc-grid-form">
-            <div class="gc-fld"><label>${t('المنشأة', 'Org Name')}</label><input type="text" id="st-name" value="${ctrlState.orgName}" /></div>
-            <div class="gc-fld"><label>Google Gemini API Key</label><input type="password" id="st-gemini" value="${gemKey}" placeholder="AIza..." /></div>
+            <div class="gc-fld"><label>${t('المنشأة', 'Org Name')}</label><input type="text" id="st-name" value="${escapeHtmlText(ctrlState.orgName)}" /></div>
+            <div class="gc-fld"><label>Google Gemini API Key</label><input type="password" id="st-gemini" value="${escapeHtmlText(gemKey)}" placeholder="AIza..." /></div>
             <div class="gc-fld"><label>${t('الدور', 'Role')}</label><select id="st-role"><option value="CASHIER" ${ctrlState.currentRole === 'CASHIER' ? 'selected' : ''}>CASHIER</option><option value="SUPERVISOR" ${ctrlState.currentRole === 'SUPERVISOR' ? 'selected' : ''}>SUPERVISOR</option><option value="CFO" ${ctrlState.currentRole === 'CFO' ? 'selected' : ''}>CFO</option></select></div>
-            <div class="gc-fld"><label>${t('العملة الأساسية', 'Base Currency')}</label><select id="st-cur">${curList.map((c) => `<option value="${c}" ${ctrlState.defaultCurrency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+            <div class="gc-fld"><label>${t('العملة الأساسية', 'Base Currency')}</label><select id="st-cur">${curList.map((c) => `<option value="${escapeHtmlText(c)}" ${ctrlState.defaultCurrency === c ? 'selected' : ''}>${escapeHtmlText(c)}</option>`).join('')}</select></div>
           </div>
           <div class="gc-acts">
             <button type="button" class="gc-btn ok" id="st-save">${t('حفظ الإعدادات وGemini', 'Save Settings & Gemini')}</button>
@@ -2380,7 +2571,7 @@
         <div id="st-fx-box"></div>
         <div class="gc-win">
           <div class="gc-wtitle"><span>${t('سجل التدقيق المشفر SHA-256', 'SHA-256 Audit Log')}</span><span>${auditTrail.length}</span></div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الوقت', 'Time')}</th><th>${t('الدور', 'Role')}</th><th>${t('العملية', 'Action')}</th><th>${t('المرجع', 'Ref')}</th><th>SHA-256</th></tr></thead><tbody>${auditTrail.slice(0, 20).map((x) => `<tr><td>${x.timestamp.slice(0, 19).replace('T', ' ')}</td><td>${x.actorRole}</td><td>${x.action}</td><td>${x.refId}</td><td>${x.hash}</td></tr>`).join('')}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الوقت', 'Time')}</th><th>${t('الدور', 'Role')}</th><th>${t('العملية', 'Action')}</th><th>${t('المرجع', 'Ref')}</th><th>SHA-256</th></tr></thead><tbody>${auditTrail.slice(0, 20).map((x) => `<tr><td>${escapeHtmlText(x.timestamp.slice(0, 19).replace('T', ' '))}</td><td>${escapeHtmlText(x.actorRole)}</td><td>${escapeHtmlText(x.action)}</td><td>${escapeHtmlText(x.refId)}</td><td>${escapeHtmlText(x.hash)}</td></tr>`).join('')}</tbody></table></div>
         </div>
       `;
       renderCurrencyManagerCard(body.querySelector('#st-fx-box'));
@@ -2402,18 +2593,18 @@
     }
 
     function renderDeepMemoryTab(body) {
-      body.innerHTML = `<div class="gc-win"><div class="gc-wtitle"><span>${t('الذاكرة العميقة', 'Deep Memory')}</span><span>${memoryEntries.length}</span></div><div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'ID')}</th><th>${t('الوقت', 'Time')}</th><th>${t('الحدث', 'Event')}</th><th>${t('الملخص', 'Summary')}</th></tr></thead><tbody>${memoryEntries.map((m) => `<tr><td>${m.id}</td><td>${m.time}</td><td>${m.title}</td><td>${m.summary}</td></tr>`).join('') || `<tr><td colspan="4" style="text-align:center;">${t('لا توجد سجلات', 'No entries')}</td></tr>`}</tbody></table></div></div>`;
+      body.innerHTML = `<div class="gc-win"><div class="gc-wtitle"><span>${t('الذاكرة العميقة', 'Deep Memory')}</span><span>${memoryEntries.length}</span></div><div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'ID')}</th><th>${t('الوقت', 'Time')}</th><th>${t('الحدث', 'Event')}</th><th>${t('الملخص', 'Summary')}</th></tr></thead><tbody>${memoryEntries.map((m) => `<tr><td>${escapeHtmlText(m.id)}</td><td>${escapeHtmlText(m.time)}</td><td>${escapeHtmlText(m.title)}</td><td>${escapeHtmlText(m.summary)}</td></tr>`).join('') || `<tr><td colspan="4" style="text-align:center;">${t('لا توجد سجلات', 'No entries')}</td></tr>`}</tbody></table></div></div>`;
     }
 
     function renderSimpleList(body, title, headers, rows) {
       body.innerHTML = `
         <div class="gc-win">
-          <div class="gc-wtitle"><span>${title}</span><span>${rows.length}</span></div>
+          <div class="gc-wtitle"><span>${escapeHtmlText(title)}</span><span>${rows.length}</span></div>
           <div class="gc-acts">
             <button type="button" class="gc-btn sm" id="r-exp-csv">${t('تصدير Excel', 'Export Excel')}</button>
             <button type="button" class="gc-btn sm" id="r-exp-pdf">${t('PDF', 'PDF')}</button>
           </div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c ?? '-'}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${headers.length}" style="text-align:center;">${t('لا توجد بيانات', 'No records')}</td></tr>`}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr>${headers.map((h) => `<th>${escapeHtmlText(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtmlText(c ?? '-')}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${headers.length}" style="text-align:center;">${t('لا توجد بيانات', 'No records')}</td></tr>`}</tbody></table></div>
         </div>
       `;
       body.querySelector('#r-exp-csv')?.addEventListener('click', () => exportRowsToCsv(`${title}.csv`, headers, rows));
@@ -2468,6 +2659,7 @@
           </div>
           <div class="gc-win"><div class="gc-wtitle"><span>${t('سجل الأحداث المباشر', 'Live Logs')}</span><span>${logs.length}</span></div><div style="padding:8px;"><div id="gc-log-box" class="gc-log-box"></div></div></div>
         `;
+        renderLiveAiArtifactsInFeed();
         const logBox = body.querySelector('#gc-log-box');
         if (logBox) renderLogBox(logBox);
         const aiInp = body.querySelector('#gc-ai-prompt');
@@ -2526,7 +2718,7 @@
           <div class="gc-head">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span class="gc-brand" id="gc-brand-tap">❖ ${t('الحاسوب العالمي', 'Global Computer ERP')}</span>
-              <span id="gc-org-hdr">${ctrlState.orgName}</span>
+              <span id="gc-org-hdr">${escapeHtmlText(ctrlState.orgName)}</span>
               <span class="gc-clock" id="gc-live-clock">${formatLiveDateTime()}</span>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
