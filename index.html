@@ -226,13 +226,15 @@
       { id: 'USR-03', name: 'المدير المالي CFO', role: 'CFO', deviceBoundId: DEVICE_NODE_ID, geoLat: 13.5795, geoLng: 44.0209, geoRadiusKm: 500, workStart: '00:00', workEnd: '23:59', frozen: false, wipedAt: null, canView: true, canAdd: true, canEdit: true, canDelete: true, canPrint: true, canExportExcel: true, canSeeCostAndProfit: true, delegatedTo: '', delegateUntil: '', invoicesCount: 0, errorsCount: 0, onTimeCount: 1 }
     ];
     let chatMessages = [
-      { sender: 'bot', text: 'مرحباً بك في الأوامر الصوتية والحوار الذكي الشامل. اضغط على الصوت لجملة واحدة أو اكتب أي استشارة أو سؤال أو أمر.' }
+      { sender: 'bot', text: 'مرحباً بك في الأوامر الصوتية والحوار الذكي الشامل. اضغط على الصوت وتحدث بحرية حتى تتوقف لثانيتين ونصف.' }
     ];
     let visionTargetDocType = null;
     let excelImportTarget = 'items';
     let clockIntervalId = null;
     let isBooted = false;
     let activeSpeechRecognizer = null;
+    let activeSilenceTimer = null;
+    let isSpeakingNow = false;
     let lastSpokenSentence = '';
     let lastSentQueryText = '';
     let lastSentQueryAt = 0;
@@ -350,6 +352,15 @@
       });
     }
 
+    function cancelAllSpeech() {
+      isSpeakingNow = false;
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (_) {}
+    }
+
     function extractSingleSentenceForSpeech(text = '') {
       const clean = stripBoldMarks(String(text)).replace(/\[[^\]]+\]/g, '').replace(/\s+/g, ' ').trim();
       if (!clean) return '';
@@ -360,6 +371,7 @@
     }
 
     function speakSingleSentence(txt = '') {
+      if (activeSpeechRecognizer) return;
       const sentence = extractSingleSentenceForSpeech(txt);
       if (!sentence || sentence === lastSpokenSentence) return;
       lastSpokenSentence = sentence;
@@ -368,12 +380,17 @@
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(sentence);
           u.lang = ctrlState.lang === 'en' ? 'en-US' : 'ar-SA';
+          u.onstart = () => { isSpeakingNow = true; };
           u.onend = () => {
-            setTimeout(() => { lastSpokenSentence = ''; }, 800);
+            isSpeakingNow = false;
+            setTimeout(() => { lastSpokenSentence = ''; }, 1000);
           };
+          u.onerror = () => { isSpeakingNow = false; };
           window.speechSynthesis.speak(u);
         }
-      } catch (_) {}
+      } catch (_) {
+        isSpeakingNow = false;
+      }
     }
 
     function isDuplicateRecentQuery(text = '') {
@@ -1752,13 +1769,32 @@
       speakSingleSentence(reply);
     }
 
+    function stopVoiceSession(btnEl, resetLabel = true) {
+      if (activeSilenceTimer) {
+        clearTimeout(activeSilenceTimer);
+        activeSilenceTimer = null;
+      }
+      const rec = activeSpeechRecognizer;
+      activeSpeechRecognizer = null;
+      if (rec) {
+        try { rec.onresult = null; } catch (_) {}
+        try { rec.onerror = null; } catch (_) {}
+        try { rec.onend = null; } catch (_) {}
+        try { rec.stop(); } catch (_) {}
+      }
+      if (resetLabel && btnEl && document.body.contains(btnEl)) {
+        btnEl.textContent = t('🎤 صوت', '🎤 Voice');
+      }
+    }
+
     function triggerVoiceForCommand(inputEl, btnEl, onResultCallback) {
-      try {
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-        }
-      } catch (_) {}
+      cancelAllSpeech();
       lastSpokenSentence = '';
+
+      if (activeSpeechRecognizer) {
+        stopVoiceSession(btnEl, true);
+        return;
+      }
 
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
@@ -1766,36 +1802,76 @@
         if (inputEl) inputEl.focus();
         return;
       }
+
       try {
-        if (activeSpeechRecognizer) {
-          try { activeSpeechRecognizer.stop(); } catch (_) {}
-          activeSpeechRecognizer = null;
-        }
         const rec = new SR();
         activeSpeechRecognizer = rec;
         rec.lang = ctrlState.lang === 'en' ? 'en-US' : 'ar-SA';
-        rec.continuous = false;
-        rec.interimResults = false;
+        rec.continuous = true;
+        rec.interimResults = true;
         rec.maxAlternatives = 1;
-        if (btnEl) btnEl.textContent = t('🎙️ جاري الاستماع...', '🎙️ Listening...');
 
-        let handled = false;
-        rec.onresult = async (ev) => {
-          if (handled) return;
-          handled = true;
-          const sp = (ev?.results?.[0]?.[0]?.transcript || '').trim();
-          try { rec.stop(); } catch (_) {}
-          activeSpeechRecognizer = null;
-          if (btnEl && document.body.contains(btnEl)) btnEl.textContent = t('🎤 صوت', '🎤 Voice');
-          if (!sp || isDuplicateRecentQuery(sp)) return;
-          if (inputEl) inputEl.value = sp;
-          if (typeof onResultCallback === 'function') await onResultCallback(sp);
+        const listeningText = t('🔴 تكلّم... سأستمع حتى تنتهي', '🔴 Speak... I will listen until you finish');
+        if (btnEl) btnEl.textContent = listeningText;
+
+        let finalTranscript = '';
+        let interimTranscript = '';
+        let submitted = false;
+
+        const flushAndSubmit = async () => {
+          if (submitted) return;
+          const fullText = (finalTranscript || interimTranscript || '').trim();
+          stopVoiceSession(btnEl, true);
+          if (!fullText) return;
+          submitted = true;
+          if (isDuplicateRecentQuery(fullText)) return;
+          if (inputEl) inputEl.value = fullText;
+          if (typeof onResultCallback === 'function') {
+            await onResultCallback(fullText);
+          }
           scrollAiFeedToBottom();
         };
+
+        const armSilenceTimer = () => {
+          if (activeSilenceTimer) clearTimeout(activeSilenceTimer);
+          activeSilenceTimer = setTimeout(() => {
+            flushAndSubmit();
+          }, 2500);
+        };
+
+        rec.onresult = (ev) => {
+          if (isSpeakingNow || submitted) return;
+          let finals = '';
+          let interims = '';
+          for (let i = 0; i < ev.results.length; i++) {
+            const res = ev.results[i];
+            const chunk = (res?.[0]?.transcript || '').trim();
+            if (!chunk) continue;
+            if (res.isFinal) finals += (finals ? ' ' : '') + chunk;
+            else interims += (interims ? ' ' : '') + chunk;
+          }
+          if (finals) finalTranscript = finals.trim();
+          interimTranscript = interims.trim();
+          const combinedNow = (finalTranscript || interimTranscript || '').trim();
+          if (combinedNow && inputEl) {
+            inputEl.value = combinedNow;
+          }
+          if (combinedNow) {
+            armSilenceTimer();
+          }
+        };
+
         rec.onerror = (ev) => {
-          activeSpeechRecognizer = null;
-          if (btnEl && document.body.contains(btnEl)) btnEl.textContent = t('🎤 صوت', '🎤 Voice');
           const errCode = ev?.error || 'unknown';
+          if (errCode === 'no-speech' || errCode === 'aborted') {
+            if (!submitted && (finalTranscript || interimTranscript)) {
+              flushAndSubmit();
+              return;
+            }
+            stopVoiceSession(btnEl, true);
+            return;
+          }
+          stopVoiceSession(btnEl, true);
           const errMsg = errCode === 'not-allowed'
             ? t('تم رفض إذن الميكروفون من المتصفح أو النظام.', 'Microphone permission was denied.')
             : errCode === 'audio-capture'
@@ -1805,15 +1881,19 @@
                 : t(`تعذر تشغيل الصوت (${errCode}).`, `Voice error (${errCode}).`);
           addLog(errMsg, 'warn');
         };
+
         rec.onend = () => {
-          activeSpeechRecognizer = null;
-          if (btnEl && document.body.contains(btnEl)) btnEl.textContent = t('🎤 صوت', '🎤 Voice');
+          if (!submitted && (finalTranscript || interimTranscript)) {
+            flushAndSubmit();
+          } else {
+            stopVoiceSession(btnEl, true);
+          }
           scrollAiFeedToBottom();
         };
+
         rec.start();
       } catch (_) {
-        activeSpeechRecognizer = null;
-        if (btnEl && document.body.contains(btnEl)) btnEl.textContent = t('🎤 صوت', '🎤 Voice');
+        stopVoiceSession(btnEl, true);
         addLog(t('فشل بدء التسجيل الصوتي؛ تأكد من فتح الصفحة عبر HTTPS.', 'Failed to start voice input; ensure HTTPS is used.'), 'warn');
       }
     }
@@ -2682,7 +2762,7 @@
           <div style="padding:10px;">
             <div class="gc-chat-feed">${chatMessages.map((m) => `<div class="gc-msg-row">${formatAiHtml(m.text)}</div>`).join('')}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <input type="text" id="sup-inp" placeholder="${t('اكتب سؤالاً أو أمراً أو تحدث بجملة واحدة...', 'Ask anything or speak one sentence...')}" style="flex:1;min-width:200px;height:32px;padding:0 8px;border:1px solid #8ea3be;border-radius:4px;" />
+              <input type="text" id="sup-inp" placeholder="${t('اكتب سؤالاً أو أمراً أو تحدث حتى تتوقف لثانيتين ونصف...', 'Ask anything or speak until 2.5s pause...')}" style="flex:1;min-width:200px;height:32px;padding:0 8px;border:1px solid #8ea3be;border-radius:4px;" />
               <button type="button" class="gc-btn ok" id="sup-send">${t('تنفيذ', 'Run')}</button>
               <button type="button" class="gc-btn info" id="sup-voice">${t('🎤 صوت', '🎤 Voice')}</button>
             </div>
