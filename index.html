@@ -362,35 +362,120 @@
       } catch (_) {}
     }
 
-    function extractSingleSentenceForSpeech(text = '') {
-      const clean = stripBoldMarks(String(text)).replace(/\[[^\]]+\]/g, '').replace(/\s+/g, ' ').trim();
-      if (!clean) return '';
-      const parts = clean.split(/(?<=[.!?؟!])\s+|(?<=\n)/).map((s) => s.trim()).filter(Boolean);
-      let first = parts[0] || clean;
-      if (first.length > 180) first = first.slice(0, 177).trim() + '.';
-      return first;
+    function highlightSpeakButtonIfFallback() {
+      const speakBtns = document.querySelectorAll('#gc-ai-speak');
+      speakBtns.forEach((btn) => {
+        btn.style.background = '#f59e0b';
+        btn.style.color = '#0f172a';
+        btn.style.borderColor = '#d97706';
+        btn.style.boxShadow = '0 0 0 3px rgba(245, 158, 11, 0.45)';
+        btn.textContent = t('🔊 اضغط للنطق', '🔊 Tap to Speak');
+      });
     }
 
-    function speakSingleSentence(txt = '') {
-      if (activeSpeechRecognizer) return;
-      const sentence = extractSingleSentenceForSpeech(txt);
-      if (!sentence || sentence === lastSpokenSentence) return;
-      lastSpokenSentence = sentence;
+    function unlockSpeechAudioContext() {
       try {
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(sentence);
-          u.lang = ctrlState.lang === 'en' ? 'en-US' : 'ar-SA';
-          u.onstart = () => { isSpeakingNow = true; };
-          u.onend = () => {
-            isSpeakingNow = false;
-            setTimeout(() => { lastSpokenSentence = ''; }, 1000);
-          };
-          u.onerror = () => { isSpeakingNow = false; };
-          window.speechSynthesis.speak(u);
+        if (!('speechSynthesis' in window)) return;
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
         }
-      } catch (_) {
+        const unlockUtterance = new SpeechSynthesisUtterance(' ');
+        unlockUtterance.lang = ctrlState.lang === 'en' ? 'en-US' : 'ar-SA';
+        unlockUtterance.volume = 0;
+        unlockUtterance.rate = 1;
+        unlockUtterance.pitch = 1;
+        window.speechSynthesis.speak(unlockUtterance);
+      } catch (_) {}
+    }
+
+    function speakSingleSentence(txt = '', forceSpeak = false) {
+      if (activeSpeechRecognizer && !forceSpeak) return;
+
+      const cleanSource = stripBoldMarks(String(txt || ''))
+        .replace(/\[[^\]]+\]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (!cleanSource) {
+        if (forceSpeak) {
+          addLog(t('لا يوجد نص للنطق في الرد.', 'No text available to speak.'), 'warn');
+        }
+        return;
+      }
+
+      const parts = cleanSource
+        .split(/(?<=[.!?؟!])\s+|(?<=\n)/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      let sentence = parts[0] || cleanSource;
+      if (sentence.length > 220) {
+        sentence = sentence.slice(0, 217).trim() + '.';
+      }
+
+      if (!forceSpeak && sentence === lastSpokenSentence) return;
+      lastSpokenSentence = sentence;
+
+      if (!('speechSynthesis' in window)) {
+        highlightSpeakButtonIfFallback();
+        addLog(t('المتصفح لا يدعم النطق الصوتي؛ اضغط زر النطق البارز.', 'Speech synthesis not supported; use highlighted speak button.'), 'warn');
+        return;
+      }
+
+      try {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(sentence);
+        const isAr = ctrlState.lang !== 'en';
+        utterance.lang = isAr ? 'ar-SA' : 'en-US';
+        utterance.rate = 1;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+
+        const voices = typeof window.speechSynthesis.getVoices === 'function'
+          ? window.speechSynthesis.getVoices()
+          : [];
+        const preferredVoice = voices.find((v) =>
+          String(v.lang || '').toLowerCase().startsWith(isAr ? 'ar' : 'en')
+        );
+        if (preferredVoice) {
+          utterance.voice = preferredVoice;
+        }
+
+        let startedFlag = false;
+        utterance.onstart = () => {
+          startedFlag = true;
+          isSpeakingNow = true;
+          addLog(t('جاري نطق الرد تلقائياً...', 'Speaking reply automatically...'), 'info');
+        };
+        utterance.onend = () => {
+          isSpeakingNow = false;
+          setTimeout(() => {
+            lastSpokenSentence = '';
+          }, 1200);
+        };
+        utterance.onerror = (ev) => {
+          isSpeakingNow = false;
+          const code = ev?.error || 'unknown';
+          if (code !== 'interrupted' && code !== 'canceled') {
+            highlightSpeakButtonIfFallback();
+            addLog(t(`تعذر النطق التلقائي (${code}) — اضغط زر النطق البارز.`, `Auto-speech failed (${code}) — tap highlighted speak button.`), 'warn');
+          }
+        };
+
+        window.speechSynthesis.speak(utterance);
+
+        setTimeout(() => {
+          if (!startedFlag && !isSpeakingNow) {
+            highlightSpeakButtonIfFallback();
+          }
+        }, 900);
+      } catch (err) {
         isSpeakingNow = false;
+        highlightSpeakButtonIfFallback();
+        addLog(t(`خطأ في النطق (${err?.message || err}) — اضغط زر النطق البارز.`, `Speech error (${err?.message || err}) — tap highlighted speak button.`), 'warn');
       }
     }
 
@@ -1815,6 +1900,7 @@
     }
 
     async function triggerVoiceForCommand(inputEl, btnEl, onResultCallback) {
+      unlockSpeechAudioContext();
       cancelAllSpeech();
       lastSpokenSentence = '';
 
@@ -1826,13 +1912,15 @@
 
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
-        addLog(t('هذا المتصفح لا يدعم محرك التعرف الصوتي (SpeechRecognition)؛ جرّب متصفح Chrome أو اكتب النص.', 'This browser does not support SpeechRecognition; try Chrome or type your message.'), 'warn');
+        highlightSpeakButtonIfFallback();
+        addLog(t('المتصفح لا يدعم التعرف الصوتي؛ اكتب سؤالك أو اضغط زر النطق.', 'SpeechRecognition unsupported; type query or tap speak button.'), 'warn');
         if (inputEl) inputEl.focus();
         return;
       }
 
       const micCheck = await ensureMicrophoneAccess();
       if (!micCheck.ok) {
+        highlightSpeakButtonIfFallback();
         addLog(micCheck.msg, 'warn');
         return;
       }
@@ -1845,8 +1933,8 @@
         rec.interimResults = true;
         rec.maxAlternatives = 1;
 
-        const listeningText = t('🔴 تكلّم... سأستمع حتى تنتهي', '🔴 Speak... I will listen until you finish');
-        if (btnEl) btnEl.textContent = listeningText;
+        const listeningLabel = t('🔴 تكلّم... سأستمع حتى تنتهي', '🔴 Speak... I will listen until you finish');
+        if (btnEl) btnEl.textContent = listeningLabel;
 
         let finalTranscript = '';
         let interimTranscript = '';
@@ -1880,7 +1968,7 @@
             clearTimeout(activeStartWatchdog);
             activeStartWatchdog = null;
           }
-          addLog(t('الميكروفون يعمل الآن — تحدث حتى تتوقف 2.5 ثانية.', 'Microphone active — speak until a 2.5s pause.'), 'ok');
+          addLog(t('الميكروفون جاهز — تحدث وسيُرسل كلامك بعد صمت 2.5 ثانية.', 'Mic active — speak; sends after 2.5s silence.'), 'ok');
         };
 
         rec.onresult = (ev) => {
@@ -1916,12 +2004,13 @@
             return;
           }
           stopVoiceSession(btnEl, true);
+          highlightSpeakButtonIfFallback();
           const errMsg = errCode === 'not-allowed'
-            ? t('تم رفض إذن الميكروفون من المتصفح أو النظام.', 'Microphone permission was denied.')
+            ? t('تم رفض إذن الميكروفون من المتصفح أو الجهاز.', 'Microphone permission denied.')
             : errCode === 'audio-capture'
-              ? t('لم يتم العثور على ميكروفون متاح أو هو مشغول.', 'No available microphone detected.')
+              ? t('الميكروفون غير متاح أو مشغول بتطبيق آخر.', 'Microphone unavailable or busy.')
               : errCode === 'network'
-                ? t('تعذر الوصول لخدمة الصوت بسبب الاتصال.', 'Speech recognition network error.')
+                ? t('تعذر الوصول لخدمة الصوت بسبب الشبكة.', 'Speech recognition network error.')
                 : t(`تعذر تشغيل الصوت (${errCode}).`, `Voice error (${errCode}).`);
           addLog(errMsg, 'warn');
         };
@@ -1940,12 +2029,14 @@
         activeStartWatchdog = setTimeout(() => {
           if (!started && activeSpeechRecognizer === rec) {
             stopVoiceSession(btnEl, true);
-            addLog(t('لم يبدأ الاستماع الصوتي؛ تأكد من فتح الصفحة في متصفح Chrome الخارجي وليس متصفح تطبيق مدمج أو VPN معطل للصوت.', 'Voice recognition did not start; try opening in external Chrome or check network/browser support.'), 'warn');
+            highlightSpeakButtonIfFallback();
+            addLog(t('لم يبدأ الاستماع الصوتي؛ افتح الصفحة في Chrome الخارجي وتحقق من الاتصال.', 'Voice did not start; open in external Chrome and check connection.'), 'warn');
           }
         }, 2500);
       } catch (err) {
         stopVoiceSession(btnEl, true);
-        addLog(t(`فشل بدء التسجيل الصوتي (${err?.message || 'خطأ'}).`, `Failed to start voice input (${err?.message || 'error'}).`), 'warn');
+        highlightSpeakButtonIfFallback();
+        addLog(t(`فشل بدء التسجيل الصوتي (${err?.message || 'خطأ'}).`, `Failed to start voice (${err?.message || 'error'}).`), 'warn');
       }
     }
 
@@ -2963,7 +3054,7 @@
         body.querySelector('#gc-ai-mic')?.addEventListener('click', (ev) => triggerVoiceForCommand(aiInp, ev.currentTarget, (sp) => runAi(sp)));
         body.querySelector('#gc-ai-speak')?.addEventListener('click', () => {
           const lastAi = [...aiCommandHistory].reverse().find((x) => x.role === 'ai');
-          if (lastAi) speakSingleSentence(lastAi.text);
+          if (lastAi) speakSingleSentence(lastAi.text, true);
         });
         body.querySelector('#c-sync')?.addEventListener('click', () => syncNow());
         body.querySelector('#c-heal')?.addEventListener('click', () => { runSelfHealingEngine(false); renderTab(); });
