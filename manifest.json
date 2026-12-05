@@ -1,27 +1,24 @@
 {
-  "name": "الحاسوب العالمي",
-  "short_name": "الحاسوب العالمي",
-  "description": "نظام الحاسوب العالمي المتكامل لإدارة الموارد والمحاسبة والمخزون والذكاء الاصطناعي (Global Computer ERP)",
+  "name": "منظومة ERP المتكاملة - IFRS & WAC",
+  "short_name": "Morsl ERP",
+  "description": "نظام محاسبة وإدارة مخزون ونقاط بيع وذكاء اصطناعي متكامل",
   "start_url": "./index.html",
-  "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0b1930",
-  "theme_color": "#0f2342",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
   "dir": "rtl",
   "lang": "ar",
   "icons": [
     {
-      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='36' fill='%230f2342'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-size='92' font-family='Arial'>⚡</text></svg>",
+      "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png"
     },
     {
-      "src": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='96' fill='%230f2342'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-size='240' font-family='Arial'>⚡</text></svg>",
+      "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png"
     }
   ]
 }

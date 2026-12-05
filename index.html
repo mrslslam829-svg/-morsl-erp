@@ -2,9 +2,19 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الحاسوب العالمي | Global Computer ERP</title>
-  <link rel="manifest" href="manifest.json" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- وسوم الآيفون والآيباد (iOS Safari) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="الحاسوب العالمي" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <title>الحاسوب العالمي</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="stylesheet" href="styles.css" />
   <script src="supabase.min.js"></script>
   <script>
@@ -101,10 +111,12 @@
   <script src="full-integration-runner.js"></script>
 
   <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.getRegistrations().then((regs) => {
-        regs.forEach((r) => r.unregister().catch(() => {}));
-      }).catch(() => {});
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('ServiceWorker registration failed:', err);
+        });
+      });
     }
   </script>
 
@@ -214,6 +226,8 @@
     ];
     let visionTargetDocType = null;
     let excelImportTarget = 'items';
+    let clockIntervalId = null;
+    let isBooted = false;
 
     let ctrlState = {
       lang: 'ar',
@@ -827,7 +841,7 @@
                 <tr>
                   <th>${t('العملة', 'Currency')}</th>
                   <th>${t('سعر الصرف الحالي', 'Exchange Rate')}</th>
-                  <th>${t('مثال تحويل 100 وحدة إلى الأساسية', '100 Units in Base')}</th>
+                  <th>${t('معادلة 100 وحدة بالعملة الأساسية', '100 Units in Base')}</th>
                   <th>${t('إجراء', 'Action')}</th>
                 </tr>
               </thead>
@@ -2075,7 +2089,7 @@
               </select>
             </div>
             <div class="gc-fld"><label>${t('مركز التكلفة', 'Cost Center')}</label>
-              <select id="f-cc">${d.costCenters.map((c) => `<option value="${c.name}" ${docState.costCenter === c.name ? 'selected' : ''}>${c.name}</option>`).join('')}</select>
+              <select id="f-cc">${d.costCenters.map((c) => `<option value="${c.name}" ${docState.costCenter === c ? 'selected' : ''}>${c.name}</option>`).join('')}</select>
             </div>
           </div>
           <div class="gc-lbar">
@@ -2939,6 +2953,11 @@
     }
 
     function boot() {
+      if (isBooted) {
+        renderTab();
+        return;
+      }
+      isBooted = true;
       addCss();
       loadAll();
       applyThemeAndLanguage();
@@ -2951,6 +2970,7 @@
           const files = ev.target?.files;
           if (!files || !files.length) return;
           await processBatchVisionFiles(files);
+          ev.target.value = '';
         });
       }
 
@@ -2960,6 +2980,7 @@
         excelInp.addEventListener('change', async (ev) => {
           const file = ev.target?.files?.[0];
           if (file) await handleExcelImportFile(file);
+          ev.target.value = '';
         });
       }
 
@@ -2987,6 +3008,8 @@
             }
           } catch (_) {
             addLog(t('ملف الخزنة الماستر غير صالح.', 'Invalid Master Vault file.'), 'warn');
+          } finally {
+            ev.target.value = '';
           }
         });
       }
@@ -3017,7 +3040,9 @@
         `;
         document.body.appendChild(wrap);
 
-        setInterval(tickExecutiveClock, 1000);
+        if (!clockIntervalId) {
+          clockIntervalId = setInterval(tickExecutiveClock, 1000);
+        }
 
         document.getElementById('gc-hdr-sovereign')?.addEventListener('click', () => {
           activeTab = 'sovereign';
@@ -3068,8 +3093,6 @@
     } else {
       boot();
     }
-    setTimeout(boot, 500);
-    setTimeout(boot, 1500);
   })(window, document);
   </script>
 </body>
