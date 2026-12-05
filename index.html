@@ -234,6 +234,7 @@
     let isBooted = false;
     let activeSpeechRecognizer = null;
     let activeSilenceTimer = null;
+    let activeStartWatchdog = null;
     let isSpeakingNow = false;
     let lastSpokenSentence = '';
     let lastSentQueryText = '';
@@ -573,7 +574,7 @@
           const obj = JSON.parse(addItemMatch[1]);
           const itemName = String(obj.name || t('صنف جديد', 'New Item')).trim();
           const qty = parseFloat(obj.qty) || 10;
-          const avgCost = parseFloat(obj.avgCost) || 1500;
+          const avgCost = parseFloat(obj.avgCost) || 2000;
           const price = parseFloat(obj.price) || Math.round(avgCost * 1.25);
           const sku = 'ITM-' + Date.now().toString().slice(-4);
           d.items.push({
@@ -1774,9 +1775,14 @@
         clearTimeout(activeSilenceTimer);
         activeSilenceTimer = null;
       }
+      if (activeStartWatchdog) {
+        clearTimeout(activeStartWatchdog);
+        activeStartWatchdog = null;
+      }
       const rec = activeSpeechRecognizer;
       activeSpeechRecognizer = null;
       if (rec) {
+        try { rec.onstart = null; } catch (_) {}
         try { rec.onresult = null; } catch (_) {}
         try { rec.onerror = null; } catch (_) {}
         try { rec.onend = null; } catch (_) {}
@@ -1787,19 +1793,47 @@
       }
     }
 
-    function triggerVoiceForCommand(inputEl, btnEl, onResultCallback) {
+    async function ensureMicrophoneAccess() {
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        return { ok: true };
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        try {
+          stream.getTracks().forEach((tr) => tr.stop());
+        } catch (_) {}
+        return { ok: true };
+      } catch (err) {
+        const name = err?.name || '';
+        const msg = name === 'NotAllowedError' || name === 'PermissionDeniedError'
+          ? t('تم رفض إذن الميكروفون من المتصفح أو إعدادات الجهاز.', 'Microphone permission denied by browser or device settings.')
+          : name === 'NotFoundError' || name === 'DevicesNotFoundError'
+            ? t('لم يتم العثور على ميكروفون متصل بالجهاز.', 'No microphone device found.')
+            : t(`تعذر الوصول للميكروفون (${err?.message || name || 'خطأ'}).`, `Microphone access failed (${err?.message || name || 'error'}).`);
+        return { ok: false, msg };
+      }
+    }
+
+    async function triggerVoiceForCommand(inputEl, btnEl, onResultCallback) {
       cancelAllSpeech();
       lastSpokenSentence = '';
 
       if (activeSpeechRecognizer) {
         stopVoiceSession(btnEl, true);
+        addLog(t('تم إيقاف الميكروفون.', 'Microphone stopped.'), 'info');
         return;
       }
 
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
-        addLog(t('المتصفح لا يدعم الإدخال الصوتي المباشر؛ اكتب الأمر في الحقل النصي.', 'Voice input is not supported in this browser; type your command.'), 'warn');
+        addLog(t('هذا المتصفح لا يدعم محرك التعرف الصوتي (SpeechRecognition)؛ جرّب متصفح Chrome أو اكتب النص.', 'This browser does not support SpeechRecognition; try Chrome or type your message.'), 'warn');
         if (inputEl) inputEl.focus();
+        return;
+      }
+
+      const micCheck = await ensureMicrophoneAccess();
+      if (!micCheck.ok) {
+        addLog(micCheck.msg, 'warn');
         return;
       }
 
@@ -1817,6 +1851,7 @@
         let finalTranscript = '';
         let interimTranscript = '';
         let submitted = false;
+        let started = false;
 
         const flushAndSubmit = async () => {
           if (submitted) return;
@@ -1837,6 +1872,15 @@
           activeSilenceTimer = setTimeout(() => {
             flushAndSubmit();
           }, 2500);
+        };
+
+        rec.onstart = () => {
+          started = true;
+          if (activeStartWatchdog) {
+            clearTimeout(activeStartWatchdog);
+            activeStartWatchdog = null;
+          }
+          addLog(t('الميكروفون يعمل الآن — تحدث حتى تتوقف 2.5 ثانية.', 'Microphone active — speak until a 2.5s pause.'), 'ok');
         };
 
         rec.onresult = (ev) => {
@@ -1892,9 +1936,16 @@
         };
 
         rec.start();
-      } catch (_) {
+
+        activeStartWatchdog = setTimeout(() => {
+          if (!started && activeSpeechRecognizer === rec) {
+            stopVoiceSession(btnEl, true);
+            addLog(t('لم يبدأ الاستماع الصوتي؛ تأكد من فتح الصفحة في متصفح Chrome الخارجي وليس متصفح تطبيق مدمج أو VPN معطل للصوت.', 'Voice recognition did not start; try opening in external Chrome or check network/browser support.'), 'warn');
+          }
+        }, 2500);
+      } catch (err) {
         stopVoiceSession(btnEl, true);
-        addLog(t('فشل بدء التسجيل الصوتي؛ تأكد من فتح الصفحة عبر HTTPS.', 'Failed to start voice input; ensure HTTPS is used.'), 'warn');
+        addLog(t(`فشل بدء التسجيل الصوتي (${err?.message || 'خطأ'}).`, `Failed to start voice input (${err?.message || 'error'}).`), 'warn');
       }
     }
 
