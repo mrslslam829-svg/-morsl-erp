@@ -183,6 +183,7 @@
     let secretTapTimer = null;
     let ghostTenant = null;
     let logs = [];
+    let gebaDounEvents = [];
     let memoryEntries = [];
     let auditTrail = [];
     let securitySnaps = [];
@@ -488,6 +489,39 @@
       return entry;
     }
 
+    function triggerGebaDounEvent(customTitle = '', customPayload = {}) {
+      if (!enforceSupremeGuards('Geba Doun Event').ok) return null;
+      const mode = navigator.onLine ? 'جيبه (متصل)' : 'دون (غير متصل)';
+      const title = (customTitle || '').trim() || t(
+        `حدث جيبه دون (${mode}) — ${ctrlState.orgName}`,
+        `Geba-Doun Event (${mode}) — ${ctrlState.orgName}`
+      );
+      const evt = {
+        id: 'GD-' + Date.now().toString().slice(-6) + '-' + Math.floor(10 + Math.random() * 89),
+        title,
+        mode,
+        online: !!navigator.onLine,
+        node: DEVICE_NODE_ID,
+        role: ctrlState.currentRole || 'CFO',
+        timestamp: new Date().toISOString(),
+        timeFormatted: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        payload: Object.assign({ orgId: ctrlState.orgId, branch: ctrlState.branch }, customPayload)
+      };
+      gebaDounEvents.unshift(evt);
+      if (gebaDounEvents.length > 150) gebaDounEvents.pop();
+      appendImmutableAudit('GEBA_DOUN_EVENT', 'geba_doun_events', evt.id, null, evt);
+      recordDeepMemory('حدث جيبه دون', { docNo: evt.id, partyName: mode, total: 0, currency: ctrlState.defaultCurrency });
+      dispatchGcEvent('gc:geba-doun-event', { event: evt });
+      addLog(t(`تم تسجيل حدث جيبه دون (${evt.id}) بحالة [${mode}].`, `Recorded Geba-Doun event (${evt.id}) [${mode}].`), 'ok');
+      saveAll();
+      return evt;
+    }
+
+    window.GC_GEBA_DOUN = {
+      trigger: triggerGebaDounEvent,
+      list: () => gebaDounEvents.slice()
+    };
+
     async function verifyHashChainIntegrity() {
       const ordered = [...auditTrail].reverse();
       let expectedPrev = 'GENESIS-0000000000000000';
@@ -693,7 +727,7 @@
           try { window.GC_CORE.saveDb(d); } catch (_) {}
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          ctrlState, docState, memoryEntries, auditTrail, securitySnaps, pendingApprovals,
+          ctrlState, docState, gebaDounEvents, memoryEntries, auditTrail, securitySnaps, pendingApprovals,
           syncQueue, portalOrders, einvoiceArchive, batchVisionQueue, batchVisionReview,
           globalBroadcasts, aiCommandHistory, tenantsList, usersGovernance, chatMessages,
           db: {
@@ -738,6 +772,7 @@
           ctrlState.enabledCurrencies = Object.keys(ctrlState.rates);
         }
         if (p.docState) docState = Object.assign({}, docState, p.docState);
+        if (Array.isArray(p.gebaDounEvents)) gebaDounEvents = p.gebaDounEvents;
         if (Array.isArray(p.memoryEntries)) memoryEntries = p.memoryEntries;
         if (Array.isArray(p.auditTrail)) auditTrail = p.auditTrail;
         if (Array.isArray(p.securitySnaps)) securitySnaps = p.securitySnaps;
@@ -2852,6 +2887,7 @@
               <div class="gc-acts">
                 <button type="button" class="gc-btn owner" id="c-sovereign">${t('👑 غرفة السيادة للمالك', '👑 Owner Sovereignty')}</button>
                 <button type="button" class="gc-btn ok" id="c-autopilot">${t('🚀 تشغيل الطيار الآلي الكامل', '🚀 Full Autopilot')}</button>
+                <button type="button" class="gc-btn vision" id="c-geba-doun">${t('⚡ حدث جيبه دون', '⚡ Geba-Doun Event')}</button>
                 <button type="button" class="gc-btn vision" id="c-batch-vis">${t('📷 معالج 500 فاتورة AI Vision', '📷 Batch Vision (500)')}</button>
                 <button type="button" class="gc-btn info" id="c-sync">${t('مزامنة سحابية الآن', 'Sync Cloud')}</button>
                 <button type="button" class="gc-btn info" id="c-pos">${t('نقاط البيع POS', 'POS')}</button>
@@ -2862,7 +2898,7 @@
               </div>
             </div>
             <div class="gc-win">
-              <div class="gc-wtitle"><span>${t('سجل العمليات الحي', 'Live Event Log')}</span><span>${logs.length}</span></div>
+              <div class="gc-wtitle"><span>${t('سجل العمليات الحي وأحداث جيبه دون', 'Live Event Log & Geba-Doun')}</span><span>${logs.length} | GD: ${gebaDounEvents.length}</span></div>
               <div style="padding:10px;"><div id="gc-log-box" class="gc-log-box"></div></div>
             </div>
           `;
@@ -2876,19 +2912,23 @@
 
           body.querySelector('#c-sovereign')?.addEventListener('click', () => { activeTab = 'sovereign'; renderTab(); });
           body.querySelector('#c-autopilot')?.addEventListener('click', () => runFullBusinessAutopilot());
+          body.querySelector('#c-geba-doun')?.addEventListener('click', () => {
+            triggerGebaDounEvent();
+            renderTab();
+          });
           body.querySelector('#c-batch-vis')?.addEventListener('click', () => openVisionCamera('batch'));
           body.querySelector('#c-sync')?.addEventListener('click', () => syncNow());
           body.querySelector('#c-pos')?.addEventListener('click', () => { activeTab = 'pos'; renderTab(); });
           body.querySelector('#c-sal')?.addEventListener('click', () => { activeTab = 'sales'; renderTab(); });
           body.querySelector('#c-pur')?.addEventListener('click', () => { activeTab = 'purchases'; renderTab(); });
           body.querySelector('#c-exp')?.addEventListener('click', () => {
-            const blob = new Blob([JSON.stringify({ ctrlState, memoryEntries, auditTrail, securitySnaps, pendingApprovals, syncQueue, portalOrders, einvoiceArchive, tenantsList, usersGovernance, db: GC_UNIFIED_BRIDGE.getState() }, null, 2)], { type: 'application/json' });
+            const blob = new Blob([JSON.stringify({ ctrlState, gebaDounEvents, memoryEntries, auditTrail, securitySnaps, pendingApprovals, syncQueue, portalOrders, einvoiceArchive, tenantsList, usersGovernance, db: GC_UNIFIED_BRIDGE.getState() }, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a'); a.href = url; a.download = `global-computer-erp-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
           });
           body.querySelector('#c-rst')?.addEventListener('click', () => {
             localStorage.removeItem(STORAGE_KEY);
-            logs = []; memoryEntries = []; auditTrail = []; securitySnaps = []; pendingApprovals = []; syncQueue = []; portalOrders = []; einvoiceArchive = []; batchVisionQueue = []; batchVisionReview = [];
+            logs = []; gebaDounEvents = []; memoryEntries = []; auditTrail = []; securitySnaps = []; pendingApprovals = []; syncQueue = []; portalOrders = []; einvoiceArchive = []; batchVisionQueue = []; batchVisionReview = [];
             renderTab();
           });
           break;
@@ -3112,5 +3152,5 @@
     }
   })(window, document);
   </script>
-</body>
+<script src="./erp-shell-ui.js?v=20261205"></script></body>
 </html>
