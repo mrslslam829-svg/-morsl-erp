@@ -2725,7 +2725,7 @@
         <div class="gc-win">
           <div class="gc-wtitle"><span>${t('التنفيذ بالأوامر الصوتية والطبيعية (Voice-to-ERP)', 'Voice-to-ERP & Smart Assistant')}</span><span>VOICE + AI</span></div>
           <div style="padding:10px;">
-            <div style="max-height:220px;overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;padding:8px;margin-bottom:8px;">${chatMessages.map((m) => `<div class="gc-msg-row">${m.text}</div>`).join('')}</div>
+            <div style="max-height:220px;overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;padding:8px;margin-bottom:8px;">${chatMessages.map((m) => `<div class="gc-msg-row">${formatAiHtml(m.text)}</div>`).join('')}</div>
             <div class="gc-grid-form" style="padding:0;background:none;border:none;margin-bottom:8px;"><div class="gc-fld"><label>${t('اكتب أمراً أو استفساراً (عربي / إنجليزي)', 'Type or speak a command (AR / EN)')}</label><input type="text" id="sup-inp" placeholder="${t('مثال: كم باقي من دقيق أبيض في المخزن الرئيسي؟', 'e.g. How much white flour left in main warehouse?')}" /></div></div>
             <div class="gc-acts" style="padding:0;background:none;border:none;">
               <button type="button" class="gc-btn ok" id="sup-send">${t('تنفيذ الأمر الآن', 'Execute Now')}</button>
@@ -2740,11 +2740,11 @@
         chatMessages.push({ sender: 'user', text: c });
         const rep = await executeNaturalOrVoiceCommand(c);
         chatMessages.push({ sender: 'bot', text: rep });
-        saveAll(); renderTab(); speakText(rep);
+        saveAll(); renderTab(); speakText(rep.replace(/\*\*/g, ''));
       };
       body.querySelector('#sup-send')?.addEventListener('click', () => runCmd(body.querySelector('#sup-inp')?.value));
       body.querySelector('#sup-inp')?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); runCmd(ev.target.value); } });
-      body.querySelector('#sup-tts')?.addEventListener('click', () => { const last = [...chatMessages].reverse().find((x) => x.sender === 'bot'); if (last) speakText(last.text); });
+      body.querySelector('#sup-tts')?.addEventListener('click', () => { const last = [...chatMessages].reverse().find((x) => x.sender === 'bot'); if (last) speakText(last.text.replace(/\*\*/g, '')); });
       body.querySelector('#sup-voice')?.addEventListener('click', (ev) => {
         triggerVoiceForCommand(body.querySelector('#sup-inp'), ev.currentTarget, runCmd);
       });
@@ -3267,5 +3267,6 @@
     }
   })(window, document);
   </script>
-<script src="./erp-shell-ui.js?v=20261205"></script></body>
+  <script src="./erp-shell-ui.js?v=20261205"></script>
+</body>
 </html>
