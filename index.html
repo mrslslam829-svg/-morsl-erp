@@ -189,7 +189,7 @@
     let aiCommandHistory = [
       {
         role: 'ai',
-        text: 'أهلاً بك في العقل الاصطناعي الشامل للحاسوب العالمي (gemini-2.5-flash). تحدث معي في أي موضوع أو اطلب فتح أي شاشة، إضافة بيانات، تعديل إعدادات، بناء جداول أو إضافات حية، أو صيانة النظام.'
+        text: 'أهلاً بك في العقل الاصطناعي الشامل للحاسوب العالمي (gemini-3.5-flash-lite / gemini-3.8-flash). تحدث معي في أي موضوع أو اطلب فتح أي شاشة، إضافة بيانات، تعديل إعدادات، بناء جداول أو إضافات حية، أو صيانة النظام.'
       }
     ];
     let tenantsList = [
@@ -338,8 +338,13 @@
       } catch (_) {}
     }
 
-    function selectGeminiModel() {
-      return 'gemini-2.5-flash';
+    function selectGeminiModel(promptText = '', forceDeep = false) {
+      if (forceDeep) return 'gemini-3.8-flash';
+      const n = normalizeArCommand(promptText);
+      if (n.includes('تحليل عميق') || n.includes('استشاره') || n.includes('تقرير مالي')) {
+        return 'gemini-3.8-flash';
+      }
+      return 'gemini-3.5-flash-lite';
     }
 
     function buildExpertSystemPrompt(contextSummary = '') {
@@ -1214,7 +1219,7 @@
         <div class="gc-win">
           <div class="gc-wtitle">
             <span>🔑 ربط محرك الذكاء الاصطناعي Google Gemini API</span>
-            <span>${currentKey ? 'متصل ✅ (gemini-2.5-flash)' : 'غير مربوط ⚠️'}</span>
+            <span>${currentKey ? 'متصل ✅ (gemini-3.5-flash-lite)' : 'غير مربوط ⚠️'}</span>
           </div>
           <div class="gc-grid-form">
             <div class="gc-fld" style="grid-column: 1 / -1;">
@@ -1264,13 +1269,14 @@
           addLog('HTTP NO_KEY — مفتاح Gemini API فارغ، أدخل المفتاح واحفظه أولاً.', 'warn');
           return;
         }
-        addLog('جاري اختبار الاتصال بالنموذج gemini-2.5-flash...', 'info');
+        const activeTestModel = selectGeminiModel('اختبار اتصال سريع', false);
+        addLog(`جاري اختبار الاتصال بالنموذج ${activeTestModel}...`, 'info');
         const res = await callGeminiIfConfigured('اختبار اتصال سريع: رد بكلمة "متصل" فقط.', '', false);
         if (res && res.ok) {
           addLog(`نجح الاتصال (HTTP ${res.status} | ${res.model}): ${res.text}`, 'ok');
         } else {
           const detail = res?.error || `HTTP ${res?.status ?? 'ERR'} — ${res?.apiMessage || 'بدون رسالة خطأ من Google API'}`;
-          addLog(`فشل الاختبار (${res?.model || 'gemini-2.5-flash'}): ${detail}`, 'warn');
+          addLog(`فشل الاختبار (${res?.model || activeTestModel}): ${detail}`, 'warn');
         }
       });
 
@@ -2585,9 +2591,10 @@
       const salesSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
       const purchSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
       const cf = computeCashFlowForecast(d);
+      const activeAdvModel = selectGeminiModel('تحليل مالي وتشغيلي عميق', true);
       body.innerHTML = `
         <div class="gc-win">
-          <div class="gc-wtitle"><span>${t('المساعد الشبح AI CFO', 'AI CFO')}</span><span>gemini-2.5-flash</span></div>
+          <div class="gc-wtitle"><span>${t('المساعد الشبح AI CFO', 'AI CFO')}</span><span>${activeAdvModel}</span></div>
           <div class="gc-kpi-grid">
             <div class="gc-kpi"><span>${t('توقع 30 يوم', '30d Forecast')}</span><strong>${cf.day30.toLocaleString()}</strong></div>
             <div class="gc-kpi"><span>${t('صافي الهامش', 'Net Margin')}</span><strong>${canUserPerform('seeCost') ? (salesSum - purchSum).toLocaleString() : '🔒'}</strong></div>
@@ -2602,9 +2609,10 @@
     }
 
     function renderSupport(body) {
+      const activeSupModel = selectGeminiModel('', false);
       body.innerHTML = `
         <div class="gc-win">
-          <div class="gc-wtitle"><span>${t('الأوامر الصوتية والاستشارات الذكية', 'Voice & Advisory')}</span><span>1-SENTENCE MIC</span></div>
+          <div class="gc-wtitle"><span>${t('الأوامر الصوتية والاستشارات الذكية', 'Voice & Advisory')}</span><span>${activeSupModel}</span></div>
           <div style="padding:10px;">
             <div style="max-height:220px;overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;padding:8px;margin-bottom:8px;">${chatMessages.map((m) => `<div class="gc-msg-row">${formatAiHtml(m.text)}</div>`).join('')}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -2708,11 +2716,12 @@
         const pSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
         const stSum = d.items.reduce((a, b) => a + ((parseFloat(b.qty) || 0) * (parseFloat(b.avgCost) || 0)), 0);
         const cf = computeCashFlowForecast(d);
+        const activeCtrlModel = selectGeminiModel('', false);
         body.innerHTML = `
           <div class="gc-ai-portal">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
               <strong>🧠 ${t('العقل التنفيذي ومهندس الصيانة للحاسوب العالمي', 'Global Computer AI Executive & Self-Heal')}</strong>
-              <span>${getGeminiApiKey() ? 'gemini-2.5-flash ✅' : t('بانتظار مفتاح Gemini API', 'Awaiting Gemini API Key')}</span>
+              <span>${getGeminiApiKey() ? `${activeCtrlModel} ✅` : t('بانتظار مفتاح Gemini API', 'Awaiting Gemini API Key')}</span>
             </div>
             <div class="gc-ai-feed">${aiCommandHistory.map((m) => `<div class="gc-ai-line"><strong>${m.role === 'user' ? t('أنت:', 'You:') : t('العقل:', 'AI:')}</strong> ${formatAiHtml(m.text)}</div>`).join('')}</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
