@@ -353,72 +353,18 @@
     };
   };
 
-  const normalizeSummaryForSupabase = (summary = {}) => {
-    const s = summary && typeof summary === 'object' ? summary : {};
-    return {
-      period: s.period || '12-2026',
-      currency: s.currency || s.currencyCode || 'YER',
-      net_assets: Number(
-        s.net_assets ?? s.fixedAssetsNetBookValue ?? s.netAssets ?? 0
-      ) || 0,
-      net_payroll: Number(
-        s.net_payroll ?? s.payrollTotalNet ?? s.netPayroll ?? 0
-      ) || 0,
-      completed_manufacturing: Number(
-        s.completed_manufacturing ?? s.manufacturingCompletedCost ?? s.completedManufacturing ?? 0
-      ) || 0,
-      engines_status:
-        typeof s.engines_status === 'string'
-          ? s.engines_status
-          : JSON.stringify(s.engines_status || s),
-      source_app: 'morsl_erp'
-    };
-  };
-
-  const syncSummaryDirectToSupabase = async (summary = {}) => {
-    const normalized = normalizeSummaryForSupabase(summary);
-    const syncApi = global.MorslSupabaseSync;
-
-    if (!syncApi || typeof syncApi.syncErpSummaryToSupabase !== 'function') {
-      throw new Error('مكتبة MorslSupabaseSync غير محمّلة في الصفحة.');
-    }
-
-    const saved = await syncApi.syncErpSummaryToSupabase(normalized);
-    appendOfflineAudit(
-      'supabase_erp_sync_logs_saved',
-      `حفظ ملخص الفترة (${normalized.period}) في erp_sync_logs`,
-      getOrgId()
-    );
-    persistLocalState();
-    return saved;
-  };
-
-  const pushQueueToCloud = async ({ orgId = getOrgId(), batchSize = 25, summary = null } = {}) => {
+  const pushQueueToCloud = async ({ orgId = getOrgId(), batchSize = 25 } = {}) => {
     const access = assertAccess('sync.run', 'مزامنة الطابور مع السحابة');
     if (!access.ok) return access;
 
     const cfg = getEnterpriseConfig(orgId);
     const localSync = runOfflineSync({ orgId, batchSize });
 
-    let supabaseRecord = null;
-    let supabaseError = null;
-    if (summary && typeof summary === 'object') {
-      try {
-        supabaseRecord = await syncSummaryDirectToSupabase(summary);
-      } catch (err) {
-        supabaseError = err?.message || String(err);
-      }
-    }
-
     if (!cfg.apiBaseUrl) {
       return {
-        ok: supabaseError ? false : true,
-        mode: supabaseRecord ? 'supabase_synced' : 'local_only',
-        message: supabaseRecord
-          ? 'تمت مزامنة الملخص إلى Supabase بنجاح.'
-          : (supabaseError || 'لم يتم ضبط apiBaseUrl بعد؛ تم تحديث الطابور محلياً فقط.'),
-        supabase: supabaseRecord,
-        supabaseError,
+        ok: true,
+        mode: 'local_only',
+        message: 'لم يتم ضبط apiBaseUrl بعد؛ تم تحديث الطابور محلياً فقط.',
         local: localSync
       };
     }
@@ -428,8 +374,6 @@
         ok: false,
         mode: 'offline',
         message: 'لا يوجد اتصال بالإنترنت؛ العمليات محفوظة في الطابور المحلي.',
-        supabase: supabaseRecord,
-        supabaseError,
         local: localSync
       };
     }
@@ -439,8 +383,6 @@
         ok: false,
         mode: 'no_fetch',
         message: 'بيئة التشغيل لا تدعم fetch للاتصال السحابي المباشر.',
-        supabase: supabaseRecord,
-        supabaseError,
         local: localSync
       };
     }
@@ -479,8 +421,6 @@
           mode: 'cloud_error',
           status: resp.status,
           error: data.message || `HTTP ${resp.status}`,
-          supabase: supabaseRecord,
-          supabaseError,
           local: localSync
         };
       }
@@ -492,8 +432,6 @@
         mode: 'cloud_synced',
         sentCount: queue.length,
         remote: data,
-        supabase: supabaseRecord,
-        supabaseError,
         local: localSync
       };
     } catch (err) {
@@ -503,8 +441,6 @@
         ok: false,
         mode: 'network_error',
         error: err?.message || 'تعذر الوصول إلى الخادم السحابي',
-        supabase: supabaseRecord,
-        supabaseError,
         local: localSync
       };
     }
@@ -818,7 +754,6 @@
     enqueue: enqueueOfflineOperation,
     markConflict: markOfflineConflict,
     runSync: runOfflineSync,
-    syncSummary: syncSummaryDirectToSupabase,
     resolveConflicts: resolveOfflineConflicts,
     retryFailed: retryFailedSync,
     clearSynced: clearSyncedQueue,
@@ -1093,13 +1028,23 @@
     global.addEventListener('online', () => {
       const res = runOfflineSync();
       if (res.syncedCount > 0 || res.replayedCount > 0) {
-        global.gcUiCheckLayers();
+        if (document.getElementById('gc-erp-output')) {
+          global.gcUiCheckLayers();
+        }
       }
     });
-  }
 
-  if (global.GC_ONBOARDING?.applyProfileToUi) {
-    global.GC_ONBOARDING.applyProfileToUi();
+    global.addEventListener('DOMContentLoaded', () => {
+      try {
+        if (global.GC_ONBOARDING?.applyProfileToUi) {
+          global.GC_ONBOARDING.applyProfileToUi();
+        }
+      } catch (_) {}
+      try {
+        if (document.getElementById('gc-erp-output')) {
+          global.gcUiCheckLayers();
+        }
+      } catch (_) {}
+    });
   }
-  global.gcUiCheckLayers();
 })(window);

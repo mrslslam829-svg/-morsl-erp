@@ -2,6 +2,8 @@
   'use strict';
 
   const ORG_ID = 'default-org';
+  let isSyncing = false;
+  let lastSyncSignature = '';
 
   const ENGINES_META = [
     { key: 'docPeriod', globalName: 'GC_DOC_PERIOD_ENGINE', label: 'الدورة المستندية والفترات' },
@@ -27,13 +29,16 @@
     if (!outEl) return;
     const text =
       typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2);
-    outEl.style.borderColor = isError ? '#dc2626' : '#16a34a';
-    outEl.textContent = `[${new Date().toLocaleTimeString('ar-EG')}] ${title}\n${text}`;
+    const nextBorder = isError ? '#dc2626' : '#16a34a';
+    const nextText = `[${new Date().toLocaleTimeString('ar-EG')}] ${title}\n${text}`;
+    if (outEl.style.borderColor !== nextBorder) {
+      outEl.style.borderColor = nextBorder;
+    }
+    if (outEl.textContent !== nextText) {
+      outEl.textContent = nextText;
+    }
   }
 
-  // ===========================================================================
-  // جسر الربط المباشر مع دفتر الأستاذ والتقارير والمستشار المالي وSupabase
-  // ===========================================================================
   function postSafeJournal(payload) {
     const gl = global.GC_GENERAL_LEDGER;
     if (!gl || typeof gl.postJournalEntry !== 'function') {
@@ -47,132 +52,115 @@
     }
   }
 
-  async function pushSummaryToSupabase(summary) {
-    const syncFn = global.GC_ERP?.sync?.syncSummary;
-    if (typeof syncFn !== 'function') {
-      return {
-        ok: false,
-        error: 'دالة GC_ERP.sync.syncSummary غير متاحة؛ تأكد من تحميل app.js وsupabase-config.js'
-      };
-    }
-
-    try {
-      const saved = await syncFn(summary);
-      return {
-        ok: true,
-        id: saved?.id || null,
-        period: saved?.period || summary?.period,
-        source_app: saved?.source_app || 'morsl_erp'
-      };
-    } catch (err) {
-      return {
-        ok: false,
-        error: err?.message || String(err)
-      };
-    }
-  }
-
   function syncEnterpriseToLedgerAndReports(orgId = ORG_ID, sourceTag = 'manual_sync') {
-    const period = currentPeriod();
-    const hrSnap = global.GC_HR_PAYROLL_ENGINE?.getSnapshot
-      ? global.GC_HR_PAYROLL_ENGINE.getSnapshot(orgId)
-      : {};
-    const faSnap = global.GC_FIXED_ASSETS_BANKING_ENGINE?.getSnapshot
-      ? global.GC_FIXED_ASSETS_BANKING_ENGINE.getSnapshot(orgId)
-      : {};
-    const mfgSnap = global.GC_MANUFACTURING_BOM_ENGINE?.getSnapshot
-      ? global.GC_MANUFACTURING_BOM_ENGINE.getSnapshot(orgId)
-      : {};
-    const invSnap = global.GC_ADVANCED_INVENTORY_TRADE?.getSnapshot
-      ? global.GC_ADVANCED_INVENTORY_TRADE.getSnapshot(orgId)
-      : {};
-    const locSnap = global.GC_LOCALIZATION_TAX_ENGINE?.getSnapshot
-      ? global.GC_LOCALIZATION_TAX_ENGINE.getSnapshot(orgId)
-      : {};
-
-    const mfgState = global.GC_MANUFACTURING_BOM_ENGINE?.loadState
-      ? global.GC_MANUFACTURING_BOM_ENGINE.loadState(orgId)
-      : { workOrders: {} };
-    const completedMfgCost = roundMoney(
-      Object.values(mfgState.workOrders || {})
-        .filter((w) => w.status === 'completed')
-        .reduce((s, w) => s + Number(w.actualTotalCost || 0), 0)
-    );
-
-    const summary = {
-      organization_id: orgId,
-      period,
-      sourceTag,
-      syncedAt: new Date().toISOString(),
-      payrollTotalNet: roundMoney(hrSnap.totalNetPayroll || 0),
-      fixedAssetsCost: roundMoney(faSnap.totalAssetsCost || 0),
-      fixedAssetsAccumDep: roundMoney(faSnap.totalAccumDep || 0),
-      fixedAssetsNetBookValue: roundMoney(faSnap.netBookValue || 0),
-      manufacturingCompletedCost: completedMfgCost,
-      procurementDocsCount: invSnap.procurementDocsCount || 0,
-      countryCode: locSnap.countryCode || 'YE',
-      currencyCode: locSnap.currencyCode || 'YER'
-    };
-
-    // محاولة ترحيل قيد ملخص مزامنة إذا كان دفتر الأستاذ يقبل قيوداً متوازنة
-    let journalSync = { posted: false, note: 'تم تجميع الأرصدة وتمريرها للتقارير والمستشار' };
-    if (completedMfgCost > 0) {
-      journalSync = postSafeJournal({
-        organization_id: orgId,
-        branch_id: 'main-branch',
-        reference: `SYNC-MFG-${period}`,
-        eventType: 'enterprise_mfg_sync',
-        idempotencyKey: `idem-sync-mfg-${orgId}-${period}-${completedMfgCost}`,
-        memo: `انعكاس تكلفة التصنيع التام للفترة ${period}`,
-        lines: [
-          { accountCode: '1031', debit: completedMfgCost, credit: 0, memo: 'مخزون منتجات تامة' },
-          { accountCode: '1032', debit: 0, credit: completedMfgCost, memo: 'مواد خام/تشغيل' }
-        ]
-      });
+    if (isSyncing) {
+      return { ok: true, skipped: true, reason: 'sync_in_progress' };
     }
-
-    // تحديث التقارير والمستشار المالي إن وُجدت دوال أو حاويات في الصفحة
-    const reportHooks = {
-      reportsEngine: Boolean(global.GC_REPORTS_ENGINE),
-      advisorReports: Boolean(global.GC_ADVISOR_REPORTS),
-      reportsPrint: Boolean(global.GC_REPORTS_PRINT),
-      appRefresh: typeof global.renderAll === 'function' || typeof global.refreshReports === 'function'
-    };
+    isSyncing = true;
 
     try {
-      if (typeof global.GC_ADVISOR_REPORTS?.refresh === 'function') {
-        global.GC_ADVISOR_REPORTS.refresh(orgId, summary);
-      } else if (typeof global.GC_ADVISOR_REPORTS?.buildAdvice === 'function') {
-        global.GC_ADVISOR_REPORTS.buildAdvice(orgId, summary);
-      }
-    } catch (_) {}
+      const period = currentPeriod();
+      const hrSnap = global.GC_HR_PAYROLL_ENGINE?.getSnapshot
+        ? global.GC_HR_PAYROLL_ENGINE.getSnapshot(orgId)
+        : {};
+      const faSnap = global.GC_FIXED_ASSETS_BANKING_ENGINE?.getSnapshot
+        ? global.GC_FIXED_ASSETS_BANKING_ENGINE.getSnapshot(orgId)
+        : {};
+      const mfgSnap = global.GC_MANUFACTURING_BOM_ENGINE?.getSnapshot
+        ? global.GC_MANUFACTURING_BOM_ENGINE.getSnapshot(orgId)
+        : {};
+      const invSnap = global.GC_ADVANCED_INVENTORY_TRADE?.getSnapshot
+        ? global.GC_ADVANCED_INVENTORY_TRADE.getSnapshot(orgId)
+        : {};
+      const locSnap = global.GC_LOCALIZATION_TAX_ENGINE?.getSnapshot
+        ? global.GC_LOCALIZATION_TAX_ENGINE.getSnapshot(orgId)
+        : {};
 
-    try {
-      if (typeof global.GC_REPORTS_ENGINE?.refresh === 'function') {
-        global.GC_REPORTS_ENGINE.refresh(orgId);
-      }
-      if (typeof global.refreshReports === 'function') {
-        global.refreshReports();
-      } else if (typeof global.renderAll === 'function') {
-        global.renderAll();
-      }
-    } catch (_) {}
-
-    const bridgeBox = document.getElementById('gc-es-bridge-summary');
-    if (bridgeBox) {
-      bridgeBox.textContent =
-        `آخر مزامنة (${period}): أصول صافية=${summary.fixedAssetsNetBookValue} | رواتب صافية=${summary.payrollTotalNet} | تصنيع مكتمل=${summary.manufacturingCompletedCost} | عملة=${summary.currencyCode}`;
-    }
-
-    if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-      global.dispatchEvent(
-        new CustomEvent('gc:enterprise_ledger_synced', {
-          detail: { summary, journalSync, reportHooks }
-        })
+      const mfgState = global.GC_MANUFACTURING_BOM_ENGINE?.loadState
+        ? global.GC_MANUFACTURING_BOM_ENGINE.loadState(orgId)
+        : { workOrders: {} };
+      const completedMfgCost = roundMoney(
+        Object.values(mfgState.workOrders || {})
+          .filter((w) => w.status === 'completed')
+          .reduce((s, w) => s + Number(w.actualTotalCost || 0), 0)
       );
-    }
 
-    return { ok: true, summary, journalSync, reportHooks };
+      const summary = {
+        organization_id: orgId,
+        period,
+        sourceTag,
+        syncedAt: new Date().toISOString(),
+        payrollTotalNet: roundMoney(hrSnap.totalNetPayroll || 0),
+        fixedAssetsCost: roundMoney(faSnap.totalAssetsCost || 0),
+        fixedAssetsAccumDep: roundMoney(faSnap.totalAccumDep || 0),
+        fixedAssetsNetBookValue: roundMoney(faSnap.netBookValue || 0),
+        manufacturingCompletedCost: completedMfgCost,
+        procurementDocsCount: invSnap.procurementDocsCount || 0,
+        countryCode: locSnap.countryCode || 'YE',
+        currencyCode: locSnap.currencyCode || 'YER'
+      };
+
+      let journalSync = { posted: false, note: 'تم تجميع الأرصدة وتمريرها للتقارير والمستشار' };
+      if (completedMfgCost > 0) {
+        journalSync = postSafeJournal({
+          organization_id: orgId,
+          branch_id: 'main-branch',
+          reference: `SYNC-MFG-${period}`,
+          eventType: 'enterprise_mfg_sync',
+          idempotencyKey: `idem-sync-mfg-${orgId}-${period}-${completedMfgCost}`,
+          memo: `انعكاس تكلفة التصنيع التام للفترة ${period}`,
+          lines: [
+            { accountCode: '1031', debit: completedMfgCost, credit: 0, memo: 'مخزون منتجات تامة' },
+            { accountCode: '1032', debit: 0, credit: completedMfgCost, memo: 'مواد خام/تشغيل' }
+          ]
+        });
+      }
+
+      const reportHooks = {
+        reportsEngine: Boolean(global.GC_REPORTS_ENGINE),
+        advisorReports: Boolean(global.GC_ADVISOR_REPORTS),
+        reportsPrint: Boolean(global.GC_REPORTS_PRINT),
+        appRefresh: typeof global.renderAll === 'function' || typeof global.refreshReports === 'function'
+      };
+
+      const sig = JSON.stringify({
+        p: summary.period,
+        fa: summary.fixedAssetsNetBookValue,
+        pr: summary.payrollTotalNet,
+        mfg: summary.manufacturingCompletedCost,
+        cur: summary.currencyCode
+      });
+
+      const bridgeBox = document.getElementById('gc-es-bridge-summary');
+      const nextBridgeText =
+        `آخر مزامنة (${period}): أصول صافية=${summary.fixedAssetsNetBookValue} | رواتب صافية=${summary.payrollTotalNet} | تصنيع مكتمل=${summary.manufacturingCompletedCost} | عملة=${summary.currencyCode}`;
+      if (bridgeBox && bridgeBox.textContent !== nextBridgeText) {
+        bridgeBox.textContent = nextBridgeText;
+      }
+
+      if (sig !== lastSyncSignature) {
+        lastSyncSignature = sig;
+        try {
+          if (typeof global.GC_ADVISOR_REPORTS?.refresh === 'function') {
+            global.GC_ADVISOR_REPORTS.refresh(orgId, summary);
+          } else if (typeof global.GC_ADVISOR_REPORTS?.buildAdvice === 'function') {
+            global.GC_ADVISOR_REPORTS.buildAdvice(orgId, summary);
+          }
+        } catch (_) {}
+
+        if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+          global.dispatchEvent(
+            new CustomEvent('gc:enterprise_ledger_synced', {
+              detail: { summary, journalSync, reportHooks }
+            })
+          );
+        }
+      }
+
+      return { ok: true, summary, journalSync, reportHooks };
+    } finally {
+      isSyncing = false;
+    }
   }
 
   function renderEnginesStatus() {
@@ -181,7 +169,7 @@
     if (!grid || !badge) return;
 
     let readyCount = 0;
-    grid.innerHTML = ENGINES_META.map((m) => {
+    const html = ENGINES_META.map((m) => {
       const alive = Boolean(global[m.globalName]);
       if (alive) readyCount += 1;
       return `
@@ -198,15 +186,20 @@
       `;
     }).join('');
 
-    badge.textContent = `${readyCount} / ${ENGINES_META.length} جاهز`;
-    badge.style.background = readyCount === ENGINES_META.length ? '#15803d' : '#b45309';
+    if (grid.innerHTML !== html) {
+      grid.innerHTML = html;
+    }
+
+    const nextBadgeText = `${readyCount} / ${ENGINES_META.length} جاهز`;
+    const nextBadgeBg = readyCount === ENGINES_META.length ? '#15803d' : '#b45309';
+    if (badge.textContent !== nextBadgeText) badge.textContent = nextBadgeText;
+    if (badge.style.background !== nextBadgeBg) badge.style.background = nextBadgeBg;
   }
 
   function runAllSevenTests() {
     try {
       const results = {};
 
-      // 1. الدورة المستندية وقفل الفترات
       const docEng = global.GC_DOC_PERIOD_ENGINE;
       if (!docEng) throw new Error('GC_DOC_PERIOD_ENGINE غير محمّل');
       docEng.resetDocPeriodState(ORG_ID);
@@ -259,7 +252,6 @@
         blockedAfterLock: !blocked.ok
       };
 
-      // 2. التوطين والضرائب
       const loc = global.GC_LOCALIZATION_TAX_ENGINE;
       if (!loc) throw new Error('GC_LOCALIZATION_TAX_ENGINE غير محمّل');
       loc.resetLocalizationState(ORG_ID);
@@ -293,7 +285,6 @@
         zatcaOk: Boolean(zatca.ok)
       };
 
-      // 3. الموارد البشرية والرواتب
       const hr = global.GC_HR_PAYROLL_ENGINE;
       if (!hr) throw new Error('GC_HR_PAYROLL_ENGINE غير محمّل');
       hr.resetHrPayrollState(ORG_ID);
@@ -321,7 +312,6 @@
         remainingLoan: hr.loadState(ORG_ID).employees['EMP-01']?.loanBalance
       };
 
-      // 4. المخزون المتقدم والمشتريات
       const adv = global.GC_ADVANCED_INVENTORY_TRADE;
       if (!adv) throw new Error('GC_ADVANCED_INVENTORY_TRADE غير محمّل');
       adv.resetAdvancedInventoryState(ORG_ID);
@@ -392,7 +382,6 @@
         creditExceeded: creditCheck.exceeded
       };
 
-      // 5. الأصول الثابتة والبنوك والشيكات
       const fab = global.GC_FIXED_ASSETS_BANKING_ENGINE;
       if (!fab) throw new Error('GC_FIXED_ASSETS_BANKING_ENGINE غير محمّل');
       fab.resetFixedAssetsBankingState(ORG_ID);
@@ -422,7 +411,6 @@
         monthlyDepreciation: depRes.depreciationRun?.totalDepreciation
       };
 
-      // 6. التصنيع وقوائم المواد BOM وأوامر الإنتاج
       const mfg = global.GC_MANUFACTURING_BOM_ENGINE;
       if (!mfg) throw new Error('GC_MANUFACTURING_BOM_ENGINE غير محمّل');
       mfg.resetManufacturingState(ORG_ID);
@@ -445,7 +433,6 @@
         variance: done.workOrder?.costVariance
       };
 
-      // 7. إدارة SaaS والـ API والذكاء التنبؤي
       const saas = global.GC_SAAS_AI_API_ENGINE;
       if (!saas) throw new Error('GC_SAAS_AI_API_ENGINE غير محمّل');
       saas.provisionOrUpdateTenant({
@@ -461,348 +448,4 @@
       const keyRes = saas.createApiKey(ORG_ID, 'Store Integration');
       const hookRes = saas.registerWebhook(ORG_ID, 'invoice.created', 'https://example.com/webhook');
       const aiRes = saas.runAnomalyAndForecastAnalysis(ORG_ID, { monthsAhead: 3 });
-      results['7_saas_ai_api'] = {
-        ok: Boolean(
-          quotaOk.ok && portal.ok && confirmed.ok && keyRes.ok && hookRes.ok && aiRes.ok
-        ),
-        forecastMonths: aiRes.forecast?.length
-      };
-
-      const syncRes = syncEnterpriseToLedgerAndReports(ORG_ID, 'all_seven_tests');
-      const passed = Object.values(results).filter((r) => r.ok).length;
-      writeOutput(
-        `اختبار جميع المحركات الموسّعة (${passed} / 7 ناجح)`,
-        { passed: `${passed}/7`, ledgerAndReportsSync: syncRes.summary, details: results },
-        passed !== 7
-      );
-    } catch (err) {
-      writeOutput('فشل أثناء تشغيل الاختبار الشامل', { error: err.message || String(err) }, true);
-    }
-  }
-
-  function wireQuickActions() {
-    // زر المزامنة الفورية مع دفتر الأستاذ والتقارير والمستشار المالي + Supabase
-    document.getElementById('gc-es-btn-sync-ledger')?.addEventListener('click', async () => {
-      const res = syncEnterpriseToLedgerAndReports(ORG_ID, 'manual_button');
-      writeOutput('جاري إرسال ملخص المزامنة إلى Supabase...', { ...res, supabaseSync: 'pending' }, false);
-
-      const supabaseSync = await pushSummaryToSupabase(res.summary);
-      const finalPayload = { ...res, supabaseSync };
-      writeOutput(
-        'مزامنة المحركات مع دفتر الأستاذ والتقارير والمستشار المالي وSupabase',
-        finalPayload,
-        !res.ok || !supabaseSync.ok
-      );
-    });
-
-    // 1. الدورة المستندية وقفل الفترات
-    document.getElementById('gc-es-btn-doc-flow')?.addEventListener('click', () => {
-      const docEng = global.GC_DOC_PERIOD_ENGINE;
-      if (!docEng) return writeOutput('خطأ', 'محرك الدورة المستندية غير محمّل', true);
-      const q = docEng.createDocument(ORG_ID, {
-        docType: 'quotation',
-        customerName: 'عميل سريع',
-        lines: [{ itemCode: 'ITEM-01', name: 'صنف', qty: 1, unitPrice: 250 }]
-      });
-      const so = q.ok
-        ? docEng.createDocument(ORG_ID, {
-            docType: 'sales_order',
-            parentDocId: q.document.docId,
-            lines: q.document.lines
-          })
-        : q;
-      const inv = so.ok
-        ? docEng.createDocument(ORG_ID, {
-            docType: 'tax_invoice',
-            parentDocId: so.document.docId,
-            lines: so.document.lines
-          })
-        : so;
-      syncEnterpriseToLedgerAndReports(ORG_ID, 'doc_flow');
-      writeOutput('الدورة المستندية (عرض سعر -> أمر بيع -> فاتورة)', { q, so, inv }, !inv.ok);
-    });
-
-    document.getElementById('gc-es-btn-lock-period')?.addEventListener('click', () => {
-      const docEng = global.GC_DOC_PERIOD_ENGINE;
-      if (!docEng) return writeOutput('خطأ', 'محرك الفترات غير محمّل', true);
-      const p = document.getElementById('gc-es-period-input')?.value?.trim() || currentPeriod();
-      const res = docEng.lockAccountingPeriod(ORG_ID, p, 'قفل من واجهة المنظومة الموسّعة');
-      writeOutput(`قفل الفترة ${p}`, res, !res.ok);
-    });
-
-    // 2. التوطين والضرائب
-    document.getElementById('gc-es-btn-apply-pack')?.addEventListener('click', () => {
-      const loc = global.GC_LOCALIZATION_TAX_ENGINE;
-      if (!loc) return writeOutput('خطأ', 'محرك التوطين والضرائب غير محمّل', true);
-      const country = document.getElementById('gc-es-country-select')?.value || 'YE';
-      const res = loc.applyCountryPack(ORG_ID, country);
-      const calc = loc.calculateCompoundTaxes(ORG_ID, 1000);
-      syncEnterpriseToLedgerAndReports(ORG_ID, 'localization_pack');
-      writeOutput(`تطبيق حزمة ${country} وحساب الضرائب`, { res, taxPreviewOn1000: calc }, !res.ok);
-    });
-
-    // 3. نموذج إدخال الموارد البشرية والرواتب
-    document.getElementById('gc-es-btn-save-emp-payroll')?.addEventListener('click', () => {
-      const hr = global.GC_HR_PAYROLL_ENGINE;
-      if (!hr) return writeOutput('خطأ', 'محرك الرواتب غير محمّل', true);
-      const empId = document.getElementById('gc-es-emp-id')?.value?.trim() || 'EMP-01';
-      const name = document.getElementById('gc-es-emp-name')?.value?.trim() || 'موظف';
-      const baseSalary = Number(document.getElementById('gc-es-emp-salary')?.value || 3000);
-      const allowances = Number(document.getElementById('gc-es-emp-allow')?.value || 500);
-      const p = currentPeriod();
-
-      const empRes = hr.upsertEmployee(ORG_ID, {
-        empId,
-        name,
-        roleTitle: 'موظف',
-        baseSalary,
-        allowances
-      });
-      const runRes = hr.generatePayrollRun(ORG_ID, p);
-      const payRes = runRes.ok ? hr.disbursePayrollRun(ORG_ID, p, '1011') : runRes;
-      const syncRes = syncEnterpriseToLedgerAndReports(ORG_ID, 'payroll_run');
-      writeOutput(`مسير وصرف رواتب ${p}`, { empRes, runRes, payRes, syncRes }, !runRes.ok);
-    });
-
-    // 4. نموذج إدخال المخزون المتقدم وفاتورة المشتريات (وحدات قياس + صلاحية)
-    document.getElementById('gc-es-btn-create-pur-inv')?.addEventListener('click', () => {
-      const adv = global.GC_ADVANCED_INVENTORY_TRADE;
-      if (!adv) return writeOutput('خطأ', 'محرك المخزون المتقدم غير محمّل', true);
-      const itemCode = document.getElementById('gc-es-pur-item')?.value?.trim() || 'ITM-PUR-01';
-      const uom = document.getElementById('gc-es-pur-uom')?.value || 'carton';
-      const qty = Number(document.getElementById('gc-es-pur-qty')?.value || 5);
-      const unitPrice = Number(document.getElementById('gc-es-pur-price')?.value || 100);
-      const batchNo = document.getElementById('gc-es-pur-batch')?.value?.trim() || 'B-2026-12';
-      const expiryDate = document.getElementById('gc-es-pur-expiry')?.value?.trim() || '2027-08-01';
-
-      adv.upsertCatalogItem(ORG_ID, {
-        itemCode,
-        name: itemCode,
-        baseUom: 'piece',
-        uomFactors: { piece: 1, dozen: 12, carton: 24 },
-        priceLists: { retail: { currency: 'YER', unitPrice } }
-      });
-
-      const docRes = adv.createProcurementDocument(ORG_ID, {
-        docType: 'supplier_invoice',
-        supplierName: 'مورد معتمد',
-        lines: [{ itemCode, uom, qty, unitPrice, batchNo, expiryDate }]
-      });
-      const alerts = adv.getExpiryAlerts(ORG_ID, 60);
-      const syncRes = syncEnterpriseToLedgerAndReports(ORG_ID, 'purchase_invoice');
-      writeOutput('فاتورة مشتريات (وحدة قياس + دفعة + صلاحية)', { docRes, alerts, syncRes }, !docRes.ok);
-    });
-
-    // 5. نموذج إدخال الأصول الثابتة وتشغيل الإهلاك
-    document.getElementById('gc-es-btn-save-asset-dep')?.addEventListener('click', () => {
-      const fab = global.GC_FIXED_ASSETS_BANKING_ENGINE;
-      if (!fab) return writeOutput('خطأ', 'محرك الأصول والبنوك غير محمّل', true);
-      const assetId = document.getElementById('gc-es-ast-id')?.value?.trim() || 'AST-01';
-      const name = document.getElementById('gc-es-ast-name')?.value?.trim() || 'معدة تشغيل';
-      const cost = Number(document.getElementById('gc-es-ast-cost')?.value || 60000);
-      const usefulLifeMonths = Number(document.getElementById('gc-es-ast-life')?.value || 36);
-      const method = document.getElementById('gc-es-ast-method')?.value || 'straight_line';
-      const p = currentPeriod();
-
-      const regRes = fab.registerFixedAsset(ORG_ID, {
-        assetId,
-        name,
-        cost,
-        salvageValue: 0,
-        usefulLifeMonths,
-        method
-      });
-      const depRes = fab.runDepreciationPeriod(ORG_ID, p);
-      const syncRes = syncEnterpriseToLedgerAndReports(ORG_ID, 'fixed_asset_dep');
-      writeOutput(`تسجيل أصل وإهلاك ${p}`, { regRes, depRes, syncRes }, !regRes.ok);
-    });
-
-    // 6. نموذج إدخال أمر إنتاج BOM
-    document.getElementById('gc-es-btn-run-wo-form')?.addEventListener('click', () => {
-      const mfg = global.GC_MANUFACTURING_BOM_ENGINE;
-      if (!mfg) return writeOutput('خطأ', 'محرك التصنيع غير محمّل', true);
-      const finishedGoodCode =
-        document.getElementById('gc-es-mfg-fg')?.value?.trim() || 'PROD-01';
-      const rawCode = document.getElementById('gc-es-mfg-raw')?.value?.trim() || 'RAW-01';
-      const plannedQty = Number(document.getElementById('gc-es-mfg-qty')?.value || 4);
-      const rawCost = Number(document.getElementById('gc-es-mfg-rawcost')?.value || 50);
-      const overhead = Number(document.getElementById('gc-es-mfg-ovh')?.value || 20);
-      const bomId = `BOM-${finishedGoodCode}`;
-
-      mfg.upsertBom(ORG_ID, {
-        bomId,
-        finishedGoodCode,
-        finishedGoodName: finishedGoodCode,
-        laborAndOverheadPerUnit: overhead,
-        components: [{ itemCode: rawCode, name: rawCode, qtyPerUnit: 1, estimatedUnitCost: rawCost }]
-      });
-      const woRes = mfg.createWorkOrder(ORG_ID, { bomId, plannedQty });
-      const stRes = woRes.ok ? mfg.startWorkOrder(ORG_ID, woRes.workOrder.workOrderId) : woRes;
-      const doneRes = stRes.ok
-        ? mfg.completeWorkOrder(ORG_ID, woRes.workOrder.workOrderId, { completedQty: plannedQty })
-        : stRes;
-      const syncRes = syncEnterpriseToLedgerAndReports(ORG_ID, 'work_order');
-      writeOutput('تنفيذ أمر إنتاج BOM وتكاليفه', { woRes, stRes, doneRes, syncRes }, !doneRes.ok);
-    });
-
-    // 7. إدارة SaaS والـ API والذكاء التنبؤي
-    document.getElementById('gc-es-btn-ai-forecast')?.addEventListener('click', () => {
-      const saas = global.GC_SAAS_AI_API_ENGINE;
-      if (!saas) return writeOutput('خطأ', 'محرك SaaS والـ API غير محمّل', true);
-      const res = saas.runAnomalyAndForecastAnalysis(ORG_ID, { monthsAhead: 3 });
-      writeOutput('تحليل الشذوذ والتنبؤ بالتدفق النقدي', res, !res.ok);
-    });
-
-    // زر الاختبار الموحد 7/7
-    document.getElementById('gc-es-btn-test-all')?.addEventListener('click', runAllSevenTests);
-  }
-
-  function mountEnterpriseSuitePanel() {
-    if (document.getElementById('gc-enterprise-suite-root')) return;
-
-    const root = document.createElement('section');
-    root.id = 'gc-enterprise-suite-root';
-    root.dir = 'rtl';
-    root.style.cssText =
-      'max-width:1100px;margin:16px auto;padding:16px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 4px 16px rgba(15,23,42,0.06);font-family:inherit;color:#0f172a;';
-
-    const inputStyle =
-      'padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;width:100%;box-sizing:border-box;';
-
-    root.innerHTML = `
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:12px;">
-        <div>
-          <h2 style="margin:0;font-size:18px;font-weight:800;">المنظومة الموسّعة — Enterprise Suite</h2>
-          <p style="margin:4px 0 0;font-size:12px;color:#475569;">تشغيل مباشر للمحركات السبعة، ربط دفتر الأستاذ والتقارير والمستشار المالي، ونماذج الإدخال التفاعلية</p>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-          <span id="gc-es-ready-count" style="background:#15803d;color:#fff;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;">0 / 7 جاهز</span>
-          <button id="gc-es-btn-sync-ledger" type="button" style="background:#0f766e;color:#fff;border:none;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;">مزامنة مع الأستاذ والتقارير</button>
-          <button id="gc-es-btn-test-all" type="button" style="background:#1d4ed8;color:#fff;border:none;padding:9px 14px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;">اختبار جميع المحركات الموسّعة 7/7</button>
-        </div>
-      </div>
-
-      <div id="gc-es-bridge-summary" style="margin-top:10px;padding:8px 12px;background:#f1f5f9;border-radius:8px;font-size:12px;color:#1e293b;font-weight:600;">
-        جسر التقارير والمستشار المالي جاهز — اضغط "مزامنة مع الأستاذ والتقارير" أو نفّذ أي عملية لتحديث الأرصدة.
-      </div>
-
-      <div id="gc-es-status-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:14px;"></div>
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px;">
-        <!-- 1. الدورة المستندية وقفل الفترات -->
-        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#f8fafc;">
-          <div style="font-weight:700;margin-bottom:8px;">1. الدورة المستندية وقفل الفترات</div>
-          <div style="display:flex;gap:6px;margin-bottom:8px;">
-            <input id="gc-es-period-input" type="text" value="${currentPeriod()}" placeholder="YYYY-MM" style="${inputStyle}" />
-            <button id="gc-es-btn-lock-period" type="button" style="background:#334155;color:#fff;border:none;padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer;white-space:nowrap;">قفل الفترة</button>
-          </div>
-          <button id="gc-es-btn-doc-flow" type="button" style="width:100%;background:#0f766e;color:#fff;border:none;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">إنشاء سلسلة مستندية سريعة</button>
-        </div>
-
-        <!-- 2. التوطين والضرائب -->
-        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#f8fafc;">
-          <div style="font-weight:700;margin-bottom:8px;">2. التوطين والضرائب</div>
-          <div style="display:flex;gap:6px;">
-            <select id="gc-es-country-select" style="${inputStyle}">
-              <option value="YE">اليمن (YE - YER)</option>
-              <option value="SA">السعودية (SA - SAR / ZATCA)</option>
-              <option value="AE">الإمارات (AE - AED)</option>
-              <option value="EG">مصر (EG - EGP)</option>
-            </select>
-            <button id="gc-es-btn-apply-pack" type="button" style="background:#0369a1;color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;">تطبيق</button>
-          </div>
-        </div>
-
-        <!-- 3. نموذج الموارد البشرية والرواتب -->
-        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#f8fafc;">
-          <div style="font-weight:700;margin-bottom:8px;">3. مسير الرواتب الشهري وصرفه</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-            <input id="gc-es-emp-id" type="text" value="EMP-01" placeholder="رمز الموظف" style="${inputStyle}" />
-            <input id="gc-es-emp-name" type="text" value="سالم العامري" placeholder="اسم الموظف" style="${inputStyle}" />
-            <input id="gc-es-emp-salary" type="number" value="3000" placeholder="الراتب الأساسي" style="${inputStyle}" />
-            <input id="gc-es-emp-allow" type="number" value="600" placeholder="البدلات" style="${inputStyle}" />
-          </div>
-          <button id="gc-es-btn-save-emp-payroll" type="button" style="width:100%;background:#4338ca;color:#fff;border:none;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">توليد وصرف مسير الرواتب</button>
-        </div>
-
-        <!-- 4. نموذج فاتورة مشتريات (وحدات قياس + صلاحية) -->
-        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#f8fafc;">
-          <div style="font-weight:700;margin-bottom:8px;">4. فاتورة مشتريات (وحدة + صلاحية)</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-            <input id="gc-es-pur-item" type="text" value="MILK-01" placeholder="رمز الصنف" style="${inputStyle}" />
-            <select id="gc-es-pur-uom" style="${inputStyle}">
-              <option value="carton">كرتون (carton)</option>
-              <option value="dozen">درزن (dozen)</option>
-              <option value="piece">حبة (piece)</option>
-            </select>
-            <input id="gc-es-pur-qty" type="number" value="5" placeholder="الكمية" style="${inputStyle}" />
-            <input id="gc-es-pur-price" type="number" value="80" placeholder="سعر الوحدة" style="${inputStyle}" />
-            <input id="gc-es-pur-batch" type="text" value="B-2026-12" placeholder="رقم الدفعة" style="${inputStyle}" />
-            <input id="gc-es-pur-expiry" type="text" value="2027-06-01" placeholder="تاريخ الصلاحية" style="${inputStyle}" />
-          </div>
-          <button id="gc-es-btn-create-pur-inv" type="button" style="width:100%;background:#b45309;color:#fff;border:none;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">إصدار فاتورة مشتريات</button>
-        </div>
-
-        <!-- 5. نموذج الأصول الثابتة وتشغيل الإهلاك -->
-        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#f8fafc;">
-          <div style="font-weight:700;margin-bottom:8px;">5. تسجيل أصل ثابت وتشغيل الإهلاك</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-            <input id="gc-es-ast-id" type="text" value="AST-01" placeholder="رمز الأصل" style="${inputStyle}" />
-            <input id="gc-es-ast-name" type="text" value="سيارة نقل" placeholder="اسم الأصل" style="${inputStyle}" />
-            <input id="gc-es-ast-cost" type="number" value="120000" placeholder="التكلفة" style="${inputStyle}" />
-            <input id="gc-es-ast-life" type="number" value="60" placeholder="العمر (بالأشهر)" style="${inputStyle}" />
-          </div>
-          <select id="gc-es-ast-method" style="${inputStyle};margin-bottom:6px;">
-            <option value="straight_line">القسط الثابت (straight_line)</option>
-            <option value="declining_balance">الرصيد المتناقص (declining_balance)</option>
-          </select>
-          <button id="gc-es-btn-save-asset-dep" type="button" style="width:100%;background:#1e3a8a;color:#fff;border:none;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">تسجيل الأصل وترحيل الإهلاك</button>
-        </div>
-
-        <!-- 6. نموذج أمر إنتاج BOM -->
-        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#f8fafc;">
-          <div style="font-weight:700;margin-bottom:8px;">6. أمر إنتاج BOM وتكلفة التصنيع</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-            <input id="gc-es-mfg-fg" type="text" value="CHAIR-01" placeholder="المنتج التام" style="${inputStyle}" />
-            <input id="gc-es-mfg-raw" type="text" value="WOOD-01" placeholder="المادة الخام" style="${inputStyle}" />
-            <input id="gc-es-mfg-qty" type="number" value="5" placeholder="الكمية المطلوبة" style="${inputStyle}" />
-            <input id="gc-es-mfg-rawcost" type="number" value="80" placeholder="تكلفة المادة" style="${inputStyle}" />
-            <input id="gc-es-mfg-ovh" type="number" value="25" placeholder="تشغيل/عمالة" style="${inputStyle}" />
-          </div>
-          <button id="gc-es-btn-run-wo-form" type="button" style="width:100%;background:#047857;color:#fff;border:none;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">إنشاء وإتمام أمر الإنتاج</button>
-        </div>
-
-        <!-- 7. إدارة SaaS والـ API والذكاء -->
-        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#f8fafc;">
-          <div style="font-weight:700;margin-bottom:8px;">7. إدارة SaaS والـ API والذكاء</div>
-          <button id="gc-es-btn-ai-forecast" type="button" style="width:100%;background:#6d28d9;color:#fff;border:none;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">تشغيل كشف الشذوذ والتنبؤ</button>
-        </div>
-      </div>
-
-      <pre id="gc-es-output" style="margin-top:14px;padding:12px;background:#0f172a;color:#e2e8f0;border:2px solid #334155;border-radius:10px;font-size:12px;line-height:1.5;max-height:280px;overflow:auto;direction:ltr;text-align:left;">جاهز لتشغيل النماذج والأوامر أو الضغط على "اختبار جميع المحركات الموسّعة 7/7"...</pre>
-    `;
-
-    if (document.body.firstChild) {
-      document.body.insertBefore(root, document.body.firstChild);
-    } else {
-      document.body.appendChild(root);
-    }
-
-    renderEnginesStatus();
-    wireQuickActions();
-    syncEnterpriseToLedgerAndReports(ORG_ID, 'initial_mount');
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountEnterpriseSuitePanel);
-  } else {
-    mountEnterpriseSuitePanel();
-  }
-
-  global.GC_ENTERPRISE_SUITE_UI = {
-    mount: mountEnterpriseSuitePanel,
-    refreshStatus: renderEnginesStatus,
-    syncToLedgerAndReports: syncEnterpriseToLedgerAndReports,
-    runAllSevenTests
-  };
-})(window);
+      results['7_saas_

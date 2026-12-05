@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MORSL ERP ENTERPRISE - النظام المحاسبي والإداري الشامل</title>
+<script src="https://jsdelivr.net"></script>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--sidebar:#0b1120;--gold:#f59e0b;--gold2:#d97706;--text:#f8fafc;--muted:#94a3b8;--border:#334155;--green:#10b981;--red:#ef4444;--blue:#3b82f6}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+/* بوابة الدخول المحمية */
+#loginScreen{position:fixed;inset:0;background:radial-gradient(circle at top,#1e293b,#090d16);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-box{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:30px;width:100%;max-width:420px;box-shadow:0 20px 50px rgba(0,0,0,.7);text-align:center}
+.login-box h1{color:var(--gold);font-size:26px;margin-bottom:5px}
+.login-box p{color:var(--muted);font-size:13px;margin-bottom:20px}
+.inp{width:100%;padding:12px;margin-bottom:12px;border-radius:8px;border:1px solid var(--border);background:#0f172a;color:#fff;font-size:14px}
+.inp:focus{outline:none;border-color:var(--gold)}
+.btn{padding:11px 18px;border:none;border-radius:8px;font-weight:bold;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.2s}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000}
+.btn-green{background:var(--green);color:#fff}
+.btn-red{background:var(--red);color:#fff}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-dark{background:#334155;color:#fff}
+/* الشريط العلوي الدائم */
+.topbar{background:var(--sidebar);border-bottom:2px solid var(--gold);padding:10px 15px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:1000}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-logo{background:var(--gold);color:#000;font-weight:900;padding:6px 10px;border-radius:8px;font-size:15px}
+.clock-box{background:#1e293b;border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-size:12px;color:var(--gold);font-weight:bold;display:flex;gap:10px;align-items:center}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* تخطيط متجاوب للجوال والكمبيوتر */
+.layout{display:flex;min-height:calc(100vh - 60px)}
+.sidebar{width:250px;background:var(--sidebar);border-left:1px solid var(--border);padding:15px 10px;flex-shrink:0;transition:.3s}
+.nav-item{width:100%;text-align:right;padding:12px 14px;margin-bottom:6px;border-radius:8px;background:transparent;color:var(--text);border:none;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:10px}
+.nav-item:hover,.nav-item.active{background:rgba(245,158,11,.15);color:var(--gold);border-right:3px solid var(--gold)}
+.main{flex:1;padding:20px;overflow-x:auto}
+.page{display:none}
+.page.active{display:block;animation:fadeIn .25s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+/* البطاقات والجداول */
+.grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-bottom:20px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;border-top:4px solid var(--gold)}
+.stat-card h4{color:var(--muted);font-size:13px;margin-bottom:8px}
+.stat-card .val{font-size:22px;font-weight:bold;color:#fff}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:20px}
+.panel-title{font-size:17px;color:var(--gold);margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:15px}
+.table-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:650px}
+th{background:#0f172a;color:var(--gold);padding:12px;text-align:right;border-bottom:2px solid var(--border)}
+td{padding:10px 12px;border-bottom:1px solid var(--border)}
+tr:hover{background:rgba(255,255,255,.03)}
+.badge{padding:3px 8px;border-radius:6px;font-size:11px;font-weight:bold}
+/* استجابة الجوال بالطول */
+@media(max-width:768px){
+  .sidebar{position:fixed;right:-260px;top:60px;bottom:0;z-index:999;box-shadow:-5px 0 25px rgba(0,0,0,.8)}
+  .sidebar.open{right:0}
+  .menu-toggle{display:inline-flex !important}
+}
+.menu-toggle{display:none}
+/* المساعد الذكي العائم */
+.ai-fab{position:fixed;bottom:20px;left:20px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;border:none;border-radius:50px;padding:12px 18px;font-weight:bold;box-shadow:0 8px 25px rgba(245,158,11,.4);cursor:pointer;z-index:900;display:flex;align-items:center;gap:8px}
+.ai-drawer{position:fixed;bottom:80px;left:20px;width:330px;max-width:90vw;background:var(--card);border:2px solid var(--gold);border-radius:14px;padding:15px;z-index:950;display:none;box-shadow:0 15px 40px rgba(0,0,0,.8)}
+</style>
+</head>
+<body>
+
+<!-- 1. بوابة الدخول والحماية -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div style="font-size:40px;margin-bottom:10px">🛡️</div>
+    <h1>MORSL ERP ENTERPRISE</h1>
+    <p>المنظومة المحاسبية والإدارية الشاملة • حماية مشفرة</p>
+    <input type="text" id="loginUser" class="inp" placeholder="اسم المستخدم (الافتراضي: admin)" value="admin">
+    <input type="password" id="loginPass" class="inp" placeholder="كلمة المرور (الافتراضية: 1234)" value="1234">
+    <select id="loginBranch" class="inp">
+      <option value="المركز الرئيسي - صنعاء">المركز الرئيسي - صنعاء</option>
+      <option value="فرع عدن التجاري">فرع عدن التجاري</option>
+      <option value="فرع تعز">فرع تعز</option>
+    </select>
+    <button class="btn btn-gold" style="width:100%;padding:14px" onclick="doLogin()">🔐 تسجيل الدخول الآمن</button>
+    <div id="loginErr" style="color:var(--red);font-size:13px;margin-top:10px"></div>
+  </div>
+</div>
+
+<!-- 2. الشريط العلوي الدائم بالساعة والتاريخ -->
+<header class="topbar">
+  <div class="brand">
+    <button class="btn btn-dark menu-toggle" onclick="toggleSidebar()">☰</button>
+    <span class="brand-logo">MORSL ERP</span>
+    <div>
+      <div id="hdrCompany" style="font-weight:bold;font-size:14px">مؤسسة مرسل العالمية للتجارة</div>
+      <div id="hdrUserInfo" style="font-size:11px;color:var(--muted)">المستخدم: مدير النظام | الفرع: الرئيسي</div>
+    </div>
+  </div>
+  <div class="clock-box">
+    <span id="liveDate">📅 --/--/----</span>
+    <span id="liveTime">⏰ --:--:--</span>
+  </div>
+  <div class="top-actions">
+    <button class="btn btn-blue" onclick="speakGuide('أهلاً بك في نظام مرسل العالمي. يمكنك التنقل بين شاشات الأصناف والباركود والمبيعات والمحاسبة والملاحظات من القائمة.')">🔊 مرشد صوتي</button>
+    <button class="btn btn-red" onclick="doLogout()">🚪 خروج</button>
+  </div>
+</header>
+
+<!-- 3. الهيكل الرئيسي متعدد الشاشات -->
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <button class="nav-item active" onclick="openPage('pg_dash',this)">📊 لوحة القيادة والتحذيرات</button>
+    <button class="nav-item" onclick="openPage('pg_items',this)">📦 موسوعة الأصناف والباركود</button>
+    <button class="nav-item" onclick="openPage('pg_pos',this)">🛒 نقطة البيع السريعة (POS)</button>
+    <button class="nav-item" onclick="openPage('pg_acc',this)">💰 المحاسبة والسندات والديون</button>
+    <button class="nav-item" onclick="openPage('pg_notes',this)">📝 دفتر الملاحظات والمهام</button>
+    <button class="nav-item" onclick="openPage('pg_excel',this)">📗 مركز الإكسل والتقارير</button>
+    <button class="nav-item" onclick="openPage('pg_ai',this)">🤖 خدمة العملاء والرد التلقائي</button>
+    <button class="nav-item" onclick="openPage('pg_settings',this)">⚙️ الإعدادات والتحكم الكلي</button>
+  </aside>
+
+  <main class="main" id="mainContainer">
+    <!-- سيتم حقن الشاشات والجداول المتعددة هنا بواسطة ملفات النظام -->
+  </main>
+</div>
+
+<!-- المساعد الصوتي وخدمة العملاء العائم -->
+<button class="ai-fab" onclick="toggleAiDrawer()">🤖 المساعد الذكي</button>
+<div class="ai-drawer" id="aiDrawer">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <strong style="color:var(--gold)">🤖 مساعد مرسل الذكي (صوت + رد آلي)</strong>
+    <button class="btn btn-dark" style="padding:4px 8px" onclick="toggleAiDrawer()">✕</button>
+  </div>
+  <div id="aiChatLog" style="height:180px;overflow-y:auto;background:#0f172a;padding:10px;border-radius:8px;font-size:12px;margin-bottom:10px;border:1px solid var(--border)">
+    <div style="color:var(--gold);margin-bottom:6px">النظام: مرحباً! اسألني عن طريقة استخدام أي شاشة أو اكتب اسم صنف لأتحقق من سعره وتوفره فوراً.</div>
+  </div>
+  <div style="display:flex;gap:6px">
+    <input type="text" id="aiInput" class="inp" style="margin:0" placeholder="اكتب سؤالك أو اسم الصنف..." onkeydown="if(event.key==='Enter')askAiAssistant()">
+    <button class="btn btn-gold" onclick="askAiAssistant()">إرسال</button>
+  </div>
+</div>
+
+<script src="erp_modules.js"></script>
+<script src="erp_ai_settings.js"></script>
+</body>
+</html>
