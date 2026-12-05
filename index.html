@@ -233,6 +233,9 @@
     let clockIntervalId = null;
     let isBooted = false;
     let activeSpeechRecognizer = null;
+    let lastSpokenSentence = '';
+    let lastSentQueryText = '';
+    let lastSentQueryAt = 0;
 
     let ctrlState = {
       lang: 'ar',
@@ -340,6 +343,13 @@
         .replace(/\n/g, '<br>');
     }
 
+    function scrollAiFeedToBottom() {
+      const feeds = document.querySelectorAll('#gc-app-shell .gc-ai-feed, #gc-app-shell .gc-chat-feed');
+      feeds.forEach((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+    }
+
     function extractSingleSentenceForSpeech(text = '') {
       const clean = stripBoldMarks(String(text)).replace(/\[[^\]]+\]/g, '').replace(/\s+/g, ' ').trim();
       if (!clean) return '';
@@ -351,15 +361,31 @@
 
     function speakSingleSentence(txt = '') {
       const sentence = extractSingleSentenceForSpeech(txt);
-      if (!sentence) return;
+      if (!sentence || sentence === lastSpokenSentence) return;
+      lastSpokenSentence = sentence;
       try {
         if ('speechSynthesis' in window) {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(sentence);
           u.lang = ctrlState.lang === 'en' ? 'en-US' : 'ar-SA';
+          u.onend = () => {
+            setTimeout(() => { lastSpokenSentence = ''; }, 800);
+          };
           window.speechSynthesis.speak(u);
         }
       } catch (_) {}
+    }
+
+    function isDuplicateRecentQuery(text = '') {
+      const clean = normalizeArCommand(text);
+      if (!clean) return true;
+      const now = Date.now();
+      if (clean === lastSentQueryText && (now - lastSentQueryAt) < 2500) {
+        return true;
+      }
+      lastSentQueryText = clean;
+      lastSentQueryAt = now;
+      return false;
     }
 
     function selectGeminiModel(promptText = '', forceDeep = false) {
@@ -479,7 +505,10 @@
       const feed = document.querySelector('#gc-app-shell .gc-ai-feed');
       if (!feed) return;
       const lastMsg = [...aiCommandHistory].reverse().find((m) => m.role === 'ai' && (m.liveTable || m.liveWidget));
-      if (!lastMsg) return;
+      if (!lastMsg) {
+        scrollAiFeedToBottom();
+        return;
+      }
       const box = document.createElement('div');
       box.style.cssText = 'margin-top:8px;padding:8px;border-radius:6px;background:rgba(255,255,255,0.96);color:#0f172a;';
       if (lastMsg.liveTable && Array.isArray(lastMsg.liveTable.headers)) {
@@ -494,7 +523,7 @@
         box.innerHTML += `<div style="margin-top:8px;padding:8px;border:1px solid #94a3b8;border-radius:6px;background:#f8fafc;"><div style="font-weight:700;margin-bottom:6px;color:#0f2342;">${wTitle}</div><div>${wText}</div></div>`;
       }
       feed.appendChild(box);
-      feed.scrollTop = feed.scrollHeight;
+      scrollAiFeedToBottom();
     }
 
     function applyAiControlTags(aiRawText) {
@@ -1670,7 +1699,7 @@
 
     async function handleAiCommandQuery(rawQuery) {
       const q = String(rawQuery || '').trim();
-      if (!q) return;
+      if (!q || isDuplicateRecentQuery(q)) return;
       aiCommandHistory.push({ role: 'user', text: q });
       const d = getDb();
       const cf = computeCashFlowForecast(d);
@@ -1719,10 +1748,18 @@
       if (openedTab) switchToTab(openedTab);
       else renderTab();
       renderLiveAiArtifactsInFeed();
+      scrollAiFeedToBottom();
       speakSingleSentence(reply);
     }
 
     function triggerVoiceForCommand(inputEl, btnEl, onResultCallback) {
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (_) {}
+      lastSpokenSentence = '';
+
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
         addLog(t('المتصفح لا يدعم الإدخال الصوتي المباشر؛ اكتب الأمر في الحقل النصي.', 'Voice input is not supported in this browser; type your command.'), 'warn');
@@ -1741,6 +1778,7 @@
         rec.interimResults = false;
         rec.maxAlternatives = 1;
         if (btnEl) btnEl.textContent = t('🎙️ جاري الاستماع...', '🎙️ Listening...');
+
         let handled = false;
         rec.onresult = async (ev) => {
           if (handled) return;
@@ -1749,8 +1787,10 @@
           try { rec.stop(); } catch (_) {}
           activeSpeechRecognizer = null;
           if (btnEl && document.body.contains(btnEl)) btnEl.textContent = t('🎤 صوت', '🎤 Voice');
+          if (!sp || isDuplicateRecentQuery(sp)) return;
           if (inputEl) inputEl.value = sp;
-          if (sp && typeof onResultCallback === 'function') await onResultCallback(sp);
+          if (typeof onResultCallback === 'function') await onResultCallback(sp);
+          scrollAiFeedToBottom();
         };
         rec.onerror = (ev) => {
           activeSpeechRecognizer = null;
@@ -1768,6 +1808,7 @@
         rec.onend = () => {
           activeSpeechRecognizer = null;
           if (btnEl && document.body.contains(btnEl)) btnEl.textContent = t('🎤 صوت', '🎤 Voice');
+          scrollAiFeedToBottom();
         };
         rec.start();
       } catch (_) {
@@ -1865,7 +1906,8 @@
         .gc-wtitle { background: linear-gradient(90deg, #0f2342 0%, #1d3c6e 100%); color: #fff; padding: 9px 13px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
         .gc-wtitle.sovereign { background: linear-gradient(90deg, #2e1065 0%, #4c1d95 55%, #0f172a 100%); }
         .gc-ai-portal { background: linear-gradient(120deg, #0b1930 0%, #16325b 60%, #0f4c5c 100%); color: #fff; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-        .gc-ai-feed { max-height: 240px; overflow-y: auto; background: rgba(8, 16, 30, 0.72); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 8px; margin: 8px 0; font-size: 12px; }
+        .gc-ai-feed, .gc-chat-feed { max-height: 240px; overflow-y: auto; background: rgba(8, 16, 30, 0.72); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 8px; margin: 8px 0; font-size: 12px; }
+        .gc-chat-feed { background: #fff; color: #0f172a; border-color: #cbd5e1; }
         .gc-ai-line { padding: 5px 6px; border-bottom: 1px solid rgba(255,255,255,0.08); }
         .gc-subtabs { display: flex; gap: 4px; padding: 6px 10px 0; background: #e6edf5; border-bottom: 1px solid #9fb3cc; }
         .gc-subtab { padding: 5px 12px; border: 1px solid #9fb3cc; border-bottom: none; border-radius: 4px 4px 0 0; background: #cfdbe8; color: #1b3152; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -2638,7 +2680,7 @@
         <div class="gc-win">
           <div class="gc-wtitle"><span>${t('الأوامر الصوتية والاستشارات الذكية', 'Voice & Advisory')}</span><span>${activeSupModel}</span></div>
           <div style="padding:10px;">
-            <div style="max-height:220px;overflow-y:auto;background:#fff;color:#0f172a;border:1px solid #cbd5e1;padding:8px;margin-bottom:8px;">${chatMessages.map((m) => `<div class="gc-msg-row">${formatAiHtml(m.text)}</div>`).join('')}</div>
+            <div class="gc-chat-feed">${chatMessages.map((m) => `<div class="gc-msg-row">${formatAiHtml(m.text)}</div>`).join('')}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <input type="text" id="sup-inp" placeholder="${t('اكتب سؤالاً أو أمراً أو تحدث بجملة واحدة...', 'Ask anything or speak one sentence...')}" style="flex:1;min-width:200px;height:32px;padding:0 8px;border:1px solid #8ea3be;border-radius:4px;" />
               <button type="button" class="gc-btn ok" id="sup-send">${t('تنفيذ', 'Run')}</button>
@@ -2647,13 +2689,15 @@
           </div>
         </div>
       `;
+      scrollAiFeedToBottom();
       const runCmd = async (txt) => {
-        const c = (txt || '').trim(); if (!c) return;
+        const c = (txt || '').trim(); if (!c || isDuplicateRecentQuery(c)) return;
         chatMessages.push({ sender: 'user', text: c });
         await handleAiCommandQuery(c);
         const lastAi = [...aiCommandHistory].reverse().find((x) => x.role === 'ai');
         if (lastAi) chatMessages.push({ sender: 'bot', text: lastAi.text });
         saveAll();
+        scrollAiFeedToBottom();
       };
       body.querySelector('#sup-send')?.addEventListener('click', () => runCmd(body.querySelector('#sup-inp')?.value));
       body.querySelector('#sup-voice')?.addEventListener('click', (ev) => triggerVoiceForCommand(body.querySelector('#sup-inp'), ev.currentTarget, runCmd));
@@ -2773,6 +2817,7 @@
           <div class="gc-win"><div class="gc-wtitle"><span>${t('سجل الأحداث المباشر', 'Live Logs')}</span><span>${logs.length}</span></div><div style="padding:8px;"><div id="gc-log-box" class="gc-log-box"></div></div></div>
         `;
         renderLiveAiArtifactsInFeed();
+        scrollAiFeedToBottom();
         const logBox = body.querySelector('#gc-log-box');
         if (logBox) renderLogBox(logBox);
         const aiInp = body.querySelector('#gc-ai-prompt');
