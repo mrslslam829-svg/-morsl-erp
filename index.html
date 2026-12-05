@@ -20,6 +20,30 @@
       document.write('<scr' + 'ipt src="./supabase.js"></scr' + 'ipt>');
     }
   </script>
+  <script>
+    (function () {
+      if (typeof window.fetch !== 'function' || window.__GC_GEMINI_MODEL_PATCHED__) return;
+      window.__GC_GEMINI_MODEL_PATCHED__ = true;
+      const origFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        try {
+          let urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+          if (urlStr && urlStr.includes('generativelanguage.googleapis.com')) {
+            const rewrittenUrl = urlStr
+              .replace(/\/models\/gemini-2\.5-pro(?=[?:/]|$)/gi, '/models/gemini-3.8-flash')
+              .replace(/\/models\/gemini-2\.5-flash(?=[?:/]|$)/gi, '/models/gemini-3.5-flash-lite');
+            if (rewrittenUrl !== urlStr) {
+              if (typeof input === 'string') input = rewrittenUrl;
+              else if (input && typeof Request !== 'undefined' && input instanceof Request) {
+                input = new Request(rewrittenUrl, input);
+              }
+            }
+          }
+        } catch (_) {}
+        return origFetch(input, init);
+      };
+    })();
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
@@ -107,7 +131,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=43', { updateViaCache: 'none' }).catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=44', { updateViaCache: 'none' }).catch(() => {});
       });
     }
   </script>
