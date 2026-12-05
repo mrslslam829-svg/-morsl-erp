@@ -1,7 +1,7 @@
 (function (window) {
   'use strict';
 
-  var SUPABASE_PROJECT_URL = 'https://' + 'awbqvzccdnxgsqdlknr' + '.supabase.co';
+  var SUPABASE_PROJECT_URL = 'https://' + 'awbqvczccdnxgsqdlknr' + '.supabase.co';
   var SUPABASE_PUBLIC_ANON_KEY = 'sb_publishable_I449czKOE_xe1OuEq3D_CA_OT276FS7';
 
   window.SUPABASE_URL = SUPABASE_PROJECT_URL;
@@ -72,6 +72,7 @@
 
   function getSupabaseClient() {
     if (window.supabaseClient) {
+      window.GC_SUPABASE = window.supabaseClient;
       return window.supabaseClient;
     }
 
@@ -87,6 +88,7 @@
         creds.url,
         creds.anonKey
       );
+      window.GC_SUPABASE = window.supabaseClient;
       return window.supabaseClient;
     }
 
@@ -266,6 +268,8 @@
       }
     };
   }
+
+  getSupabaseClient();
 
   window.PRODUCTION_MODE = PRODUCTION_MODE;
   window.MorslSupabaseConfig = {
