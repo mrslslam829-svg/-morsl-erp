@@ -318,7 +318,19 @@
         .replace(/>/g, '&gt;');
       return escaped
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*\*/g, '')
         .replace(/\n/g, '<br>');
+    }
+
+    function switchToTab(tabId) {
+      if (!tabId) return;
+      activeTab = tabId;
+      saveAll();
+      renderTab();
+      const targetBtn = document.querySelector(`#gc-tabs .gc-tab[data-id="${tabId}"]`);
+      if (targetBtn && typeof targetBtn.scrollIntoView === 'function') {
+        targetBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
     }
 
     function getCurrencyList() {
@@ -1346,8 +1358,7 @@
 
       saveAll();
       addLog(t(`معالجة دفعية لـ (${arr.length}) صورة: (${readyCount}) جاهزة للترحيل، (${reviewCount}) معزولة للمراجعة.`, `Batch scanned ${arr.length} image(s): ${readyCount} ready, ${reviewCount} isolated for review.`), reviewCount ? 'warn' : 'ok');
-      activeTab = 'batchvision';
-      renderTab();
+      switchToTab('batchvision');
     }
 
     async function postAllReadyBatchVision() {
@@ -1550,12 +1561,12 @@
         aiCommandHistory.splice(0, aiCommandHistory.length - 20);
       }
 
-      if (targetTab) {
-        activeTab = targetTab;
-      }
-
       saveAll();
-      renderTab();
+      if (targetTab) {
+        switchToTab(targetTab);
+      } else {
+        renderTab();
+      }
       speakText(reply.replace(/\*\*/g, ''));
     }
 
@@ -1920,7 +1931,7 @@
             </div>
           </div>
         `;
-        body.querySelector('#sov-cancel')?.addEventListener('click', () => { activeTab = 'control'; renderTab(); });
+        body.querySelector('#sov-cancel')?.addEventListener('click', () => switchToTab('control'));
         body.querySelector('#sov-unlock')?.addEventListener('click', () => {
           const em = (body.querySelector('#sov-email')?.value || '').trim().toLowerCase();
           const pin = (body.querySelector('#sov-pin')?.value || '').trim();
@@ -2035,7 +2046,7 @@
 
       renderCurrencyManagerCard(body.querySelector('#sov-fx-box'));
 
-      body.querySelector('#sov-lock-gate')?.addEventListener('click', () => { sovereignModeActive = false; ghostTenant = null; activeTab = 'control'; renderTab(); });
+      body.querySelector('#sov-lock-gate')?.addEventListener('click', () => { sovereignModeActive = false; ghostTenant = null; switchToTab('control'); });
 
       body.querySelector('#sup-save-guards')?.addEventListener('click', () => {
         ctrlState.geoFenceEnabled = body.querySelector('#sup-geo')?.value === 'true';
@@ -2813,7 +2824,7 @@
 
       renderCurrencyManagerCard(body.querySelector('#st-fx-box'));
 
-      const openSov = () => { activeTab = 'sovereign'; renderTab(); };
+      const openSov = () => switchToTab('sovereign');
       body.querySelector('#st-open-sovereign')?.addEventListener('click', openSov);
       body.querySelector('#st-open-sovereign-top')?.addEventListener('click', openSov);
 
@@ -3002,13 +3013,23 @@
           `;
           renderLogBox(body.querySelector('#gc-log-box'));
           const aiInp = body.querySelector('#ai-cmd-inp');
-          body.querySelector('#ai-cmd-send')?.addEventListener('click', () => handleAiCommandQuery(aiInp?.value));
-          aiInp?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); handleAiCommandQuery(aiInp.value); } });
+          body.querySelector('#ai-cmd-send')?.addEventListener('click', (ev) => {
+            ev.stopImmediatePropagation();
+            handleAiCommandQuery(aiInp?.value);
+          });
+          aiInp?.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter') {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              handleAiCommandQuery(aiInp.value);
+            }
+          });
           body.querySelector('#ai-cmd-voice')?.addEventListener('click', (ev) => {
+            ev.stopImmediatePropagation();
             triggerVoiceForCommand(aiInp, ev.currentTarget, handleAiCommandQuery);
           });
 
-          body.querySelector('#c-sovereign')?.addEventListener('click', () => { activeTab = 'sovereign'; renderTab(); });
+          body.querySelector('#c-sovereign')?.addEventListener('click', () => switchToTab('sovereign'));
           body.querySelector('#c-autopilot')?.addEventListener('click', () => runFullBusinessAutopilot());
           body.querySelector('#c-geba-doun')?.addEventListener('click', () => {
             triggerGebaDounEvent();
@@ -3016,9 +3037,9 @@
           });
           body.querySelector('#c-batch-vis')?.addEventListener('click', () => openVisionCamera('batch'));
           body.querySelector('#c-sync')?.addEventListener('click', () => syncNow());
-          body.querySelector('#c-pos')?.addEventListener('click', () => { activeTab = 'pos'; renderTab(); });
-          body.querySelector('#c-sal')?.addEventListener('click', () => { activeTab = 'sales'; renderTab(); });
-          body.querySelector('#c-pur')?.addEventListener('click', () => { activeTab = 'purchases'; renderTab(); });
+          body.querySelector('#c-pos')?.addEventListener('click', () => switchToTab('pos'));
+          body.querySelector('#c-sal')?.addEventListener('click', () => switchToTab('sales'));
+          body.querySelector('#c-pur')?.addEventListener('click', () => switchToTab('purchases'));
           body.querySelector('#c-exp')?.addEventListener('click', () => {
             const blob = new Blob([JSON.stringify({ ctrlState, gebaDounEvents, memoryEntries, auditTrail, securitySnaps, pendingApprovals, syncQueue, portalOrders, einvoiceArchive, tenantsList, usersGovernance, db: GC_UNIFIED_BRIDGE.getState() }, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -3198,10 +3219,7 @@
           clockIntervalId = setInterval(tickExecutiveClock, 1000);
         }
 
-        document.getElementById('gc-hdr-sovereign')?.addEventListener('click', () => {
-          activeTab = 'sovereign';
-          renderTab();
-        });
+        document.getElementById('gc-hdr-sovereign')?.addEventListener('click', () => switchToTab('sovereign'));
 
         document.getElementById('gc-sovereign-trigger')?.addEventListener('click', () => {
           secretTapCount += 1;
@@ -3209,8 +3227,7 @@
           secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1600);
           if (secretTapCount >= 5) {
             secretTapCount = 0;
-            activeTab = 'sovereign';
-            renderTab();
+            switchToTab('sovereign');
           }
         });
 
@@ -3231,7 +3248,7 @@
           btn.className = 'gc-tab' + (tabObj.id === activeTab ? ' active' : '');
           btn.dataset.id = tabObj.id;
           btn.textContent = ctrlState.lang === 'en' ? tabObj.en : tabObj.ar;
-          btn.addEventListener('click', () => { activeTab = tabObj.id; renderTab(); });
+          btn.addEventListener('click', () => switchToTab(tabObj.id));
           tabsEl.appendChild(btn);
         });
 
