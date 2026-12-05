@@ -189,7 +189,7 @@
     let aiCommandHistory = [
       {
         role: 'ai',
-        text: 'أهلاً بك في العقل الاصطناعي الشامل للحاسوب العالمي (gemini-2.5-pro للتحليل العميق والصيانة، وgemini-2.5-flash للرد السريع). تحدث معي في أي موضوع أو اطلب فتح أي شاشة، إضافة بيانات، تعديل إعدادات، بناء جداول أو إضافات حية، أو صيانة النظام.'
+        text: 'أهلاً بك في العقل الاصطناعي الشامل للحاسوب العالمي (gemini-2.5-flash). تحدث معي في أي موضوع أو اطلب فتح أي شاشة، إضافة بيانات، تعديل إعدادات، بناء جداول أو إضافات حية، أو صيانة النظام.'
       }
     ];
     let tenantsList = [
@@ -338,16 +338,8 @@
       } catch (_) {}
     }
 
-    function selectGeminiModel(promptText = '', forceDeep = false) {
-      if (forceDeep) return 'gemini-2.5-pro';
-      const n = normalizeArCommand(promptText);
-      const deepKeywords = [
-        'تحليل', 'صيانه', 'اصلاح', 'استشاره', 'استراتيجيه', 'برمجه', 'كود', 'خطا', 'ثغره',
-        'ميزانيه', 'تدفقات', 'توقعات', 'لماذا', 'كيف', 'اشرح', 'قارن', 'خطه', 'دراسه',
-        'analyze', 'repair', 'heal', 'consult', 'strategy', 'code', 'bug', 'explain', 'forecast'
-      ];
-      const isDeep = promptText.length > 90 || deepKeywords.some((k) => n.includes(k));
-      return isDeep ? 'gemini-2.5-pro' : 'gemini-2.5-flash';
+    function selectGeminiModel() {
+      return 'gemini-2.5-flash';
     }
 
     function buildExpertSystemPrompt(contextSummary = '') {
@@ -377,10 +369,14 @@
     async function callGeminiIfConfigured(promptText, contextSummary = '', forceDeep = false) {
       const apiKey = getGeminiApiKey();
       if (!apiKey) {
-        return { ok: false, error: 'مفتاح Gemini API فارغ — أدخل المفتاح واحفظه أولاً.' };
+        return {
+          ok: false,
+          status: 'NO_KEY',
+          apiMessage: 'مفتاح Gemini API غير موجود — أدخل المفتاح واحفظه أولاً.',
+          error: 'HTTP NO_KEY — مفتاح Gemini API غير موجود — أدخل المفتاح واحفظه أولاً.'
+        };
       }
-      const primaryModel = selectGeminiModel(promptText, forceDeep);
-      const fallbackModel = primaryModel === 'gemini-2.5-pro' ? 'gemini-2.5-flash' : 'gemini-2.5-pro';
+      const modelName = selectGeminiModel(promptText, forceDeep);
       const recentHistory = aiCommandHistory.slice(-24).map((m) => ({
         role: m.role === 'user' ? 'user' : 'model',
         parts: [{ text: String(m.text || '') }]
@@ -392,45 +388,62 @@
         systemInstruction: { parts: [{ text: buildExpertSystemPrompt(contextSummary) }] },
         contents: recentHistory,
         generationConfig: {
-          temperature: primaryModel === 'gemini-2.5-pro' ? 0.7 : 0.45,
+          temperature: forceDeep ? 0.65 : 0.45,
           maxOutputTokens: 4096
         }
       };
-      const errors = [];
-      for (const modelName of [primaryModel, fallbackModel]) {
+
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        let data = null;
         try {
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const resp = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-          });
-          let data = null;
-          try {
-            data = await resp.json();
-          } catch (_) {
-            data = null;
-          }
-          if (!resp.ok) {
-            const apiErrMsg = data?.error?.message || data?.error?.status || resp.statusText || 'خطأ غير معروف';
-            errors.push(`[${modelName}] HTTP ${resp.status}: ${apiErrMsg}`);
-            continue;
-          }
-          const outText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const cleaned = stripBoldMarks(outText);
-          if (cleaned) {
-            return { ok: true, text: cleaned, model: modelName };
-          }
-          errors.push(`[${modelName}] HTTP ${resp.status}: استجابة فارغة بدون نص.`);
-        } catch (err) {
-          const netMsg = err && err.message ? err.message : String(err || 'خطأ شبكة / CORS / حجب اتصال');
-          errors.push(`[${modelName}] خطأ اتصال/شبكة: ${netMsg}`);
+          data = await resp.json();
+        } catch (_) {
+          data = null;
         }
+        if (!resp.ok) {
+          const apiErrMsg = data?.error?.message || resp.statusText || 'بدون رسالة خطأ من Google API';
+          const formattedErr = `HTTP ${resp.status} — ${apiErrMsg}`;
+          addLog(`[${modelName}] ${formattedErr}`, 'warn');
+          return {
+            ok: false,
+            status: resp.status,
+            apiMessage: apiErrMsg,
+            model: modelName,
+            error: formattedErr
+          };
+        }
+        const outText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleaned = stripBoldMarks(outText);
+        if (!cleaned) {
+          const emptyErr = `HTTP ${resp.status} — استجابة فارغة من النموذج (candidates فارغة)`;
+          addLog(`[${modelName}] ${emptyErr}`, 'warn');
+          return {
+            ok: false,
+            status: resp.status,
+            apiMessage: 'استجابة فارغة من النموذج (candidates فارغة)',
+            model: modelName,
+            error: emptyErr
+          };
+        }
+        return { ok: true, text: cleaned, model: modelName, status: resp.status };
+      } catch (err) {
+        const netMsg = err && err.message ? err.message : String(err || 'خطأ في الشبكة');
+        const netErr = `Network Error — ${netMsg}`;
+        addLog(`[${modelName}] ${netErr}`, 'warn');
+        return {
+          ok: false,
+          status: 'NETWORK_ERR',
+          apiMessage: netMsg,
+          model: modelName,
+          error: netErr
+        };
       }
-      return {
-        ok: false,
-        error: errors.join(' | ') || 'تعذر الحصول على استجابة من Gemini API.'
-      };
     }
 
     function renderLiveAiArtifactsInFeed() {
@@ -1201,7 +1214,7 @@
         <div class="gc-win">
           <div class="gc-wtitle">
             <span>🔑 ربط محرك الذكاء الاصطناعي Google Gemini API</span>
-            <span>${currentKey ? 'متصل ✅ (2.5 Pro / Flash)' : 'غير مربوط ⚠️'}</span>
+            <span>${currentKey ? 'متصل ✅ (gemini-2.5-flash)' : 'غير مربوط ⚠️'}</span>
           </div>
           <div class="gc-grid-form">
             <div class="gc-fld" style="grid-column: 1 / -1;">
@@ -1248,15 +1261,16 @@
         const val = containerEl.querySelector('#gc-gemini-key-input')?.value || '';
         saveKey(val);
         if (!getGeminiApiKey()) {
-          addLog('أدخل مفتاح Gemini أولاً ثم اضغط اختبار الاتصال.', 'warn');
+          addLog('HTTP NO_KEY — مفتاح Gemini API فارغ، أدخل المفتاح واحفظه أولاً.', 'warn');
           return;
         }
-        addLog('جاري اختبار الاتصال بـ Gemini 2.5...', 'info');
+        addLog('جاري اختبار الاتصال بالنموذج gemini-2.5-flash...', 'info');
         const res = await callGeminiIfConfigured('اختبار اتصال سريع: رد بكلمة "متصل" فقط.', '', false);
         if (res && res.ok) {
-          addLog(`نجح الاتصال بـ Gemini (${res.model}): ${res.text}`, 'ok');
+          addLog(`نجح الاتصال (HTTP ${res.status} | ${res.model}): ${res.text}`, 'ok');
         } else {
-          addLog(`فشل اختبار Gemini: ${res?.error || 'سبب غير محدد'}`, 'warn');
+          const detail = res?.error || `HTTP ${res?.status ?? 'ERR'} — ${res?.apiMessage || 'بدون رسالة خطأ من Google API'}`;
+          addLog(`فشل الاختبار (${res?.model || 'gemini-2.5-flash'}): ${detail}`, 'warn');
         }
       });
 
@@ -1660,12 +1674,11 @@
             openedTab = scr.tabId;
             reply = t(`تم فتح شاشة ${scr.labelAr}.`, `Opened ${scr.labelEn}.`);
           } else {
-            const detailErr = gem?.error ? `\nتفاصيل خطأ Gemini: ${gem.error}` : '';
+            const errText = gem?.error || 'HTTP ERR — خطأ غير معروف من Gemini API';
             reply = t(
-              `لم يتم العثور على مفتاح Gemini API أو تعذر الاتصال به؛ أضفه في بطاقة «🔑 ربط محرك الذكاء الاصطناعي Google Gemini API» واحفظه.${detailErr}`,
-              `Gemini API key not set or request failed; add/save it in the Gemini API card.${detailErr}`
+              `فشل استدعاء Gemini (${errText}). تحقق من المفتاح أو الاتصال في سجل الأحداث المباشر.`,
+              `Gemini request failed (${errText}). Check API key or network in Live Logs.`
             );
-            if (gem?.error) addLog(`خطأ Gemini: ${gem.error}`, 'warn');
           }
         }
       }
@@ -2574,12 +2587,12 @@
       const cf = computeCashFlowForecast(d);
       body.innerHTML = `
         <div class="gc-win">
-          <div class="gc-wtitle"><span>${t('المساعد الشبح AI CFO', 'AI CFO')}</span><span>gemini-2.5-pro</span></div>
+          <div class="gc-wtitle"><span>${t('المساعد الشبح AI CFO', 'AI CFO')}</span><span>gemini-2.5-flash</span></div>
           <div class="gc-kpi-grid">
             <div class="gc-kpi"><span>${t('توقع 30 يوم', '30d Forecast')}</span><strong>${cf.day30.toLocaleString()}</strong></div>
             <div class="gc-kpi"><span>${t('صافي الهامش', 'Net Margin')}</span><strong>${canUserPerform('seeCost') ? (salesSum - purchSum).toLocaleString() : '🔒'}</strong></div>
           </div>
-          <div class="gc-acts"><button type="button" class="gc-btn info" id="adv-deep-btn">${t('📊 تحليل مالي وتشغيلي عميق (Pro)', '📊 Deep CFO & Ops Analysis (Pro)')}</button></div>
+          <div class="gc-acts"><button type="button" class="gc-btn info" id="adv-deep-btn">${t('📊 تحليل مالي وتشغيلي عميق', '📊 Deep CFO & Ops Analysis')}</button></div>
         </div>
       `;
       body.querySelector('#adv-deep-btn')?.addEventListener('click', async () => {
@@ -2699,7 +2712,7 @@
           <div class="gc-ai-portal">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
               <strong>🧠 ${t('العقل التنفيذي ومهندس الصيانة للحاسوب العالمي', 'Global Computer AI Executive & Self-Heal')}</strong>
-              <span>${getGeminiApiKey() ? 'Gemini 2.5 Pro + Flash ✅' : t('بانتظار مفتاح Gemini API', 'Awaiting Gemini API Key')}</span>
+              <span>${getGeminiApiKey() ? 'gemini-2.5-flash ✅' : t('بانتظار مفتاح Gemini API', 'Awaiting Gemini API Key')}</span>
             </div>
             <div class="gc-ai-feed">${aiCommandHistory.map((m) => `<div class="gc-ai-line"><strong>${m.role === 'user' ? t('أنت:', 'You:') : t('العقل:', 'AI:')}</strong> ${formatAiHtml(m.text)}</div>`).join('')}</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
