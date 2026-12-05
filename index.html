@@ -131,7 +131,7 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=44', { updateViaCache: 'none' }).catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=45', { updateViaCache: 'none' }).catch(() => {});
       });
     }
   </script>
@@ -258,6 +258,7 @@
       quotaLimit: 'غير محدود / Unlimited',
       apiKey: '',
       geminiApiKey: '',
+      geminiProxyUrl: '',
       googleUserEmail: '',
       autoSync: true,
       autoReply: true,
@@ -313,6 +314,38 @@
       } catch (_) {
         return '';
       }
+    }
+
+    function getGeminiProxyUrl() {
+      if (ctrlState.geminiProxyUrl && String(ctrlState.geminiProxyUrl).trim()) {
+        return String(ctrlState.geminiProxyUrl).trim().replace(/\/+$/, '');
+      }
+      try {
+        return (localStorage.getItem('GEMINI_PROXY_URL') || localStorage.getItem('gc_gemini_proxy_url') || '').trim().replace(/\/+$/, '');
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function buildGeminiEndpoint(modelName, apiKey) {
+      const customProxy = getGeminiProxyUrl();
+      if (customProxy) {
+        if (customProxy.includes('{model}')) {
+          return customProxy
+            .replace(/\{model\}/g, encodeURIComponent(modelName))
+            .replace(/\{key\}/g, encodeURIComponent(apiKey || ''));
+        }
+        const hasPath = /\/v1beta\/models\/[^/]+:generateContent/i.test(customProxy) || /:generateContent/i.test(customProxy);
+        const targetUrl = hasPath
+          ? customProxy
+          : `${customProxy}/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
+        if (apiKey) {
+          const sep = targetUrl.includes('?') ? '&' : '?';
+          return `${targetUrl}${sep}key=${encodeURIComponent(apiKey)}`;
+        }
+        return targetUrl;
+      }
+      return `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     }
 
     function normalizeArCommand(str = '') {
@@ -408,8 +441,8 @@
         .map((s) => s.trim())
         .filter(Boolean);
       let sentence = parts[0] || cleanSource;
-      if (sentence.length > 220) {
-        sentence = sentence.slice(0, 217).trim() + '.';
+      if (sentence.length > 260) {
+        sentence = sentence.slice(0, 257).trim() + '.';
       }
 
       if (!forceSpeak && sentence === lastSpokenSentence) return;
@@ -526,12 +559,13 @@
 
     async function callGeminiIfConfigured(promptText, contextSummary = '', forceDeep = false) {
       const apiKey = getGeminiApiKey();
-      if (!apiKey) {
+      const proxyUrl = getGeminiProxyUrl();
+      if (!apiKey && !proxyUrl) {
         return {
           ok: false,
           status: 'NO_KEY',
-          apiMessage: 'مفتاح Gemini API غير موجود — أدخل المفتاح واحفظه أولاً.',
-          error: 'HTTP NO_KEY — مفتاح Gemini API غير موجود — أدخل المفتاح واحفظه أولاً.'
+          apiMessage: 'مفتاح Gemini API أو رابط الوسيط (Proxy) غير موجود — أدخل أحدهما واحفظه أولاً.',
+          error: 'HTTP NO_KEY — مفتاح Gemini API أو رابط الوسيط غير موجود.'
         };
       }
       const modelName = selectGeminiModel(promptText, forceDeep);
@@ -552,10 +586,14 @@
       };
 
       try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const endpoint = buildGeminiEndpoint(modelName, apiKey);
+        const headers = { 'Content-Type': 'application/json' };
+        if (apiKey) {
+          headers['x-goog-api-key'] = apiKey;
+        }
         const resp = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(body)
         });
         let data = null;
@@ -1371,58 +1409,75 @@
     function renderGeminiApiCard(containerEl) {
       if (!containerEl) return;
       const currentKey = getGeminiApiKey();
+      const currentProxy = getGeminiProxyUrl();
       containerEl.innerHTML = `
         <div class="gc-win">
           <div class="gc-wtitle">
-            <span>🔑 ربط محرك الذكاء الاصطناعي Google Gemini API</span>
-            <span>${currentKey ? 'متصل ✅ (gemini-3.5-flash-lite)' : 'غير مربوط ⚠️'}</span>
+            <span>🔑 ربط محرك الذكاء الاصطناعي Google Gemini API ورابط الوسيط</span>
+            <span>${(currentKey || currentProxy) ? 'متصل ✅ (gemini-3.5-flash-lite)' : 'غير مربوط ⚠️'}</span>
           </div>
           <div class="gc-grid-form">
-            <div class="gc-fld" style="grid-column: 1 / -1;">
+            <div class="gc-fld">
               <label>مفتاح Google Gemini API Key</label>
               <input type="password" id="gc-gemini-key-input" value="${escapeHtmlText(currentKey)}" placeholder="AIzaSy..." autocomplete="off" />
+            </div>
+            <div class="gc-fld">
+              <label>رابط وسيط مخصص (Custom Proxy URL - اختياري)</label>
+              <input type="url" id="gc-gemini-proxy-input" value="${escapeHtmlText(currentProxy)}" placeholder="https://your-proxy.example.com" autocomplete="off" />
             </div>
           </div>
           <div class="gc-acts">
             <button type="button" class="gc-btn ok" id="gc-gemini-save-btn">💾 حفظ وتفعيل Gemini</button>
             <button type="button" class="gc-btn info" id="gc-gemini-test-btn">🧪 اختبار الاتصال الآن</button>
-            <button type="button" class="gc-btn del" id="gc-gemini-clear-btn">مسح المفتاح</button>
+            <button type="button" class="gc-btn del" id="gc-gemini-clear-btn">مسح المفتاح والوسيط</button>
           </div>
         </div>
       `;
 
-      const saveKey = (keyVal) => {
-        const clean = String(keyVal || '').trim();
-        ctrlState.geminiApiKey = clean;
+      const saveKeyAndProxy = (keyVal, proxyVal) => {
+        const cleanKey = String(keyVal || '').trim();
+        const cleanProxy = String(proxyVal || '').trim().replace(/\/+$/, '');
+        ctrlState.geminiApiKey = cleanKey;
+        ctrlState.geminiProxyUrl = cleanProxy;
         try {
-          if (clean) {
-            localStorage.setItem('GEMINI_API_KEY', clean);
-            localStorage.setItem('gc_gemini_api_key', clean);
+          if (cleanKey) {
+            localStorage.setItem('GEMINI_API_KEY', cleanKey);
+            localStorage.setItem('gc_gemini_api_key', cleanKey);
           } else {
             localStorage.removeItem('GEMINI_API_KEY');
             localStorage.removeItem('gc_gemini_api_key');
+          }
+          if (cleanProxy) {
+            localStorage.setItem('GEMINI_PROXY_URL', cleanProxy);
+            localStorage.setItem('gc_gemini_proxy_url', cleanProxy);
+          } else {
+            localStorage.removeItem('GEMINI_PROXY_URL');
+            localStorage.removeItem('gc_gemini_proxy_url');
           }
         } catch (_) {}
         saveAll();
       };
 
       containerEl.querySelector('#gc-gemini-save-btn')?.addEventListener('click', () => {
-        const val = containerEl.querySelector('#gc-gemini-key-input')?.value || '';
-        saveKey(val);
+        const keyVal = containerEl.querySelector('#gc-gemini-key-input')?.value || '';
+        const proxyVal = containerEl.querySelector('#gc-gemini-proxy-input')?.value || '';
+        saveKeyAndProxy(keyVal, proxyVal);
+        const hasConfig = Boolean(keyVal.trim() || proxyVal.trim());
         addLog(
-          val.trim()
-            ? 'تم حفظ وتفعيل مفتاح Google Gemini API بنجاح.'
-            : 'تم تفريغ مفتاح Google Gemini API.',
-          val.trim() ? 'ok' : 'warn'
+          hasConfig
+            ? 'تم حفظ وتفعيل إعدادات Gemini والوسيط المخصص بنجاح.'
+            : 'تم تفريغ مفتاح Gemini ورابط الوسيط.',
+          hasConfig ? 'ok' : 'warn'
         );
         renderTab();
       });
 
       containerEl.querySelector('#gc-gemini-test-btn')?.addEventListener('click', async () => {
-        const val = containerEl.querySelector('#gc-gemini-key-input')?.value || '';
-        saveKey(val);
-        if (!getGeminiApiKey()) {
-          addLog('HTTP NO_KEY — مفتاح Gemini API فارغ، أدخل المفتاح واحفظه أولاً.', 'warn');
+        const keyVal = containerEl.querySelector('#gc-gemini-key-input')?.value || '';
+        const proxyVal = containerEl.querySelector('#gc-gemini-proxy-input')?.value || '';
+        saveKeyAndProxy(keyVal, proxyVal);
+        if (!getGeminiApiKey() && !getGeminiProxyUrl()) {
+          addLog('HTTP NO_KEY — أدخل مفتاح Gemini API أو رابط الوسيط واحفظه أولاً.', 'warn');
           return;
         }
         const activeTestModel = selectGeminiModel('اختبار اتصال سريع', false);
@@ -1437,8 +1492,8 @@
       });
 
       containerEl.querySelector('#gc-gemini-clear-btn')?.addEventListener('click', () => {
-        saveKey('');
-        addLog('تم مسح مفتاح Gemini.', 'warn');
+        saveKeyAndProxy('', '');
+        addLog('تم مسح مفتاح Gemini ورابط الوسيط.', 'warn');
         renderTab();
       });
     }
@@ -1838,8 +1893,8 @@
           } else {
             const errText = gem?.error || 'HTTP ERR — خطأ غير معروف من Gemini API';
             reply = t(
-              `فشل استدعاء Gemini (${errText}). تحقق من المفتاح أو الاتصال في سجل الأحداث المباشر.`,
-              `Gemini request failed (${errText}). Check API key or network in Live Logs.`
+              `فشل استدعاء Gemini (${errText}). تحقق من المفتاح أو رابط الوسيط أو الاتصال في سجل الأحداث المباشر.`,
+              `Gemini request failed (${errText}). Check API key, proxy URL, or network in Live Logs.`
             );
           }
         }
@@ -1936,14 +1991,19 @@
         const listeningLabel = t('🔴 تكلّم... سأستمع حتى تنتهي', '🔴 Speak... I will listen until you finish');
         if (btnEl) btnEl.textContent = listeningLabel;
 
-        let finalTranscript = '';
-        let interimTranscript = '';
+        let accumulatedFinal = '';
+        let latestInterim = '';
         let submitted = false;
         let started = false;
+        let userManuallyStopped = false;
+
+        const getCurrentTranscript = () =>
+          `${accumulatedFinal} ${latestInterim}`.replace(/\s+/g, ' ').trim();
 
         const flushAndSubmit = async () => {
           if (submitted) return;
-          const fullText = (finalTranscript || interimTranscript || '').trim();
+          const fullText = getCurrentTranscript();
+          userManuallyStopped = true;
           stopVoiceSession(btnEl, true);
           if (!fullText) return;
           submitted = true;
@@ -1973,18 +2033,21 @@
 
         rec.onresult = (ev) => {
           if (isSpeakingNow || submitted) return;
-          let finals = '';
-          let interims = '';
-          for (let i = 0; i < ev.results.length; i++) {
+          let sessionFinal = '';
+          let sessionInterim = '';
+          for (let i = ev.resultIndex || 0; i < ev.results.length; i++) {
             const res = ev.results[i];
             const chunk = (res?.[0]?.transcript || '').trim();
             if (!chunk) continue;
-            if (res.isFinal) finals += (finals ? ' ' : '') + chunk;
-            else interims += (interims ? ' ' : '') + chunk;
+            if (res.isFinal) sessionFinal += (sessionFinal ? ' ' : '') + chunk;
+            else sessionInterim += (sessionInterim ? ' ' : '') + chunk;
           }
-          if (finals) finalTranscript = finals.trim();
-          interimTranscript = interims.trim();
-          const combinedNow = (finalTranscript || interimTranscript || '').trim();
+          if (sessionFinal) {
+            accumulatedFinal = `${accumulatedFinal} ${sessionFinal}`.replace(/\s+/g, ' ').trim();
+          }
+          latestInterim = sessionInterim.trim();
+
+          const combinedNow = getCurrentTranscript();
           if (combinedNow && inputEl) {
             inputEl.value = combinedNow;
           }
@@ -1995,12 +2058,17 @@
 
         rec.onerror = (ev) => {
           const errCode = ev?.error || 'unknown';
-          if (errCode === 'no-speech' || errCode === 'aborted') {
-            if (!submitted && (finalTranscript || interimTranscript)) {
+          if (errCode === 'aborted') {
+            if (!userManuallyStopped && !submitted && activeSpeechRecognizer === rec) {
+              try { rec.start(); } catch (_) {}
+            }
+            return;
+          }
+          if (errCode === 'no-speech') {
+            if (!submitted && getCurrentTranscript()) {
               flushAndSubmit();
               return;
             }
-            stopVoiceSession(btnEl, true);
             return;
           }
           stopVoiceSession(btnEl, true);
@@ -2016,7 +2084,17 @@
         };
 
         rec.onend = () => {
-          if (!submitted && (finalTranscript || interimTranscript)) {
+          if (submitted) {
+            stopVoiceSession(btnEl, true);
+            return;
+          }
+          if (!userManuallyStopped && activeSpeechRecognizer === rec) {
+            try {
+              rec.start();
+              return;
+            } catch (_) {}
+          }
+          if (getCurrentTranscript()) {
             flushAndSubmit();
           } else {
             stopVoiceSession(btnEl, true);
@@ -2102,7 +2180,12 @@
       const orgEl = document.getElementById('gc-org-hdr');
       const qEl = document.getElementById('gc-q-hdr');
       const queuedCount = syncQueue.filter((q) => !q.synced).length;
-      if (netEl) { netEl.className = 'gc-badge'; netEl.textContent = t('سحابي متصل', 'Cloud Online'); }
+      const isOnline = navigator.onLine !== false;
+      if (netEl) {
+        netEl.className = 'gc-badge';
+        netEl.style.background = isOnline ? '#198754' : '#b45309';
+        netEl.textContent = isOnline ? t('سحابي متصل', 'Cloud Online') : t('وضع الكاش المحلي', 'Local Cache');
+      }
       if (orgEl) orgEl.textContent = `${ctrlState.orgName}${ghostTenant ? ` [👻 ${ghostTenant.name}]` : ''} | ${DEVICE_NODE_ID} | ${ctrlState.currentRole}`;
       if (qEl) qEl.textContent = `${t('طابور', 'Q')}: ${queuedCount} | ${t('اعتمادات', 'APR')}: ${pendingApprovals.length} | ${t('قيود', 'JRN')}: ${d.journals.length}`;
     }
@@ -2336,12 +2419,7 @@
       `;
       try {
         renderGeminiApiCard(body.querySelector('#sov-gemini-box'));
-      } catch (e) {
-        const gemBox = body.querySelector('#sov-gemini-box');
-        if (gemBox) {
-          gemBox.innerHTML = `<div class="gc-win"><div class="gc-wtitle"><span>🔑 ربط محرك الذكاء الاصطناعي Google Gemini API</span></div><div class="gc-grid-form"><div class="gc-fld" style="grid-column:1/-1;"><label>مفتاح Google Gemini API Key</label><input type="password" id="gc-gemini-key-input" value="${escapeHtmlText(getGeminiApiKey())}" placeholder="AIzaSy..." /></div></div><div class="gc-acts"><button type="button" class="gc-btn ok" id="gc-gemini-save-btn">💾 حفظ وتفعيل Gemini</button></div></div>`;
-        }
-      }
+      } catch (_) {}
 
       const mainBox = body.querySelector('#sov-main-content');
       mainBox.innerHTML = `
@@ -3011,7 +3089,7 @@
           <div class="gc-ai-portal">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
               <strong>🧠 ${t('العقل التنفيذي ومهندس الصيانة للحاسوب العالمي', 'Global Computer AI Executive & Self-Heal')}</strong>
-              <span>${getGeminiApiKey() ? `${activeCtrlModel} ✅` : t('بانتظار مفتاح Gemini API', 'Awaiting Gemini API Key')}</span>
+              <span>${(getGeminiApiKey() || getGeminiProxyUrl()) ? `${activeCtrlModel} ✅` : t('بانتظار مفتاح Gemini API أو الوسيط', 'Awaiting Gemini API Key or Proxy')}</span>
             </div>
             <div class="gc-ai-feed">${aiCommandHistory.map((m) => `<div class="gc-ai-line"><strong>${m.role === 'user' ? t('أنت:', 'You:') : t('العقل:', 'AI:')}</strong> ${formatAiHtml(m.text)}</div>`).join('')}</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -3022,7 +3100,7 @@
             </div>
           </div>
           <div class="gc-win">
-            <div class="gc-wtitle"><span>${t('غرفة الحرب والمؤشرات التنفيذية', 'War-Room KPIs')}</span><span>${t('سحابي متصل', 'Cloud Online')}</span></div>
+            <div class="gc-wtitle"><span>${t('غرفة الحرب والمؤشرات التنفيذية', 'War-Room KPIs')}</span><span>${navigator.onLine !== false ? t('سحابي متصل', 'Cloud Online') : t('وضع الكاش المحلي', 'Local Cache')}</span></div>
             <div class="gc-kpi-grid">
               <div class="gc-kpi"><span>${t('المبيعات', 'Sales')}</span><strong>${sSum.toLocaleString()}</strong></div>
               <div class="gc-kpi"><span>${t('المشتريات', 'Purchases')}</span><strong>${pSum.toLocaleString()}</strong></div>
@@ -3142,7 +3220,7 @@
 
       renderTab();
       runSelfHealingEngine(true);
-      addLog(t(`تم التشغيل السحابي المتصل على العقدة (${DEVICE_NODE_ID}).`, `Cloud online booted on node (${DEVICE_NODE_ID}).`), 'ok');
+      addLog(t(`تم التشغيل على العقدة (${DEVICE_NODE_ID}) — إصدار الكاش v45.`, `Booted on node (${DEVICE_NODE_ID}) — cache v45.`), 'ok');
     }
 
     function boot() {
@@ -3151,6 +3229,7 @@
       loadAll();
       buildShell();
       window.addEventListener('online', () => { updateHeaderStats(); if (ctrlState.autoSync) syncNow(); });
+      window.addEventListener('offline', () => { updateHeaderStats(); });
       window.addEventListener('keydown', (ev) => {
         if (ev.key === 'F2') {
           ev.preventDefault();

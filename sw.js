@@ -1,12 +1,10 @@
-const CACHE_NAME = 'global-computer-erp-v40';
-const CLOUD_ONLY_MODE = true;
-
-const STATIC_ASSETS = [
+const CACHE_NAME = 'gc-erp-v45';
+const CORE_ASSETS = [
   './',
   './index.html',
+  './styles.css',
   './manifest.json',
   './icon.svg',
-  './styles.css',
   './supabase.min.js',
   './supabase.js',
   './supabase-config.js',
@@ -69,31 +67,69 @@ const STATIC_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(STATIC_ASSETS.map((url) => cache.add(url)))
-    )
+      Promise.allSettled(
+        CORE_ASSETS.map((asset) =>
+          cache.add(new Request(asset, { cache: 'reload' })).catch(() => null)
+        )
+      )
+    ).then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
+function isSameOriginAppAsset(request) {
+  if (request.method !== 'GET') return false;
+  try {
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) return false;
+    if (request.mode === 'navigate') return true;
+    return /\.(html|css|js|json|svg|png|jpg|jpeg|webp|woff2?)$/i.test(url.pathname);
+  } catch (_) {
+    return false;
+  }
+}
+
 self.addEventListener('fetch', (event) => {
-  if (!CLOUD_ONLY_MODE || event.request.method !== 'GET') return;
+  const { request } = event;
+  if (!isSameOriginAppAsset(request)) return;
+
   event.respondWith(
-    fetch(event.request)
-      .then((networkRes) => {
-        const clone = networkRes.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
-        return networkRes;
-      })
-      .catch(() => caches.match(event.request))
+    caches.match(request, { ignoreSearch: true }).then((cachedResponse) => {
+      const fetchAndCache = fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.ok) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
+          return networkResponse;
+        })
+        .catch(() => null);
+
+      if (cachedResponse) {
+        event.waitUntil(fetchAndCache);
+        return cachedResponse;
+      }
+
+      return fetchAndCache.then((res) => {
+        if (res) return res;
+        if (request.mode === 'navigate') {
+          return caches.match('./index.html', { ignoreSearch: true });
+        }
+        return new Response('', { status: 504, statusText: 'Offline' });
+      });
+    })
   );
 });
