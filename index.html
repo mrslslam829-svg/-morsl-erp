@@ -300,6 +300,27 @@
 
     const t = (ar, en) => (ctrlState.lang === 'en' ? en : ar);
 
+    function normalizeArCommand(str = '') {
+      return String(str)
+        .toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/[ًٌٍَُِّْ]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function formatAiHtml(raw = '') {
+      const escaped = String(raw)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      return escaped
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+    }
+
     function getCurrencyList() {
       const baseList = Array.isArray(ctrlState.enabledCurrencies) && ctrlState.enabledCurrencies.length
         ? ctrlState.enabledCurrencies
@@ -1417,10 +1438,11 @@
     }
 
     async function handleAiCommandQuery(rawQuery) {
-      const q = (rawQuery || '').trim();
+      const q = String(rawQuery || '').trim();
       if (!q) return;
+
       aiCommandHistory.push({ role: 'user', text: q });
-      const lower = q.toLowerCase();
+      const n = normalizeArCommand(q);
       const d = getDb();
       const cf = computeCashFlowForecast(d);
       const sSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
@@ -1429,34 +1451,110 @@
       let reply = '';
       let targetTab = null;
 
-      if (q === '777999' || lower.includes('القيادة السيادية') || lower.includes('sovereign')) {
+      if (q === '777999' || n.includes('القياده السياديه') || n.includes('sovereign')) {
         targetTab = 'sovereign';
-        reply = t('تم فتح بوابة غرفة القيادة السيادية لمالك النظام.', 'Opened Sovereign Owner Command Gate.');
-      } else if (lower.includes('شجرة الحسابات') || lower.includes('chart of accounts') || lower.includes('coa')) {
+        reply = t(
+          'تم فتح **غرفة القيادة السيادية** لمالك النظام.',
+          'Opened **Sovereign Owner Command Center**.'
+        );
+      } else if (
+        n.includes('شجره الحسابات') ||
+        n.includes('دليل الحسابات') ||
+        n.includes('حسابات') ||
+        n.includes('coa') ||
+        n.includes('chart of accounts')
+      ) {
         targetTab = 'coa';
-        reply = t('فتحت لك **شجرة الحسابات**؛ يمكنك مراجعة الأصول والخصوم والإيرادات والمصروفات أو استيرادها من Excel.', 'Opened **Chart of Accounts**; review balances or import from Excel.');
-      } else if (lower.includes('جرد المخزون') || lower.includes('المخزون') || lower.includes('أضيف صنف') || lower.includes('inventory')) {
+        const accs = Array.isArray(d.accounts) ? d.accounts : [];
+        const sample = accs.slice(0, 5).map((a) => `${a.code} - ${a.name}`).join(' | ');
+        reply = t(
+          `فتحت لك **شجرة الحسابات** (${accs.length} حساب)${sample ? `: ${sample}` : ''}.`,
+          `Opened **Chart of Accounts** (${accs.length} accounts)${sample ? `: ${sample}` : ''}.`
+        );
+      } else if (
+        n.includes('جرد المخزون') ||
+        n.includes('المخزون') ||
+        n.includes('اضيف صنف') ||
+        n.includes('inventory')
+      ) {
         targetTab = 'inventory';
-        reply = t('انتقلت بك إلى **المخزون الذكي وExcel**؛ يمكنك إضافة/استيراد الأصناف، فحص FEFO، أو توليد أوامر الشراء.', 'Opened **Smart Inventory & Excel**; manage items, FEFO, or auto-POs.');
-      } else if (lower.includes('500') || lower.includes('دفعة') || lower.includes('تصوير فاتورة') || lower.includes('batch')) {
+        reply = t(
+          `انتقلت بك إلى **المخزون الذكي وExcel** (${(d.items || []).length} صنف). يمكنك مراجعة الأرصدة أو الاستيراد أو توليد أوامر الشراء.`,
+          `Opened **Smart Inventory & Excel** (${(d.items || []).length} items).`
+        );
+      } else if (
+        n.includes('500') ||
+        n.includes('دفعه') ||
+        n.includes('تصوير فاتوره') ||
+        n.includes('batch')
+      ) {
         targetTab = 'batchvision';
-        reply = t('فتحت لك **معالج 500 فاتورة AI Vision** لرفع حتى 500 صورة وفرزها وترحيلها دفعة واحدة.', 'Opened **Batch AI Vision (500)** to scan, sort, and post in bulk.');
-      } else if (lower.includes('أمس') || lower.includes('قبل سنة') || lower.includes('الماضي') || lower.includes('yesterday')) {
+        reply = t(
+          'فتحت لك **معالج 500 فاتورة AI Vision** لرفع الصور وفرزها وترحيلها دفعة واحدة.',
+          'Opened **Batch AI Vision (500)** to scan, sort, and post in bulk.'
+        );
+      } else if (
+        n === 'السلام عليكم' ||
+        n.startsWith('السلام عليكم') ||
+        n.includes('مرحبا') ||
+        n.includes('اهلا') ||
+        n.includes('هلا')
+      ) {
+        reply = t(
+          'وعليكم السلام ورحمة الله وبركاته يا مرسل. اكتب اسم الشاشة (مثل: **شجرة الحسابات** أو **المخزون**) أو اسأل عن **الرصيد** أو **توقعات 30 يوم**.',
+          'Hello! Ask for a screen (like **Chart of Accounts** or **Inventory**), **cash & debts**, or **30d forecast**.'
+        );
+      } else if (
+        n.includes('امس') ||
+        n.includes('قبل سنه') ||
+        n.includes('الماضي') ||
+        n.includes('yesterday')
+      ) {
         const lastMem = memoryEntries[0]?.summary || t('لا توجد لقطة سابقة بعد', 'No historical snapshot yet');
-        reply = t(`**[الماضي — أمس / قبل سنة]:** إجمالي المبيعات المسجلة (${sSum.toLocaleString()}) والمشتريات (${pSum.toLocaleString()})، وأحدث سجل في الذاكرة العميقة: (${lastMem}).`, `**[Past — Yesterday / 1Y Ago]:** Sales (${sSum.toLocaleString()}), Purchases (${pSum.toLocaleString()}), latest Deep Memory: (${lastMem}).`);
-      } else if (lower.includes('غداً') || lower.includes('بعد سنة') || lower.includes('المستقبل') || lower.includes('tomorrow') || lower.includes('year')) {
+        reply = t(
+          `**[الماضي — أمس / قبل سنة]:** إجمالي المبيعات (${sSum.toLocaleString()})، المشتريات (${pSum.toLocaleString()})، وأحدث سجل في الذاكرة: (${lastMem}).`,
+          `**[Past — Yesterday / 1Y Ago]:** Sales (${sSum.toLocaleString()}), Purchases (${pSum.toLocaleString()}), latest memory: (${lastMem}).`
+        );
+      } else if (
+        n.includes('غدا') ||
+        n.includes('بعد سنه') ||
+        n.includes('المستقبل') ||
+        n.includes('tomorrow') ||
+        n.includes('year')
+      ) {
         const urgentCount = getStockoutPredictions(d).filter((x) => x.urgent10d).length;
-        reply = t(`**[المستقبل — غداً / بعد سنة]:** السيولة المتوقعة خلال 30 يوماً (${cf.day30.toLocaleString()}) وخلال سنة (${cf.year1.toLocaleString()})، وعدد الأصناف المهددة بالنفاد خلال 10 أيام: (${urgentCount}).`, `**[Future — Tomorrow / 1Y Ahead]:** 30d cash forecast (${cf.day30.toLocaleString()}), 1Y cash forecast (${cf.year1.toLocaleString()}), 10d stockout risks: (${urgentCount}).`);
-      } else if (lower.includes('الصندوق') || lower.includes('الديون') || lower.includes('رصيد') || lower.includes('cash') || lower.includes('debt')) {
-        reply = t(`**[الحاضر — اليوم]:** رصيد الصندوق/النقد (${cf.currentCash.toLocaleString()})، ديون العملاء (${cf.receivables.toLocaleString()})، التزامات الموردين (${cf.payables.toLocaleString()})، وصافي الربح التقديري (${(sSum - pSum).toLocaleString()}).`, `**[Present — Today]:** Cash (${cf.currentCash.toLocaleString()}), Receivables (${cf.receivables.toLocaleString()}), Payables (${cf.payables.toLocaleString()}), Net Margin (${(sSum - pSum).toLocaleString()}).`);
+        reply = t(
+          `**[المستقبل — غداً / بعد سنة]:** السيولة المتوقعة خلال 30 يوماً (${cf.day30.toLocaleString()}) وخلال سنة (${cf.year1.toLocaleString()})، والأصناف المهددة بالنفاد خلال 10 أيام: (${urgentCount}).`,
+          `**[Future — Tomorrow / 1Y Ahead]:** 30d forecast (${cf.day30.toLocaleString()}), 1Y forecast (${cf.year1.toLocaleString()}), 10d stockout risks: (${urgentCount}).`
+        );
+      } else if (
+        n.includes('الصندوق') ||
+        n.includes('الديون') ||
+        n.includes('رصيد') ||
+        n.includes('cash') ||
+        n.includes('debt')
+      ) {
+        reply = t(
+          `**[الحاضر — اليوم]:** السيولة النقدية (${cf.currentCash.toLocaleString()})، ديون العملاء (${cf.receivables.toLocaleString()})، التزامات الموردين (${cf.payables.toLocaleString()})، وصافي الهامش التقديري (${(sSum - pSum).toLocaleString()}).`,
+          `**[Present — Today]:** Cash (${cf.currentCash.toLocaleString()}), Receivables (${cf.receivables.toLocaleString()}), Payables (${cf.payables.toLocaleString()}), Net Margin (${(sSum - pSum).toLocaleString()}).`
+        );
       } else {
-        reply = t(`**[نبض الشركة اللحظي]:** المبيعات (${sSum.toLocaleString()})، السيولة (${cf.currentCash.toLocaleString()})، توقع 30 يوم (${cf.day30.toLocaleString()})، والقيود المرحّلة (${d.journals.length}). اكتب اسم أي شاشة لفتحها فوراً.`, `**[Live Pulse]:** Sales (${sSum.toLocaleString()}), Cash (${cf.currentCash.toLocaleString()}), 30d forecast (${cf.day30.toLocaleString()}), Journals (${d.journals.length}).`);
+        reply = t(
+          `**[نبض الشركة اللحظي]:** المبيعات (${sSum.toLocaleString()})، السيولة (${cf.currentCash.toLocaleString()})، توقع 30 يوم (${cf.day30.toLocaleString()})، والقيود المرحّلة (${d.journals.length}). جرّب كتابة **شجرة الحسابات** أو **المخزون**.`,
+          `**[Live Pulse]:** Sales (${sSum.toLocaleString()}), Cash (${cf.currentCash.toLocaleString()}), 30d forecast (${cf.day30.toLocaleString()}), Journals (${d.journals.length}).`
+        );
       }
 
       aiCommandHistory.push({ role: 'ai', text: reply });
-      if (aiCommandHistory.length > 20) aiCommandHistory.splice(0, aiCommandHistory.length - 20);
+      if (aiCommandHistory.length > 20) {
+        aiCommandHistory.splice(0, aiCommandHistory.length - 20);
+      }
+
+      if (targetTab) {
+        activeTab = targetTab;
+      }
+
       saveAll();
-      if (targetTab) activeTab = targetTab;
       renderTab();
       speakText(reply.replace(/\*\*/g, ''));
     }
@@ -2867,7 +2965,7 @@
                 <strong>🧠 ${t('العقل الاصطناعي التنفيذي — بوابة التحكم الكلي (AI Central Command Portal)', 'Omniscient AI Central Command Portal')}</strong>
                 <span>${t('الماضي • الحاضر • المستقبل', 'Past • Present • Future')}</span>
               </div>
-              <div class="gc-ai-feed">${aiCommandHistory.map((m) => `<div class="gc-ai-line"><strong>${m.role === 'user' ? '👤' : '🤖'}:</strong> ${m.text}</div>`).join('')}</div>
+              <div class="gc-ai-feed">${aiCommandHistory.map((m) => `<div class="gc-ai-line"><strong>${m.role === 'user' ? '👤' : '🤖'}:</strong> ${formatAiHtml(m.text)}</div>`).join('')}</div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <input type="text" id="ai-cmd-inp" placeholder="${t('اسأل أو اطلب: وين شجرة الحسابات؟ / رصيد الصندوق والديون / توقع غداً وبعد سنة...', 'Ask or command: Where is COA? / Cash & debt / Tomorrow & 1Y forecast...')}" style="flex:1;min-width:220px;height:32px;padding:2px 10px;border-radius:5px;border:1px solid rgba(255,255,255,0.25);background:#fff;color:#0f172a;font-size:12px;" />
                 <button type="button" class="gc-btn ok" id="ai-cmd-send">${t('تنفيذ / إرسال', 'Execute')}</button>
