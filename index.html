@@ -376,7 +376,9 @@
 
     async function callGeminiIfConfigured(promptText, contextSummary = '', forceDeep = false) {
       const apiKey = getGeminiApiKey();
-      if (!apiKey) return null;
+      if (!apiKey) {
+        return { ok: false, error: 'مفتاح Gemini API فارغ — أدخل المفتاح واحفظه أولاً.' };
+      }
       const primaryModel = selectGeminiModel(promptText, forceDeep);
       const fallbackModel = primaryModel === 'gemini-2.5-pro' ? 'gemini-2.5-flash' : 'gemini-2.5-pro';
       const recentHistory = aiCommandHistory.slice(-24).map((m) => ({
@@ -394,6 +396,7 @@
           maxOutputTokens: 4096
         }
       };
+      const errors = [];
       for (const modelName of [primaryModel, fallbackModel]) {
         try {
           const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -402,13 +405,32 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
           });
-          if (!resp.ok) continue;
-          const data = await resp.json();
+          let data = null;
+          try {
+            data = await resp.json();
+          } catch (_) {
+            data = null;
+          }
+          if (!resp.ok) {
+            const apiErrMsg = data?.error?.message || data?.error?.status || resp.statusText || 'خطأ غير معروف';
+            errors.push(`[${modelName}] HTTP ${resp.status}: ${apiErrMsg}`);
+            continue;
+          }
           const outText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          if (stripBoldMarks(outText)) return stripBoldMarks(outText);
-        } catch (_) {}
+          const cleaned = stripBoldMarks(outText);
+          if (cleaned) {
+            return { ok: true, text: cleaned, model: modelName };
+          }
+          errors.push(`[${modelName}] HTTP ${resp.status}: استجابة فارغة بدون نص.`);
+        } catch (err) {
+          const netMsg = err && err.message ? err.message : String(err || 'خطأ شبكة / CORS / حجب اتصال');
+          errors.push(`[${modelName}] خطأ اتصال/شبكة: ${netMsg}`);
+        }
       }
-      return null;
+      return {
+        ok: false,
+        error: errors.join(' | ') || 'تعذر الحصول على استجابة من Gemini API.'
+      };
     }
 
     function renderLiveAiArtifactsInFeed() {
@@ -1230,8 +1252,12 @@
           return;
         }
         addLog('جاري اختبار الاتصال بـ Gemini 2.5...', 'info');
-        const ans = await callGeminiIfConfigured('اختبار اتصال سريع: رد بكلمة "متصل" فقط.', '', false);
-        addLog(ans ? `نجح الاتصال بـ Gemini: ${ans}` : 'تعذر الاتصال بـ Gemini؛ تحقق من صحة المفتاح أو الشبكة.', ans ? 'ok' : 'warn');
+        const res = await callGeminiIfConfigured('اختبار اتصال سريع: رد بكلمة "متصل" فقط.', '', false);
+        if (res && res.ok) {
+          addLog(`نجح الاتصال بـ Gemini (${res.model}): ${res.text}`, 'ok');
+        } else {
+          addLog(`فشل اختبار Gemini: ${res?.error || 'سبب غير محدد'}`, 'warn');
+        }
       });
 
       containerEl.querySelector('#gc-gemini-clear-btn')?.addEventListener('click', () => {
@@ -1622,8 +1648,8 @@
           `Org=${ctrlState.orgName}, Currency=${ctrlState.defaultCurrency}, Sales=${sSum}, Purchases=${pSum}, Cash=${cf.currentCash}, Forecast30d=${cf.day30}`,
           n.includes('صيانه') || n.includes('تحليل') || n.includes('استشاره')
         );
-        if (gem) {
-          const parsed = applyAiControlTags(gem);
+        if (gem && gem.ok && gem.text) {
+          const parsed = applyAiControlTags(gem.text);
           reply = parsed.cleanText;
           if (parsed.openedTab) openedTab = parsed.openedTab;
           if (parsed.liveTable) liveTable = parsed.liveTable;
@@ -1634,10 +1660,12 @@
             openedTab = scr.tabId;
             reply = t(`تم فتح شاشة ${scr.labelAr}.`, `Opened ${scr.labelEn}.`);
           } else {
+            const detailErr = gem?.error ? `\nتفاصيل خطأ Gemini: ${gem.error}` : '';
             reply = t(
-              'لم يتم العثور على مفتاح Gemini API؛ أضفه في بطاقة «🔑 ربط محرك الذكاء الاصطناعي Google Gemini API» واحفظه لتفعيل الذكاء الكامل.',
-              'Gemini API key not set; add and save it in the Gemini API card to enable full AI.'
+              `لم يتم العثور على مفتاح Gemini API أو تعذر الاتصال به؛ أضفه في بطاقة «🔑 ربط محرك الذكاء الاصطناعي Google Gemini API» واحفظه.${detailErr}`,
+              `Gemini API key not set or request failed; add/save it in the Gemini API card.${detailErr}`
             );
+            if (gem?.error) addLog(`خطأ Gemini: ${gem.error}`, 'warn');
           }
         }
       }
