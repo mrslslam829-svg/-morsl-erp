@@ -1,21 +1,12 @@
 {
-  "name": "الحاسوب العالمي | Global Computer ERP",
-  "short_name": "GC ERP",
-  "description": "نظام إدارة موارد المؤسسات morsl_erp",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#ffffff",
-  "theme_color": "#0f172a",
-  "dir": "rtl",
-  "lang": "ar",
-  "icons": [
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "MORSL ERP ENTERPRISE",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "morsl_erp",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "description": "Comprehensive enterprise resource planning and accounting management system"
 }
