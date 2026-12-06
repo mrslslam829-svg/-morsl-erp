@@ -3420,12 +3420,12 @@
     }
 
     function renderTab() {
+      applyThemeAndLanguage();
+      updateHeaderStats();
+      document.querySelectorAll('#gc-tabs .gc-tab').forEach((b) => b.classList.toggle('active', b.dataset.id === activeTab));
       const body = document.getElementById('gc-body');
       if (!body) return;
-      document.querySelectorAll('#gc-tabs .gc-tab').forEach((b) => b.classList.toggle('active', b.dataset.id === activeTab));
-      updateHeaderStats();
       if (activeTab === 'sovereign') renderSovereignCommandCenter(body);
-      else if (activeTab === 'control') renderControlTab(body);
       else if (activeTab === 'batchvision') renderBatchVisionTab(body);
       else if (activeTab === 'pos') renderInvoice(body, 'sale', true);
       else if (activeTab === 'sales') renderInvoice(body, 'sale', false);
@@ -3434,7 +3434,7 @@
       else if (activeTab === 'vouchers') renderVouchersTab(body);
       else if (activeTab === 'inventory') renderInventoryTab(body);
       else if (activeTab === 'timemachine') renderTimeMachineTab(body);
-      else if (activeTab === 'gl' || activeTab === 'reports') renderReportsTab(body);
+      else if (activeTab === 'gl') renderReportsTab(body);
       else if (activeTab === 'coa') renderCoaAndTrialBalanceTab(body);
       else if (activeTab === 'costcenters') renderCostCentersTab(body);
       else if (activeTab === 'payroll') renderPayrollAndProductivityTab(body);
@@ -3446,125 +3446,147 @@
       else if (activeTab === 'saas') renderSaasAndGovernanceTab(body);
       else if (activeTab === 'memory') renderDeepMemoryTab(body);
       else if (activeTab === 'settings') renderSettingsTab(body);
+      else if (activeTab === 'reports') renderReportsTab(body);
       else renderControlTab(body);
+      if (window.__gcHideAnySplash) window.__gcHideAnySplash();
     }
 
-    function buildShell() {
-      if (document.getElementById('gc-app-shell')) return;
+    function mount() {
+      if (isBooted) {
+        if (document.getElementById('gc-app-shell')) {
+          renderTab();
+          return;
+        }
+      }
+      isBooted = true;
+      loadAll();
       addCss();
+      const old = document.getElementById('gc-app-shell');
+      if (old) old.remove();
+
       const shell = document.createElement('div');
       shell.id = 'gc-app-shell';
       shell.innerHTML = `
         <div class="gc-top">
           <div class="gc-head">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <div class="gc-brand" id="gc-brand-trigger"><span>💻 ${t('الحاسوب العالمي', 'Global Computer')}</span></div>
+              <span class="gc-brand" id="gc-brand-tap">🌐 ${t('الحاسوب العالمي — Cloud ERP', 'Global Computer — Cloud ERP')}</span>
               <span class="gc-clock" id="gc-live-clock">${escapeHtmlText(formatLiveDateTime())}</span>
               <span class="gc-badge" id="gc-net">${t('سحابي متصل', 'Cloud Online')}</span>
               <span id="gc-org-hdr"></span>
-              <span id="gc-q-hdr"></span>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button type="button" class="gc-btn sm" id="gc-lang-btn">${ctrlState.lang === 'en' ? 'العربية (AR)' : 'English (EN)'}</button>
-              <button type="button" class="gc-btn sm" id="gc-theme-btn">${ctrlState.theme === 'glass-dark' ? t('☀️ نهاري', '☀️ Light') : t('🌙 ليلي فخم', '🌙 Dark Glass')}</button>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span id="gc-q-hdr"></span>
+              <button type="button" class="gc-btn sm" id="gc-lang-btn">English (EN)</button>
+              <button type="button" class="gc-btn sm" id="gc-theme-btn">🌙 ليلي فخم</button>
             </div>
           </div>
-          <div class="gc-tabs" id="gc-tabs">${TABS.map((x) => `<button type="button" class="gc-tab ${x.id === activeTab ? 'active' : ''}" data-id="${x.id}">${escapeHtmlText(ctrlState.lang === 'en' ? x.en : x.ar)}</button>`).join('')}</div>
+          <div class="gc-tabs" id="gc-tabs">${TABS.map((x) => `<button type="button" class="gc-tab ${x.id === activeTab ? 'active' : ''}" data-id="${x.id}">${t(x.ar, x.en)}</button>`).join('')}</div>
         </div>
         <div class="gc-body" id="gc-body"></div>
       `;
       document.body.appendChild(shell);
-      applyThemeAndLanguage();
 
-      shell.querySelector('#gc-brand-trigger')?.addEventListener('click', () => {
+      const clockEl = document.getElementById('gc-live-clock');
+      if (clockIntervalId) clearInterval(clockIntervalId);
+      clockIntervalId = setInterval(() => {
+        if (clockEl) clockEl.textContent = formatLiveDateTime();
+      }, 1000);
+
+      document.getElementById('gc-brand-tap')?.addEventListener('click', () => {
         secretTapCount++;
-        clearTimeout(secretTapTimer);
-        secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 2500);
-        if (secretTapCount >= 7) {
+        if (secretTapTimer) clearTimeout(secretTapTimer);
+        secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 2200);
+        if (secretTapCount >= 5) {
           secretTapCount = 0;
           switchToTab('sovereign');
         }
       });
-
-      shell.querySelector('#gc-lang-btn')?.addEventListener('click', () => {
-        ctrlState.lang = ctrlState.lang === 'en' ? 'ar' : 'en';
+      document.getElementById('gc-lang-btn')?.addEventListener('click', () => {
+        ctrlState.lang = ctrlState.lang === 'ar' ? 'en' : 'ar';
         saveAll();
-        applyThemeAndLanguage();
-        shell.querySelector('#gc-tabs').innerHTML = TABS.map((x) => `<button type="button" class="gc-tab ${x.id === activeTab ? 'active' : ''}" data-id="${x.id}">${escapeHtmlText(ctrlState.lang === 'en' ? x.en : x.ar)}</button>`).join('');
-        shell.querySelectorAll('#gc-tabs .gc-tab').forEach((b) => b.addEventListener('click', () => switchToTab(b.dataset.id)));
+        document.getElementById('gc-tabs').innerHTML = TABS.map((x) => `<button type="button" class="gc-tab ${x.id === activeTab ? 'active' : ''}" data-id="${x.id}">${t(x.ar, x.en)}</button>`).join('');
+        bindTabButtons();
+        renderTab();
+      });
+      document.getElementById('gc-theme-btn')?.addEventListener('click', () => {
+        ctrlState.theme = ctrlState.theme === 'glass-dark' ? 'glass-light' : 'glass-dark';
+        saveAll();
         renderTab();
       });
 
-      shell.querySelector('#gc-theme-btn')?.addEventListener('click', () => {
-        ctrlState.theme = ctrlState.theme === 'glass-dark' ? 'glass-light' : 'glass-dark';
-        saveAll();
-        applyThemeAndLanguage();
+      function bindTabButtons() {
+        document.querySelectorAll('#gc-tabs .gc-tab').forEach((b) => {
+          b.addEventListener('click', () => switchToTab(b.dataset.id));
+        });
+      }
+      bindTabButtons();
+
+      const visionInp = document.getElementById('gc-vision-file-input');
+      visionInp?.addEventListener('change', async () => {
+        if (!visionInp.files || !visionInp.files.length) return;
+        await processBatchVisionFiles(visionInp.files);
       });
 
-      shell.querySelectorAll('#gc-tabs .gc-tab').forEach((b) => b.addEventListener('click', () => switchToTab(b.dataset.id)));
-
-      if (clockIntervalId) clearInterval(clockIntervalId);
-      clockIntervalId = setInterval(() => {
-        const clk = document.getElementById('gc-live-clock');
-        if (clk) clk.textContent = formatLiveDateTime();
-      }, 1000);
-
-      document.getElementById('gc-vision-file-input')?.addEventListener('change', async (e) => {
-        const files = e.target.files;
-        if (!files || !files.length) return;
-        await processBatchVisionFiles(files);
+      const excelInp = document.getElementById('gc-excel-import-input');
+      excelInp?.addEventListener('change', async () => {
+        if (!excelInp.files || !excelInp.files.length) return;
+        await handleExcelImportFile(excelInp.files[0]);
       });
 
-      document.getElementById('gc-excel-import-input')?.addEventListener('change', async (e) => {
-        const f = e.target.files && e.target.files[0];
-        if (f) await handleExcelImportFile(f);
-      });
-
-      document.getElementById('gc-master-vault-restore-input')?.addEventListener('change', async (e) => {
-        const f = e.target.files && e.target.files[0];
+      const restoreInp = document.getElementById('gc-master-vault-restore-input');
+      restoreInp?.addEventListener('change', async () => {
+        const f = restoreInp.files?.[0];
         if (!f) return;
         try {
           const parsed = JSON.parse(await f.text());
-          if (parsed && typeof parsed === 'object') {
-            if (parsed.ctrlState) ctrlState = Object.assign({}, ctrlState, parsed.ctrlState);
-            if (parsed.docState) docState = Object.assign({}, docState, parsed.docState);
-            if (Array.isArray(parsed.auditTrail)) auditTrail = parsed.auditTrail;
-            if (Array.isArray(parsed.memoryEntries)) memoryEntries = parsed.memoryEntries;
-            if (parsed.db) {
-              const d = getDb();
-              Object.keys(parsed.db).forEach((k) => { if (Array.isArray(parsed.db[k])) d[k] = parsed.db[k]; });
-            }
-            saveAll();
-            addLog(t('تمت استعادة النسخة الاحتياطية بنجاح.', 'Backup restored successfully.'), 'ok');
-            renderTab();
+          if (parsed.ctrlState) ctrlState = Object.assign({}, ctrlState, parsed.ctrlState);
+          if (parsed.docState) docState = Object.assign({}, docState, parsed.docState);
+          if (Array.isArray(parsed.auditTrail)) auditTrail = parsed.auditTrail;
+          if (Array.isArray(parsed.memoryEntries)) memoryEntries = parsed.memoryEntries;
+          if (parsed.db) {
+            const d = getDb();
+            Object.keys(parsed.db).forEach((k) => { if (Array.isArray(parsed.db[k])) d[k] = parsed.db[k]; });
           }
+          saveAll();
+          addLog(t('تمت استعادة النسخة الاحتياطية بنجاح.', 'Backup restored.'), 'ok');
+          renderTab();
         } catch (_) {
           addLog(t('ملف النسخة الاحتياطية غير صالح.', 'Invalid backup file.'), 'warn');
         }
       });
 
-      window.addEventListener('online', () => { updateHeaderStats(); syncNow(); });
-      window.addEventListener('offline', () => updateHeaderStats());
-    }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'F2') {
+          e.preventDefault();
+          const b = document.getElementById('gc-body');
+          if (b && (activeTab === 'sales' || activeTab === 'purchases' || activeTab === 'pos')) {
+            postCurrentInvoice(b, activeTab === 'pos');
+          }
+        }
+      });
 
-    function bootNow() {
-      if (isBooted) return;
-      isBooted = true;
-      if (typeof window.__gcHideAnySplash === 'function') window.__gcHideAnySplash();
-      loadAll();
-      buildShell();
+      window.addEventListener('online', updateHeaderStats);
+      window.addEventListener('offline', updateHeaderStats);
+
       runSelfHealingEngine(true);
       renderTab();
-      addLog(t('تم إقلاع منظومة الحاسوب العالمي مع صوت "كن" والتسجيل الصوتي المباشر.', 'Global Computer ERP booted with KAN & live audio recording.'), 'ok');
+      if (window.__gcHideAnySplash) window.__gcHideAnySplash();
+      dispatchGcEvent('gc:booted', { version: 'v42', cloudOnly: CLOUD_ONLY_MODE, nodeId: DEVICE_NODE_ID });
     }
 
-    window.GC_BOOT_NOW = bootNow;
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', bootNow);
+      document.addEventListener('DOMContentLoaded', mount, { once: true });
     } else {
-      bootNow();
+      mount();
     }
-    setTimeout(bootNow, 800);
+    window.addEventListener('load', () => {
+      if (!document.getElementById('gc-app-shell')) {
+        isBooted = false;
+        mount();
+      }
+      if (window.__gcHideAnySplash) window.__gcHideAnySplash();
+    });
   })(window, document);
   </script>
 </body>
