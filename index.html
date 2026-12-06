@@ -3993,18 +3993,19 @@ function applyBusinessMode(modeId) {
       syncNow,
       runAutopilot: runFullBusinessAutopilot,
       runSelfHeal: () => runSelfHealingEngine(false),
-      askAi: handleAiCommandQuery,
+       askAi: handleAiCommandQuery,
       kan: GC_KAN
     };
 
-       if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
       setTimeout(bootNow, 300);
     } else {
       document.addEventListener('DOMContentLoaded', () => {
         setTimeout(bootNow, 300);
       });
-  </script>
-
+    }
+  })();
+</script>  
   <!-- سكريبت الطوارئ والربط النهائي الفوري -->
   <script>
     (function () {
