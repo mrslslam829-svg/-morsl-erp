@@ -14,6 +14,44 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="stylesheet" href="./styles.css" />
+
+  <!-- مصطاد أخطاء الإقلاع الفوري وتجاوز تعليق شاشة البداية بدون VPN -->
+  <script>
+    (function () {
+      window.__GC_BOOT_ERRORS__ = [];
+      function showBootDiagnostic(msg) {
+        try {
+          window.__GC_BOOT_ERRORS__.push(msg);
+          var box = document.getElementById('gc-boot-diag-box');
+          if (!box) {
+            box = document.createElement('div');
+            box.id = 'gc-boot-diag-box';
+            box.style.cssText = 'position:fixed;bottom:10px;left:10px;right:10px;z-index:2147483647;background:#111827;color:#fca5a5;border:1px solid #ef4444;border-radius:8px;padding:10px;font-family:monospace;font-size:11px;direction:ltr;text-align:left;max-height:35vh;overflow:auto;';
+            (document.body || document.documentElement).appendChild(box);
+          }
+          box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong>GC ERP Boot Log</strong><button onclick="this.parentElement.parentElement.remove()" style="background:#ef4444;color:#fff;border:0;border-radius:4px;padding:2px 6px;">X</button></div><pre style="margin:0;white-space:pre-wrap;">' + window.__GC_BOOT_ERRORS__.join('\n') + '</pre>';
+        } catch (_) {}
+      }
+      window.addEventListener('error', function (e) {
+        if (e && e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) return;
+        showBootDiagnostic((e.message || 'Script Error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        var reason = e && e.reason ? (e.reason.message || String(e.reason)) : 'Promise Rejection';
+        showBootDiagnostic('Async: ' + reason);
+      });
+      window.__gcHideAnySplash = function () {
+        try {
+          document.querySelectorAll('[id*="splash"],[class*="splash"],[id*="loader"],[class*="loader"],#boot-screen,.boot-screen').forEach(function (el) {
+            if (el && el.id !== 'gc-app-shell' && !el.closest('#gc-app-shell')) {
+              el.style.display = 'none';
+            }
+          });
+        } catch (_) {}
+      };
+    })();
+  </script>
+
   <script src="./supabase.min.js"></script>
   <script>
     if (!window.supabase) {
@@ -44,7 +82,8 @@
       };
     })();
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- تحميل غير حاجب لمكتبة Tesseract حتى لا يعلق الإقلاع بدون VPN -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" async defer onerror="window.__GC_TESSERACT_OFFLINE__=true;"></script>
 </head>
 <body>
   <div id="app"></div>
@@ -131,7 +170,10 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=45', { updateViaCache: 'none' }).catch(() => {});
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((r) => r.update().catch(() => {}));
+        }).catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=46', { updateViaCache: 'none' }).catch(() => {});
       });
     }
   </script>
@@ -222,7 +264,7 @@
     ];
     let usersGovernance = [
       { id: 'USR-01', name: 'أحمد الكاشير', role: 'CASHIER', deviceBoundId: DEVICE_NODE_ID, geoLat: 13.5795, geoLng: 44.0209, geoRadiusKm: 5, workStart: '07:00', workEnd: '23:00', frozen: false, wipedAt: null, canView: true, canAdd: true, canEdit: false, canDelete: false, canPrint: true, canExportExcel: false, canSeeCostAndProfit: false, delegatedTo: '', delegateUntil: '', invoicesCount: 0, errorsCount: 0, onTimeCount: 1 },
-      { id: 'USR-02', name: 'سالم المحاسب', role: 'SUPERVISOR', deviceBoundId: DEVICE_NODE_ID, geoLat: 13.5795, geoLng: 44.0209, geoRadiusKm: 10, workStart: '07:00', workEnd: '23:59', frozen: false, wipedAt: null, canView: true, canAdd: true, canEdit: true, canDelete: false, canPrint: true, canExportExcel: true, canSeeCostAndProfit: false, delegatedTo: '', delegateUntil: '', invoicesCount: 0, errorsCount: 0, onTimeCount: 1 },
+      { id: 'USR-02', name: 'سالم المحاسب', role: 'SUPERVERVISOR', deviceBoundId: DEVICE_NODE_ID, geoLat: 13.5795, geoLng: 44.0209, geoRadiusKm: 10, workStart: '07:00', workEnd: '23:59', frozen: false, wipedAt: null, canView: true, canAdd: true, canEdit: true, canDelete: false, canPrint: true, canExportExcel: true, canSeeCostAndProfit: false, delegatedTo: '', delegateUntil: '', invoicesCount: 0, errorsCount: 0, onTimeCount: 1 },
       { id: 'USR-03', name: 'المدير المالي CFO', role: 'CFO', deviceBoundId: DEVICE_NODE_ID, geoLat: 13.5795, geoLng: 44.0209, geoRadiusKm: 500, workStart: '00:00', workEnd: '23:59', frozen: false, wipedAt: null, canView: true, canAdd: true, canEdit: true, canDelete: true, canPrint: true, canExportExcel: true, canSeeCostAndProfit: true, delegatedTo: '', delegateUntil: '', invoicesCount: 0, errorsCount: 0, onTimeCount: 1 }
     ];
     let chatMessages = [
@@ -3210,6 +3252,7 @@
     function buildShell() {
       if (document.getElementById('gc-app-shell')) return;
       addCss();
+      if (typeof window.__gcHideAnySplash === 'function') window.__gcHideAnySplash();
       const shell = document.createElement('div');
       shell.id = 'gc-app-shell';
       shell.innerHTML = `
@@ -3261,7 +3304,7 @@
 
       renderTab();
       runSelfHealingEngine(true);
-      addLog(t(`تم التشغيل على العقدة (${DEVICE_NODE_ID}) — إصدار الكاش v45.`, `Booted on node (${DEVICE_NODE_ID}) — cache v45.`), 'ok');
+      addLog(t(`تم التشغيل على العقدة (${DEVICE_NODE_ID}) — إصدار الكاش v46.`, `Booted on node (${DEVICE_NODE_ID}) — cache v46.`), 'ok');
     }
 
     function boot() {
@@ -3280,9 +3323,14 @@
       });
     }
 
+    window.__GC_FORCE_BOOT__ = boot;
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
     else boot();
-    setTimeout(boot, 600);
+    setTimeout(boot, 500);
+    setTimeout(function () {
+      if (typeof window.__gcHideAnySplash === 'function') window.__gcHideAnySplash();
+      if (!document.getElementById('gc-app-shell')) boot();
+    }, 1500);
   })(window, document);
   </script>
 </body>
