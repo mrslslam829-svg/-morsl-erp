@@ -3797,8 +3797,7 @@ function applyBusinessMode(modeId) {
           const val = cmdInp.value;
           cmdInp.value = '';
           handleAiCommandQuery(val);
-        }
-      });
+              });
       body.querySelector('#gc-ai-cmd-voice')?.addEventListener('click', (e) => {
         triggerVoiceForCommand(cmdInp, e.currentTarget, (txt, audioAttachment) => handleAiCommandQuery(txt, audioAttachment));
       });
@@ -3974,30 +3973,22 @@ function applyBusinessMode(modeId) {
       postInvoice: (isPos = false) => postCurrentInvoice(document.getElementById('gc-body') || document.body, isPos),
       syncNow,
       runAutopilot: runFullBusinessAutopilot,
-       runSelfHeal: () => runSelfHealingEngine(false),
-    askAi: handleAiCommandQuery,
-    kan: typeof GC_KAN !== 'undefined' ? GC_KAN : null
-  };
+      runSelfHeal: () => runSelfHealingEngine(false),
+      askAi: handleAiCommandQuery,
+      kan: typeof GC_KAN !== 'undefined' ? GC_KAN : null
+    };
 
-  if (document.readyState === 'complete' || document.readyState === 'interactive') {
-    setTimeout(bootNow, 300);
-  } else {
-    document.addEventListener('DOMContentLoaded', () => {
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
       setTimeout(bootNow, 300);
-    });
-  }
-window.addEventListener('online', () => { updateNetworkStatus(); });
-window.addEventListener('offline', () => { updateNetworkStatus(); });
-}})();
+    } else {
+      document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(bootNow, 300);
+      });
+    }
+
+    window.addEventListener('online', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
+    window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
 </script>
-<!-- سكريبت الطوارئ والربط النهائي الفوري -->
-<script>
-    (function () {
-      function gcForceHideSplashAndBoot() {
-        if (typeof window.__gcHideAnySplash === 'function') {
-          window.__gcHideAnySplash();
-        }
-        try {
           if (window.GC_SOVEREIGN_SUITE && typeof window.GC_SOVEREIGN_SUITE.boot === 'function') {
             window.GC_SOVEREIGN_SUITE.boot();
           }
