@@ -3797,6 +3797,7 @@ function applyBusinessMode(modeId) {
         }
       });
       body.querySelector('#gc-ai-cmd-voice')?.addEventListener('click', (e) => {
+          body.querySelector('#gc-ai-cmd-voice')?.addEventListener('click', (e) => {
         triggerVoiceForCommand(cmdInp, e.currentTarget, (txt, audioAttachment) => handleAiCommandQuery(txt, audioAttachment));
       });
       body.querySelector('#gc-ai-speak')?.addEventListener('click', () => {
@@ -4998,6 +4999,11 @@ function applyBusinessMode(modeId) {
       const savedId = localStorage.getItem(ACTIVE_TENANT_KEY);
       if (savedId) return String(savedId);
     } catch (_) {}
+    return 'DEFAULT_TENANT';
+  }
+})(window, document);
+</script>
+    
     return 'TENANT_MASTER_OWNER';
   }
 
