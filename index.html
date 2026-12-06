@@ -1997,7 +1997,7 @@ function applyBusinessMode(modeId) {
       const curList = getCurrencyList();
       const baseCur = ctrlState.defaultCurrency || 'YER';
       const baseRate = parseFloat(ctrlState.rates?.[baseCur]) || 1;
-      rootEl.innerHTML = `
+            rootEl.innerHTML = `
         <div class="gc-win">
           <div class="gc-wtitle"><span>💱 ${t('إدارة العملات وأسعار الصرف وفروق العملة', 'Currencies, Exchange Rates & FX')}</span><span>${escapeHtmlText(baseCur)}</span></div>
           <div class="gc-grid-form">
@@ -3497,9 +3497,11 @@ function applyBusinessMode(modeId) {
       });
       body.querySelector('#b-reconcile')?.addEventListener('click', () => {
         if (!enforceSupremeGuards('Bank Recon').ok) return;
-        D.bankLines.forEach((bl) => { bl.matched = true; });
+        d.bankLines.forEach((bl) => { bl.matched = true; });
         saveAll(); renderTab();
       });
+      body.querySelector('#b-imp-bank')?.addEventListener('click', () => openExcelImport('bank'));
+    }
       body.querySelector('#b-imp-bank')?.addEventListener('click', () => openExcelImport('bank'));
     }
 
