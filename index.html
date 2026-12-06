@@ -3797,7 +3797,7 @@ function applyBusinessMode(modeId) {
         }
       });
       body.querySelector('#gc-ai-cmd-voice')?.addEventListener('click', (e) => {
-          body.querySelector('#gc-ai-cmd-voice')?.addEventListener('click', (e) => {
+           body.querySelector('#gc-ai-cmd-voice')?.addEventListener('click', (e) => {
         triggerVoiceForCommand(cmdInp, e.currentTarget, (txt, audioAttachment) => handleAiCommandQuery(txt, audioAttachment));
       });
       body.querySelector('#gc-ai-speak')?.addEventListener('click', () => {
@@ -3985,8 +3985,9 @@ function applyBusinessMode(modeId) {
       });
     }
 
-        window.addEventListener('online', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
+    window.addEventListener('online', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
     window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
+    })();
 </script>
 <script>
     (function () {
@@ -4000,22 +4001,6 @@ function applyBusinessMode(modeId) {
         }
         try {
           var shell = document.getElementById('gc-app-shell');
-          if (shell && shell.children.length === 0 && window.GC_SOVEREIGN_SUITE) {
-            window.GC_SOVEREIGN_SUITE.boot();
-          }
-        } catch (_) {}
-      }
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', gcForceHideSplashAndBoot, { once: true });
-      } else {
-        gcForceHideSplashAndBoot();
-      }
-      window.addEventListener('load', function () {
-        gcForceHideSplashAndBoot();
-        setTimeout(gcForceHideSplashAndBoot, 250);
-        setTimeout(gcForceHideSplashAndBoot, 1000);
-      }, { once: true });
-    })();
   </script>
 </body>
 </html>
@@ -4089,134 +4074,7 @@ function applyBusinessMode(modeId) {
         { id: 'finishing_decor', ar: 'تشطيبات وديكور وتصميم داخلي', en: 'Finishing & Interior Design', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير ومستخلصات التشطيب', invLabelAr: 'مواد التشطيب والديكور', tabs: ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'inventory', 'reports', 'settings'] },
         { id: 'building_materials', ar: 'مواد بناء وحديد وأسمنت', en: 'Building Materials', partyAr: 'العميل / المقاول', partyEn: 'Client / Contractor', salesLabelAr: 'فواتير مواد البناء', invLabelAr: 'مخزون مواد البناء والحديد', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
         { id: 'real_estate_dev', ar: 'تطوير عقاري وبيع وحدات', en: 'Real Estate Development', partyAr: 'المشتري / المستثمر', partyEn: 'Buyer / Investor', salesLabelAr: 'عقود وفواتير الوحدات العقارية', invLabelAr: 'الوحدات والمشاريع العقارية', tabs: ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'assets', 'gl', 'reports', 'settings'] },
-        { id: 'property_mgmt', ar: 'إدارة أملاك وإيجارات عقارية', en: 'Property & Rental Management', partyAr: 'المستأجر / المالك', partyEn: 'Tenant / Owner', salesLabelAr: 'فواتير الإيجارات والرسوم', invLabelAr: 'الوحدات المؤجرة والصيانة', tabs: ['control', 'sales', 'vouchers', 'costcenters', 'assets', 'reports', 'settings'] },
-        { id: 'plumbing_electrical_works', ar: 'أعمال السباكة والكهرباء والتكييف', en: 'MEP & HVAC Works', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير أعمال التمديدات والتكييف', invLabelAr: 'قطع التمديدات والتكييف', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'costcenters', 'reports', 'settings'] },
-        { id: 'heavy_equipment_rental', ar: 'تأجير معدات ثقيلة وآليات', en: 'Heavy Equipment Rental', partyAr: 'العميل / المستأجر', partyEn: 'Client / Renter', salesLabelAr: 'فواتير تأجير المعدات', invLabelAr: 'المعدات والآليات وقطع الغيار', tabs: ['control', 'sales', 'purchases', 'assets', 'costcenters', 'vouchers', 'reports', 'settings'] },
-        { id: 'glass_aluminum', ar: 'ألمنيوم وزجاج وواجهات', en: 'Aluminum & Glass Works', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير الألمنيوم والزجاج', invLabelAr: 'قطاعات الألمنيوم والزجاج', tabs: ['control', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] },
-        { id: 'surveying_engineering', ar: 'مكتب هندسي واستشارات ومساحة', en: 'Engineering & Surveying', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير الأتعاب الهندسية', invLabelAr: 'المستلزمات الهندسية', tabs: ['control', 'sales', 'vouchers', 'costcenters', 'payroll', 'reports', 'settings'] },
-        { id: 'solar_energy_install', ar: 'أنظمة الطاقة الشمسية والبديلة', en: 'Solar Energy Systems', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير منظومات الطاقة الشمسية', invLabelAr: 'الألواح والبطاريات والإنفرتر', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] }
-      ]
-    },
-    {
-      id: 'manufacturing',
-      ar: 'المصانع والإنتاج',
-      en: 'Manufacturing & Production',
-      activities: [
-        { id: 'general_factory', ar: 'مصنع عام وخطوط إنتاج', en: 'General Manufacturing', partyAr: 'العميل / الموزع', partyEn: 'Client / Distributor', salesLabelAr: 'فواتير مبيعات المصنع', invLabelAr: 'المواد الخام والمنتجات التامة', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'costcenters', 'payroll', 'assets', 'gl', 'reports', 'settings'] },
-        { id: 'plastic_packaging', ar: 'مصنع بلاستيك وتغليف وأكياس', en: 'Plastics & Packaging Factory', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير التغليف والبلاستيك', invLabelAr: 'الحبيبات والمواد الخام والتغليف', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'costcenters', 'reports', 'settings'] },
-        { id: 'water_beverages_factory', ar: 'مصنع مياه ومشروبات', en: 'Water & Beverage Factory', partyAr: 'العميل / الموزع', partyEn: 'Client / Distributor', salesLabelAr: 'فواتير المياه والمشروبات', invLabelAr: 'مواد التعبئة والمنتجات', tabs: ['control', 'manufacturing', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'wood_carpentry_factory', ar: 'مصنع أخشاب ونجارة وأثاث', en: 'Wood & Carpentry Factory', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير المنتجات الخشبية', invLabelAr: 'الأخشاب والإكسسوارات والمنتجات', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'costcenters', 'reports', 'settings'] },
-        { id: 'metal_steel_fab', ar: 'تشكيل معادن وحدادة صناعية', en: 'Metal & Steel Fabrication', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير التصنيع المعدني', invLabelAr: 'الحديد والمعادن والمستهلكات', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'costcenters', 'reports', 'settings'] },
-        { id: 'detergents_chemicals', ar: 'مصنع منظفات ومواد كيميائية', en: 'Detergents & Chemicals', partyAr: 'العميل / الموزع', partyEn: 'Client / Distributor', salesLabelAr: 'فواتير المنظفات', invLabelAr: 'المواد الكيميائية والعبوات', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'food_processing_plant', ar: 'مصنع أغذية وتعليب وتجميد', en: 'Food Processing Plant', partyAr: 'العميل / السوق', partyEn: 'Client / Market', salesLabelAr: 'فواتير المنتجات الغذائية', invLabelAr: 'المواد الغذائية والتشغيلات FEFO', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'printing_press', ar: 'مطبعة وتغليف ورق وطباعة', en: 'Printing & Packaging Press', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير الطباعة والتصميم', invLabelAr: 'الورق والأحبار ومواد الطباعة', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'textile_sewing_plant', ar: 'معمل خياطة وتفصيل وإنتاج ملابس', en: 'Garment & Textile Production', partyAr: 'العميل / التاجر', partyEn: 'Client / Merchant', salesLabelAr: 'فواتير الطلبات والإنتاج', invLabelAr: 'الأقمشة والخيوط والمنتجات', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'payroll', 'reports', 'settings'] },
-        { id: 'marble_stone_factory', ar: 'معمل رخام وحجر وجرانيت', en: 'Marble & Stone Factory', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير الرخام والحجر', invLabelAr: 'البلوكات والألواح والمخزون', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'costcenters', 'reports', 'settings'] }
-      ]
-    },
-    {
-      id: 'logistics',
-      ar: 'النقل والشحن',
-      en: 'Transport & Logistics',
-      activities: [
-        { id: 'freight_shipping', ar: 'شحن بري وبحري وجوي وتخليص', en: 'Freight & Customs Clearance', partyAr: 'العميل / الشاحن', partyEn: 'Client / Shipper', salesLabelAr: 'فواتير الشحن والتخليص', invLabelAr: 'مواد الشحن واللوازم', tabs: ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'assets', 'gl', 'reports', 'settings'] },
-        { id: 'delivery_courier', ar: 'شركة توصيل وطلبات (Courier)', en: 'Courier & Last-Mile Delivery', partyAr: 'العميل / المتجر', partyEn: 'Client / Merchant', salesLabelAr: 'فواتير التوصيل والطرود', invLabelAr: 'لوازم التغليف والتوصيل', tabs: ['control', 'sales', 'vouchers', 'payroll', 'costcenters', 'reports', 'settings'] },
-        { id: 'warehousing_3pl', ar: 'مستودعات لوجستية وتخزين (3PL)', en: '3PL Warehousing & Storage', partyAr: 'العميل المودع', partyEn: 'Storage Client', salesLabelAr: 'فواتير التخزين والخدمات اللوجستية', invLabelAr: 'المستودعات والأصناف المخزنة', tabs: ['control', 'sales', 'inventory', 'vouchers', 'costcenters', 'reports', 'settings'] },
-        { id: 'car_rental', ar: 'تأجير سيارات ومركبات', en: 'Car Rental Fleet', partyAr: 'المستأجر / العميل', partyEn: 'Renter / Client', salesLabelAr: 'فواتير وعقود تأجير السيارات', invLabelAr: 'المركبات وقطع الغيار', tabs: ['control', 'sales', 'vouchers', 'assets', 'costcenters', 'reports', 'settings'] },
-        { id: 'passenger_transport', ar: 'نقل ركاب وحافلات ورحلات', en: 'Passenger Transport', partyAr: 'الراكب / الجهة', partyEn: 'Passenger / Client', salesLabelAr: 'فواتير الرحلات والنقل', invLabelAr: 'الوقود والصيانة وقطع الغيار', tabs: ['control', 'sales', 'purchases', 'assets', 'payroll', 'reports', 'settings'] },
-        { id: 'moving_packing', ar: 'نقل عفش وتغليف منازل', en: 'Moving & Relocation', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير نقل العفش والتغليف', invLabelAr: 'مواد التغليف والكراتين', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'fuel_station', ar: 'محطة وقود ومحروقات', en: 'Fuel & Gas Station', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'نقطة مبيعات الوقود POS', salesLabelAr: 'فواتير الوقود والزيوت', invLabelAr: 'خزانات الوقود والزيوت', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'cold_chain_logistics', ar: 'نقل مبرد وسلاسل تبريد', en: 'Cold-Chain Logistics', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير النقل المبرد', invLabelAr: 'مواد التبريد والتشغيلات', tabs: ['control', 'sales', 'purchases', 'inventory', 'assets', 'reports', 'settings'] },
-        { id: 'marine_services', ar: 'خدمات بحرية وموانئ وقوارب', en: 'Marine & Port Services', partyAr: 'العميل / السفينة', partyEn: 'Client / Vessel', salesLabelAr: 'فواتير الخدمات البحرية', invLabelAr: 'معدات ولوازم بحرية', tabs: ['control', 'sales', 'purchases', 'assets', 'vouchers', 'reports', 'settings'] },
-        { id: 'fleet_dispatch', ar: 'إدارة أسطول وتوزيع إقليمي', en: 'Fleet & Regional Distribution', partyAr: 'العميل / الفرع', partyEn: 'Client / Branch', salesLabelAr: 'فواتير التوزيع والنقل', invLabelAr: 'مخزون التوزيع والمركبات', tabs: ['control', 'sales', 'purchases', 'inventory', 'assets', 'costcenters', 'reports', 'settings'] }
-      ]
-    },
-    {
-      id: 'education',
-      ar: 'التعليم والتدريب',
-      en: 'Education & Training',
-      activities: [
-        { id: 'private_school', ar: 'مدرسة أهلية وحضانة', en: 'Private School & Kindergarten', partyAr: 'ولي الأمر / الطالب', partyEn: 'Guardian / Student', salesLabelAr: 'فواتير الرسوم الدراسية', invLabelAr: 'الكتب والزي والمستلزمات', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
-        { id: 'training_center', ar: 'معهد تدريب وتطوير مهني', en: 'Training & Skill Center', partyAr: 'المتدرب / الجهة', partyEn: 'Trainee / Sponsor', salesLabelAr: 'فواتير الدورات التدريبية', invLabelAr: 'الحقائب التدريبية والمواد', tabs: ['control', 'sales', 'vouchers', 'payroll', 'reports', 'settings'] },
-        { id: 'language_institute', ar: 'معهد لغات وحاسوب', en: 'Languages & IT Institute', partyAr: 'الطالب / المتدرب', partyEn: 'Student / Trainee', salesLabelAr: 'فواتير المستويات والاختبارات', invLabelAr: 'المناهج والكتب التعليمية', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
-        { id: 'university_college', ar: 'كلية أو جامعة أو أكاديمية', en: 'College / Academy', partyAr: 'الطالب', partyEn: 'Student', salesLabelAr: 'فواتير الساعات والرسوم الأكاديمية', invLabelAr: 'المستلزمات الأكاديمية والمختبرات', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'costcenters', 'gl', 'reports', 'settings'] },
-        { id: 'quran_tahfeez', ar: 'حلقات ومراكز تحفيظ وتعليم', en: 'Quran & Study Centers', partyAr: 'الطالب / ولي الأمر', partyEn: 'Student / Guardian', salesLabelAr: 'إيصالات وفواتير المركز', invLabelAr: 'المصاحف والكتب والمستلزمات', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
-        { id: 'sports_academy', ar: 'أكاديمية رياضية وتدريب ناشئين', en: 'Sports Academy', partyAr: 'المشترك / اللاعب', partyEn: 'Member / Player', salesLabelAr: 'فواتير الاشتراكات الرياضية', invLabelAr: 'المعدات والملابس الرياضية', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
-        { id: 'driving_school', ar: 'مدرسة تعليم قيادة السيارات', en: 'Driving School', partyAr: 'المتدرب', partyEn: 'Student Driver', salesLabelAr: 'فواتير رخص وتدريب القيادة', invLabelAr: 'المركبات والمواد التدريبية', tabs: ['control', 'sales', 'vouchers', 'assets', 'payroll', 'reports', 'settings'] },
-        { id: 'elearning_platform', ar: 'منصة تعليم إلكتروني وحقائب', en: 'E-Learning & Courses', partyAr: 'المشترك / الطالب', partyEn: 'Subscriber / Student', salesLabelAr: 'فواتير الباقات التعليمية', invLabelAr: 'المواد والمحتوى التعليمي', tabs: ['control', 'sales', 'vouchers', 'reports', 'settings'] },
-        { id: 'nursery_daycare', ar: 'حضانات أطفال ورعاية مبكرة', en: 'Child Daycare Center', partyAr: 'ولي الأمر', partyEn: 'Parent', salesLabelAr: 'فواتير اشتراكات الحضانة', invLabelAr: 'مستلزمات الأطفال والأنشطة', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
-        { id: 'exam_prep_center', ar: 'مركز دروس تقوية وتحضير اختبارات', en: 'Tutoring & Exam Prep', partyAr: 'الطالب / ولي الأمر', partyEn: 'Student / Parent', salesLabelAr: 'فواتير الحصص والدورات', invLabelAr: 'المذكرات والملخصات', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] }
-      ]
-    },
-    {
-      id: 'hospitality',
-      ar: 'الفنادق والضيافة',
-      en: 'Hotels & Hospitality',
-      activities: [
-        { id: 'hotel_resort', ar: 'فندق ومنتجع سياحي', en: 'Hotel & Resort', partyAr: 'النزيل / العميل', partyEn: 'Guest / Client', salesLabelAr: 'فواتير الإقامة والغرف', invLabelAr: 'مستلزمات الغرف والضيافة', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'payroll', 'assets', 'reports', 'settings'] },
-        { id: 'furnished_apartments', ar: 'شقق مفروشة ووحدات فندقية', en: 'Furnished Apartments', partyAr: 'النزيل / المستأجر', partyEn: 'Guest / Tenant', salesLabelAr: 'فواتير الإقامة والشقق', invLabelAr: 'مخزون الوحدات والنظافة', tabs: ['control', 'sales', 'vouchers', 'inventory', 'assets', 'reports', 'settings'] },
-        { id: 'chalets_resorts_rental', ar: 'شاليهات واستراحات وقاعات مناسبات', en: 'Chalets & Event Halls', partyAr: 'العميل / الحاجز', partyEn: 'Client / Booker', salesLabelAr: 'فواتير حجوزات الشاليهات والقاعات', invLabelAr: 'مستلزمات الضيافة والصيانة', tabs: ['control', 'sales', 'vouchers', 'inventory', 'assets', 'reports', 'settings'] },
-        { id: 'travel_tourism_agency', ar: 'وكالة سفر وسياحة وتذاكر', en: 'Travel & Tourism Agency', partyAr: 'المسافر / العميل', partyEn: 'Traveler / Client', salesLabelAr: 'فواتير التذاكر والباقات السياحية', invLabelAr: 'الخدمات والباقات السياحية', tabs: ['control', 'sales', 'purchases', 'vouchers', 'gl', 'reports', 'settings'] },
-        { id: 'spa_wellness_club', ar: 'نادي صحي وسبا ومسابح', en: 'Health Club & Spa', partyAr: 'العضو / العميل', partyEn: 'Member / Client', salesLabelAr: 'فواتير العضويات والخدمات الصحية', invLabelAr: 'مستلزمات النادي والسبا', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
-        { id: 'barbershop_salon', ar: 'صالون حلاقة وتجميل وعناية', en: 'Barber Shop & Beauty Salon', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الصالون والخدمات POS', salesLabelAr: 'فواتير الخدمات والعناية', invLabelAr: 'منتجات العناية والصالون', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'payroll', 'reports', 'settings'] },
-        { id: 'laundry_dryclean', ar: 'مغسلة ملابس وبخار وتنظيف', en: 'Laundry & Dry Cleaning', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المغسلة POS', salesLabelAr: 'فواتير الغسيل والكوي', invLabelAr: 'المنظفات ومستلزمات الغسيل', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'car_wash_detailing', ar: 'مغسلة سيارات وتلميع وعناية', en: 'Car Wash & Detailing', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير مغسلة السيارات POS', salesLabelAr: 'فواتير غسيل وتلميع السيارات', invLabelAr: 'مواد الغسيل والتلميع', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'entertainment_kids_zone', ar: 'ملاهي وألعاب أطفال وترفيه', en: 'Kids Entertainment & Arcades', partyAr: 'العميل / الزائر', partyEn: 'Guest / Visitor', posLabelAr: 'كاشير التذاكر والألعاب POS', salesLabelAr: 'فواتير الألعاب والترفيه', invLabelAr: 'مستلزمات الألعاب والجوائز', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'assets', 'reports', 'settings'] },
-        { id: 'guesthouse_hostel', ar: 'نزل ضيافة ومبيت مسافرين', en: 'Guest House & Hostel', partyAr: 'النزيل', partyEn: 'Guest', salesLabelAr: 'فواتير المبيت والضيافة', invLabelAr: 'مخزون النزل والخدمات', tabs: ['control', 'sales', 'vouchers', 'inventory', 'reports', 'settings'] }
-      ]
-    },
-    {
-      id: 'workshops',
-      ar: 'الورش والصيانة',
-      en: 'Workshops & Maintenance',
-      activities: [
-        { id: 'auto_repair_workshop', ar: 'ورشة ميكانيكا وصيانة سيارات', en: 'Auto Repair Workshop', partyAr: 'العميل / صاحب المركبة', partyEn: 'Vehicle Owner', salesLabelAr: 'فواتير الصيانة وقطع الغيار', invLabelAr: 'قطع الغيار والزيوت والمستهلكات', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'payroll', 'reports', 'settings'] },
-        { id: 'auto_spare_parts', ar: 'قطع غيار سيارات وزيوت وفلاتر', en: 'Auto Spare Parts & Oils', partyAr: 'العميل / الورشة', partyEn: 'Client / Workshop', posLabelAr: 'كاشير قطع الغيار POS', salesLabelAr: 'فواتير قطع الغيار', invLabelAr: 'مخزون قطع الغيار والزيوت', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'ac_appliance_repair', ar: 'صيانة مكيفات وأجهزة منزلية', en: 'AC & Appliance Repair', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير الصيانة والتركيب', invLabelAr: 'قطع الغيار وأدوات الصيانة', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'car_body_paint', ar: 'سمكرة ودهان وتنجيد سيارات', en: 'Auto Body & Paint Shop', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير السمكرة والدهان', invLabelAr: 'البويات ومواد السمكرة', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'tire_alignment_shop', ar: 'إطارات وترصيص وميزان مركبات', en: 'Tires & Wheel Alignment', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الإطارات POS', salesLabelAr: 'فواتير الإطارات والخدمات', invLabelAr: 'مخزون الإطارات والجنوط', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'welding_iron_workshop', ar: 'ورشة حدادة ولحام وأبواب', en: 'Metal & Welding Workshop', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير الحدادة والأبواب', invLabelAr: 'الحديد واللحام والإكسسوارات', tabs: ['control', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] },
-        { id: 'carpentry_workshop', ar: 'منجرة خشب وأبواب وغرف', en: 'Woodworking & Carpentry Shop', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير النجارة والأخشاب', invLabelAr: 'الأخشاب والدهانات والمفصلات', tabs: ['control', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] },
-        { id: 'generator_motor_repair', ar: 'صيانة مولدات وديناموهات ومحركات', en: 'Generators & Motors Repair', partyAr: 'العميل / المنشأة', partyEn: 'Client / Facility', salesLabelAr: 'فواتير صيانة المولدات والمحركات', invLabelAr: 'قطع الغيار والملفات والزيوت', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'facility_maintenance', ar: 'عقود صيانة وتشغيل منشآت', en: 'Facility Maintenance Contracts', partyAr: 'العميل / المنشأة', partyEn: 'Client / Facility', salesLabelAr: 'فواتير عقود الصيانة والتشغيل', invLabelAr: 'مواد الصيانة والتشغيل', tabs: ['control', 'sales', 'purchases', 'inventory', 'costcenters', 'payroll', 'reports', 'settings'] },
-        { id: 'key_lock_service', ar: 'نسخ مفاتيح وأقفال وريموتات', en: 'Locks, Keys & Remotes', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المفاتيح والأقفال POS', salesLabelAr: 'فواتير المفاتيح والأقفال', invLabelAr: 'الأقفال والمفاتيح والبطاريات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] }
-      ]
-    },
-    {
-      id: 'electronics',
-      ar: 'الجوالات والإلكترونيات',
-      en: 'Mobile & Electronics',
-      activities: [
-        { id: 'mobile_shop_repair', ar: 'جوالات وصيانة وإكسسوارات', en: 'Mobile Phones & Repair', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الجوالات والصيانة POS', salesLabelAr: 'فواتير الجوالات والصيانة', invLabelAr: 'الجوالات والإكسسوارات والقطع', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'computer_laptop_store', ar: 'حواسيب ولابتوبات وشبكات', en: 'Computers, Laptops & Networks', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الحواسيب والشبكات POS', salesLabelAr: 'فواتير الحواسيب والشبكات', invLabelAr: 'الأجهزة والقطع والشبكات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'home_appliances_store', ar: 'أجهزة كهربائية ومنزلية وشاشات', en: 'Home Appliances & TVs', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير الأجهزة المنزلية', invLabelAr: 'مخزون الأجهزة الكهربائية', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'cctv_security_systems', ar: 'كاميرات مراقبة وأنظمة أمنية', en: 'CCTV & Security Systems', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير الأنظمة الأمنية والتركيب', invLabelAr: 'الكاميرات والكوابل والأجهزة', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'gaming_console_shop', ar: 'ألعاب إلكترونية وبلايستيشن', en: 'Gaming & Consoles', partyAr: 'العميل / اللاعب', partyEn: 'Customer / Gamer', posLabelAr: 'كاشير الألعاب والبطاقات POS', salesLabelAr: 'فواتير الألعاب والملحقات', invLabelAr: 'الأجهزة والألعاب والإكسسوارات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'audio_lighting_studio', ar: 'صوتيات وإضاءة وتجهيز استوديوهات', en: 'Audio, Lighting & Studio Gear', partyAr: 'العميل / الجهة', partyEn: 'Client / Venue', salesLabelAr: 'فواتير الصوتيات والإضاءة', invLabelAr: 'معدات الصوت والإضاءة', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'printer_toner_store', ar: 'طابعات وأحبار ومستلزمات تصوير', en: 'Printers, Toners & Imaging', partyAr: 'العميل / الجهة', partyEn: 'Client / Office', posLabelAr: 'كاشير الطابعات والأحبار POS', salesLabelAr: 'فواتير الطابعات والأحبار', invLabelAr: 'الطابعات والأحبار والورق', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'smart_home_iot', ar: 'المنزل الذكي والتحكم الإلكتروني', en: 'Smart Home & Automation', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير المنزل الذكي والتركيب', invLabelAr: 'أجهزة وحساسات المنزل الذكي', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'telecom_services_shop', ar: 'خدمات اتصالات وباقات وشرائح', en: 'Telecom & Recharge Services', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'نقطة خدمات الاتصالات POS', salesLabelAr: 'فواتير الخدمات والباقات', invLabelAr: 'الشرائح والبطاقات واللوازم', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'electronics_wholesale', ar: 'تجارة جملة للإلكترونيات والقطع', en: 'Electronics Wholesale', partyAr: 'العميل / التاجر', partyEn: 'Wholesale Client', salesLabelAr: 'فواتير الجملة للإلكترونيات', invLabelAr: 'مخزون الجملة للإلكترونيات', tabs: ['control', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'gl', 'reports', 'settings'] }
-      ]
-    },
-    {
-      id: 'agriculture',
-      ar: 'الزراعة والثروة الحيوانية',
-      en: 'Agriculture & Livestock',
-      activities: [
-        { id: 'agri_supplies_seeds', ar: 'مستلزمات زراعية وبذور وأسمدة', en: 'Agricultural Supplies & Seeds', partyAr: 'المزارع / العميل', partyEn: 'Farmer / Client', posLabelAr: 'كاشير المستلزمات الزراعية POS', salesLabelAr: 'فواتير الأسمدة والبذور', invLabelAr: 'الأسمدة والبذور والمبيدات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'poultry_farm', ar: 'مزرعة دواجن وإنتاج بيض ولحوم', en: 'Poultry Farm', partyAr: 'العميل / الموزع', partyEn: 'Client / Distributor', salesLabelAr: 'فواتير مبيعات الدواجن والبيض', invLabelAr: 'الأعلاف واللقاحات والإنتاج', tabs: ['control', 'sales', 'purchases', 'inventory', 'costcenters', 'payroll', 'reports', 'settings'] },
-        { id: 'livestock_farm', ar: 'مزرعة مواشي وأغنام وإبل', en: 'Livestock Farm', partyAr: 'العميل / التاجر', partyEn: 'Client / Trader', salesLabelAr: 'فواتير المواشي والإنتاج', invLabelAr: 'الأعلاف والرعاية والمواشي', tabs: ['control', 'sales', 'purchases', 'inventory', 'costcenters', 'assets', 'reports', 'settings'] },
-        { id: 'fodder_feed_mill', ar: 'أعلاف ومطاحن وحبوب', en: 'Animal Feed & Grains', partyAr: 'العميل / المزرعة', partyEn: 'Client / Farm', posLabelAr: 'كاشير الأعلاف والحبوب POS', salesLabelAr: 'فواتير الأعلاف والحبوب', invLabelAr: 'مخزون الأعلاف والحبوب', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] },
-        { id: 'irrigation_systems', ar: 'أنظمة ري وتنقيط ومضخات زراعية', en: 'Irrigation & Farm Pumps', partyAr: 'المزارع / المشروع', partyEn: 'Farmer / Project', salesLabelAr: 'فواتير أنظمة الري والمضخات', invLabelAr: 'الأنابيب والمضخات والوصلات', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'greenhouse_nursery', ar: 'مشاتل وبيوت محمية ونباتات', en: 'Nursery & Greenhouses', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المشتل والنباتات POS', salesLabelAr: 'فواتير الشتلات والنباتات', invLabelAr: 'الشتلات والأصص والتربة', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'honey_apiary', ar: 'مناحل عسل ومنتجات نحل', en: 'Honey & Apiary', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير العسل ومنتجات النحل POS', salesLabelAr: 'فواتير العسل ومنتجات النحل', invLabelAr: 'أصناف العسل والعبوات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'fish_aquaculture', ar: 'أسماك ومزارع سمكية وأحياء بحرية', en: 'Fisheries & Aquaculture', partyAr: 'العميل / السوق', partyEn: 'Client / Market', salesLabelAr: 'فواتير الأسماك والأحياء البحرية', invLabelAr: 'الأعلاف والمستلزمات والإنتاج', tabs: ['control', 'sales', 'purchases', 'inventory', 'costcenters', 'reports', 'settings'] },
-        { id: 'dates_produce_trading', ar: 'تجارة تمور ومحاصيل زراعية', en: 'Dates & Produce Trading', partyAr: 'العميل / التاجر', partyEn: 'Client / Trader', salesLabelAr: 'فواتير التمور والمحاصيل', invLabelAr: 'مخزون التمور والمحاصيل', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'dairy_farm', ar: 'مزرعة ألبان ومنتجات ألبان', en: 'Dairy Farm & Products', partyAr: 'العميل / الموزع', partyEn: 'Client / Distributor', salesLabelAr: 'فواتير الألبان ومنتجاتها', invLabelAr: 'الأعلاف والتشغيلات والمنتجات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] }
-      ]
-    },
-    {
+        { id: 'property_mgmt', ar: 'إدارة أملاك وإيجارات     
       id: 'services',
       ar: 'الخدمات والأعمال',
       en: 'Services & Business',
