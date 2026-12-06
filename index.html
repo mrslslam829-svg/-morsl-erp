@@ -281,7 +281,8 @@
     let activeSilenceRafId = null;
     let isVoiceRecordingNow = false;
     let isSpeakingNow = false;
-    let lastSpokenSentence = '';
+    let speechQueue = [];
+    let speechSessionId = 0;
     let lastSentQueryText = '';
     let lastSentQueryAt = 0;
 
@@ -341,6 +342,12 @@
     };
 
     const t = (ar, en) => (ctrlState.lang === 'en' ? en : ar);
+
+    function sanitizeManualPhrase(str = '') {
+      return String(str || '')
+        .replace(/الفتحة\s*اليدوية/g, 'الفاتورة اليدوية بنجاح')
+        .replace(/الفتحه\s*اليدويه/g, 'الفاتورة اليدوية بنجاح');
+    }
 
     function dispatchGcEvent(eventName, detail = {}) {
       try {
@@ -406,11 +413,11 @@
     }
 
     function stripBoldMarks(str = '') {
-      return String(str).replace(/\*\*/g, '').trim();
+      return sanitizeManualPhrase(String(str)).replace(/\*\*/g, '').trim();
     }
 
     function escapeHtmlText(str = '') {
-      return String(str ?? '')
+      return sanitizeManualPhrase(String(str ?? ''))
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
@@ -432,6 +439,8 @@
     }
 
     function cancelAllSpeech() {
+      speechSessionId++;
+      speechQueue = [];
       isSpeakingNow = false;
       try {
         if ('speechSynthesis' in window) {
@@ -466,34 +475,60 @@
       } catch (_) {}
     }
 
-    function speakSingleSentence(txt = '', forceSpeak = false) {
-      if (isVoiceRecordingNow && !forceSpeak) return;
-
-      const cleanSource = stripBoldMarks(String(txt || ''))
-        .replace(/\[[^\]]+\]/g, '')
+    function splitIntoNaturalSentences(cleanText = '') {
+      const normalized = String(cleanText || '')
         .replace(/\s+/g, ' ')
         .trim();
+      if (!normalized) return [];
 
-      if (!cleanSource) {
-        if (forceSpeak) {
-          addLog(t('لا يوجد نص للنطق في الرد.', 'No text available to speak.'), 'warn');
+      const rawChunks = normalized
+        .split(/(?<=[.!?؟!؛;…\n])\s+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const result = [];
+      for (const chunk of rawChunks) {
+        if (chunk.length <= 240) {
+          result.push(chunk);
+        } else {
+          const subParts = chunk.split(/(?<=[،,])\s+/).map((s) => s.trim()).filter(Boolean);
+          let current = '';
+          for (const sp of subParts) {
+            if ((current + ' ' + sp).trim().length <= 240) {
+              current = current ? `${current} ${sp}` : sp;
+            } else {
+              if (current) result.push(current);
+              if (sp.length <= 240) {
+                current = sp;
+              } else {
+                for (let i = 0; i < sp.length; i += 230) {
+                  result.push(sp.slice(i, i + 230).trim());
+                }
+                current = '';
+              }
+            }
+          }
+          if (current) result.push(current);
         }
+      }
+      return result.filter(Boolean);
+    }
+
+    function speakSentenceFromQueue(sessionId, isFirstChunk) {
+      if (sessionId !== speechSessionId) return;
+      if (!speechQueue.length) {
+        isSpeakingNow = false;
         return;
       }
 
-      const parts = cleanSource
-        .split(/(?<=[.!?؟!])\s+|(?<=\n)/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      let sentence = parts[0] || cleanSource;
-      if (sentence.length > 260) {
-        sentence = sentence.slice(0, 257).trim() + '.';
+      const nextSentence = speechQueue.shift();
+      if (!nextSentence) {
+        speakSentenceFromQueue(sessionId, false);
+        return;
       }
 
-      if (!forceSpeak && sentence === lastSpokenSentence) return;
-      lastSpokenSentence = sentence;
-
       if (!('speechSynthesis' in window)) {
+        isSpeakingNow = false;
         highlightSpeakButtonIfFallback();
         addLog(t('المتصفح لا يدعم النطق الصوتي؛ اضغط زر النطق البارز.', 'Speech synthesis not supported; use highlighted speak button.'), 'warn');
         return;
@@ -503,9 +538,8 @@
         if (window.speechSynthesis.paused) {
           window.speechSynthesis.resume();
         }
-        window.speechSynthesis.cancel();
 
-        const utterance = new SpeechSynthesisUtterance(sentence);
+        const utterance = new SpeechSynthesisUtterance(nextSentence);
         const isAr = ctrlState.lang !== 'en';
         utterance.lang = isAr ? 'ar-SA' : 'en-US';
         utterance.rate = 1;
@@ -524,20 +558,29 @@
 
         let startedFlag = false;
         utterance.onstart = () => {
+          if (sessionId !== speechSessionId) return;
           startedFlag = true;
           isSpeakingNow = true;
-          addLog(t('جاري نطق الرد تلقائياً...', 'Speaking reply automatically...'), 'info');
         };
         utterance.onend = () => {
-          isSpeakingNow = false;
-          setTimeout(() => {
-            lastSpokenSentence = '';
-          }, 1200);
+          if (sessionId !== speechSessionId) return;
+          if (speechQueue.length > 0) {
+            speakSentenceFromQueue(sessionId, false);
+          } else {
+            isSpeakingNow = false;
+          }
         };
         utterance.onerror = (ev) => {
-          isSpeakingNow = false;
+          if (sessionId !== speechSessionId) return;
           const code = ev?.error || 'unknown';
-          if (code !== 'interrupted' && code !== 'canceled') {
+          if (code === 'interrupted' || code === 'canceled') {
+            isSpeakingNow = false;
+            return;
+          }
+          if (speechQueue.length > 0) {
+            speakSentenceFromQueue(sessionId, false);
+          } else {
+            isSpeakingNow = false;
             highlightSpeakButtonIfFallback();
             addLog(t(`تعذر النطق التلقائي (${code}) — اضغط زر النطق البارز.`, `Auto-speech failed (${code}) — tap highlighted speak button.`), 'warn');
           }
@@ -545,16 +588,50 @@
 
         window.speechSynthesis.speak(utterance);
 
-        setTimeout(() => {
-          if (!startedFlag && !isSpeakingNow) {
-            highlightSpeakButtonIfFallback();
-          }
-        }, 900);
+        if (isFirstChunk) {
+          setTimeout(() => {
+            if (sessionId === speechSessionId && !startedFlag && !isSpeakingNow && speechQueue.length === 0) {
+              highlightSpeakButtonIfFallback();
+            }
+          }, 1200);
+        }
       } catch (err) {
+        if (sessionId !== speechSessionId) return;
         isSpeakingNow = false;
         highlightSpeakButtonIfFallback();
         addLog(t(`خطأ في النطق (${err?.message || err}) — اضغط زر النطق البارز.`, `Speech error (${err?.message || err}) — tap highlighted speak button.`), 'warn');
       }
+    }
+
+    function speakSingleSentence(txt = '', forceSpeak = false) {
+      if (isVoiceRecordingNow && !forceSpeak) return;
+
+      const cleanSource = stripBoldMarks(String(txt || ''))
+        .replace(/\[[^\]]+\]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (!cleanSource) {
+        if (forceSpeak) {
+          addLog(t('لا يوجد نص للنطق في الرد.', 'No text available to speak.'), 'warn');
+        }
+        return;
+      }
+
+      const sentences = splitIntoNaturalSentences(cleanSource);
+      if (!sentences.length) return;
+
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (_) {}
+
+      const currentSession = ++speechSessionId;
+      speechQueue = sentences;
+      isSpeakingNow = true;
+      addLog(t('جاري نطق الرد كاملاً جملةً تلو الأخرى...', 'Speaking full reply sentence by sentence...'), 'info');
+      speakSentenceFromQueue(currentSession, true);
     }
 
     function isDuplicateRecentQuery(text = '') {
@@ -578,21 +655,31 @@
       return 'gemini-3.5-flash-lite';
     }
 
+    function buildInventoryCatalogSummary() {
+      const d = getDb();
+      if (!d.items.length) return 'المخزون فارغ حالياً.';
+      return d.items.map((it) =>
+        `[${it.sku}] الاسم: "${it.name}" | الكمية المتاحة: ${it.qty ?? 0} ${it.unit || ''} | سعر البيع: ${it.price ?? 0} | التكلفة WAC: ${it.avgCost ?? 0}`
+      ).join(' ; ');
+    }
+
     function buildExpertSystemPrompt(contextSummary = '') {
       const d = getDb();
       const tabList = [
         ...TABS.map((x) => `${x.id} (${x.ar})`),
         'sovereign (غرفة القيادة السيادية)'
       ].join('، ');
+      const catalogText = buildInventoryCatalogSummary();
       return [
         'أنت الذكاء الاصطناعي الشامل والعقل التنفيذي ومساعد "كن" (KAN) ومهندس الصيانة الذاتية لمنظومة "الحاسوب العالمي" (Global Computer Cloud ERP).',
-        'تتحدث وتناقش وتجيب بحرية ومرونة عالية في كل مجالات الحياة: استشارات، ثقافة، نكتة، تجارة، إدارة، محاسبة، هندسة برمجيات، وتحليل عام شامل دون ردود جامدة أو متكررة.',
-        'لديك تحكم كامل ومباشر بالنظام عند الحاجة: يمكنك فتح أي تبويب، إضافة أصناف أو فواتير، تعديل الإعدادات، تشغيل الصيانة الذاتية، أو إنشاء جداول وإضافات حية تظهر فوراً داخل المحادثة.',
+        'تتحدث وتناقش وتجيب بحرية ومرونة عالية في كل مجالات الحياة: استشارات، ثقافة، نكتة، تجارة، إدارة، محاسبة، هندسة برمجيات، وتحليل عام شامل، ويمكنك صياغة ردودك بأسلوب حواري واضح ومباشر (سؤال وجواب أو حديث بين اثنين) عند الحاجة.',
+        'قاعدة صارمة للفواتير والمخزون: ممنوع منعاً باتاً اختراع أسعار أو كميات أو أصناف غير موجودة في المخزون الفعلي! عند طلب إنشاء فاتورة مبيعات أو شراء، طابق اسم الصنف مع المخزون الفعلي أدناه، واستخدم سعر البيع أو التكلفة الفعلي، وحدد نوع الدفع (نقد أو آجل)، واخصم الكمية الفعلية. وإذا لم يجد الصنف في المخزون فلا تخترع بيانات، بل قل للمستخدم حرفياً: "الصنف غير موجود في المخزن، هل أضيفه أولاً أم تحدد اسماً آخر؟".',
+        `الأصناف الفعلية في المخزون الآن: ${catalogText}`,
         `التبويبات المتاحة في النظام: ${tabList}.`,
         'إذا أردت تنفيذ إجراء حي مع ردك، يمكنك تضمين وسوم اختيارية في ردك:',
-        '- لفتح شاشة: [OPEN_TAB:معرف_التبويب] (مثال: [OPEN_TAB:inventory] أو [OPEN_TAB:coa]).',
+        '- لفتح شاشة: [OPEN_TAB:معرف_التبويب].',
         '- لإضافة صنف للمخزون: [ADD_ITEM:{"name":"اسم الصنف","qty":10,"avgCost":2000,"price":2500}].',
-        '- لتسجيل فاتورة مبيعات: [ADD_SALE:{"partyName":"اسم العميل","amount":5000,"itemName":"دقيق أبيض"}].',
+        '- لتسجيل فاتورة مبيعات حقيقية من المخزون: [ADD_SALE:{"itemName":"اسم الصنف الموجود في المخزون","qty":1,"paymentMethod":"نقد","partyName":"اسم العميل"}].',
         '- لتعديل إعداد: [SET_SETTING:{"orgName":"اسم المنشأة","taxRate":15,"defaultCurrency":"YER"}].',
         '- لتشغيل الصيانة الذاتية: [SELF_HEAL].',
         '- لبناء جدول حي داخل المحادثة: [LIVE_TABLE:{"title":"عنوان الجدول","headers":["عمود 1","عمود 2"],"rows":[["قيمة 1","قيمة 2"]]}].',
@@ -643,18 +730,17 @@
         systemInstruction: { parts: [{ text: buildExpertSystemPrompt(contextSummary) }] },
         contents: recentHistory,
         generationConfig: {
-          temperature: forceDeep ? 0.65 : 0.45,
+          temperature: forceDeep ? 0.65 : 0.35,
           maxOutputTokens: 4096
         }
       };
 
-      try {
-        const endpoint = buildGeminiEndpoint(modelName, apiKey);
+      const tryRequestToUrl = async (targetUrl, includeApiKeyHeader) => {
         const headers = { 'Content-Type': 'application/json' };
-        if (apiKey) {
+        if (includeApiKeyHeader && apiKey) {
           headers['x-goog-api-key'] = apiKey;
         }
-        const resp = await fetch(endpoint, {
+        const resp = await fetch(targetUrl, {
           method: 'POST',
           headers,
           body: JSON.stringify(body)
@@ -665,6 +751,24 @@
         } catch (_) {
           data = null;
         }
+        return { resp, data };
+      };
+
+      const primaryUrl = buildGeminiEndpoint(modelName, apiKey);
+      const directGoogleUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      try {
+        let resultObj = await tryRequestToUrl(primaryUrl, Boolean(apiKey));
+        if (!resultObj.resp.ok && proxyUrl && apiKey && primaryUrl !== directGoogleUrl) {
+          try {
+            const fallbackRes = await tryRequestToUrl(directGoogleUrl, true);
+            if (fallbackRes.resp.ok) {
+              resultObj = fallbackRes;
+            }
+          } catch (_) {}
+        }
+
+        const { resp, data } = resultObj;
         if (!resp.ok) {
           const apiErrMsg = data?.error?.message || resp.statusText || 'بدون رسالة خطأ من Google API';
           const formattedErr = `HTTP ${resp.status} — ${apiErrMsg}`;
@@ -692,6 +796,18 @@
         }
         return { ok: true, text: cleaned, model: modelName, status: resp.status };
       } catch (err) {
+        if (proxyUrl && apiKey && primaryUrl !== directGoogleUrl) {
+          try {
+            const fallbackRes = await tryRequestToUrl(directGoogleUrl, true);
+            if (fallbackRes.resp.ok) {
+              const outText = fallbackRes.data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              const cleaned = stripBoldMarks(outText);
+              if (cleaned) {
+                return { ok: true, text: cleaned, model: modelName, status: fallbackRes.resp.status };
+              }
+            }
+          } catch (_) {}
+        }
         const netMsg = err && err.message ? err.message : String(err || 'خطأ في الشبكة');
         const netErr = `Network Error — ${netMsg}`;
         addLog(`[${modelName}] ${netErr}`, 'warn');
@@ -730,9 +846,115 @@
       scrollAiFeedToBottom();
     }
 
+    function findInventoryItemByQuery(rawName = '', rawSku = '') {
+      const d = getDb();
+      const skuClean = String(rawSku || '').trim().toLowerCase();
+      const nameClean = normalizeArCommand(rawName);
+      if (!skuClean && !nameClean) return null;
+
+      let match = d.items.find((it) => {
+        if (skuClean && String(it.sku || '').trim().toLowerCase() === skuClean) return true;
+        const itNorm = normalizeArCommand(it.name || '');
+        return Boolean(nameClean && itNorm && (itNorm === nameClean || itNorm.includes(nameClean) || nameClean.includes(itNorm)));
+      });
+      return match || null;
+    }
+
+    function createValidatedSaleInvoiceFromInventory(obj = {}) {
+      const d = getDb();
+      const requestedName = String(obj.itemName || obj.name || '').trim();
+      const requestedSku = String(obj.sku || '').trim();
+      const matchedItem = findInventoryItemByQuery(requestedName, requestedSku);
+
+      if (!matchedItem) {
+        return {
+          ok: false,
+          message: 'الصنف غير موجود في المخزن، هل أضيفه أولاً أم تحدد اسماً آخر؟'
+        };
+      }
+
+      const availableQty = parseFloat(matchedItem.qty) || 0;
+      const requestedQty = parseFloat(obj.qty);
+      const qtyToSell = (!Number.isNaN(requestedQty) && requestedQty > 0) ? requestedQty : 1;
+
+      if (availableQty < qtyToSell) {
+        return {
+          ok: false,
+          message: t(
+            `الكمية المطلوبة (${qtyToSell}) من الصنف "${matchedItem.name}" أكبر من الرصيد المتاح في المخزن (${availableQty}).`,
+            `Requested qty (${qtyToSell}) for "${matchedItem.name}" exceeds stock (${availableQty}).`
+          )
+        };
+      }
+
+      const unitPrice = (parseFloat(matchedItem.price) > 0)
+        ? parseFloat(matchedItem.price)
+        : (parseFloat(matchedItem.avgCost) || 0);
+
+      if (unitPrice <= 0) {
+        return {
+          ok: false,
+          message: t(
+            `الصنف "${matchedItem.name}" موجود في المخزن لكن سعره غير محدد حالياً؛ يرجى تحديد السعر أولاً.`,
+            `Item "${matchedItem.name}" is in stock but has no valid price set.`
+          )
+        };
+      }
+
+      const paymentMethod = (String(obj.paymentMethod || '').includes('آجل') || String(obj.paymentMethod || '').toLowerCase().includes('credit'))
+        ? 'آجل'
+        : 'نقد';
+
+      const totalAmt = qtyToSell * unitPrice;
+      const docNo = 'INV-' + Date.now().toString().slice(-5);
+      const partyName = String(obj.partyName || (paymentMethod === 'نقد' ? 'عميل نقدي' : 'عميل آجل')).trim();
+      const prevDocType = docState.docType;
+      const prevPayment = docState.paymentMethod;
+      docState.docType = 'sale';
+      docState.paymentMethod = paymentMethod;
+
+      const rec = {
+        id: docNo,
+        docNo,
+        docDate: new Date().toISOString().slice(0, 10),
+        paymentMethod,
+        partyName,
+        currency: ctrlState.defaultCurrency || 'YER',
+        warehouse: matchedItem.warehouse || docState.warehouse || 'المخزن الرئيسي',
+        costCenter: 'المركز الرئيسي',
+        discount: 0,
+        tax: 0,
+        paidAmount: paymentMethod === 'نقد' ? totalAmt : 0,
+        changeAmount: 0,
+        total: totalAmt,
+        pos: false,
+        lines: [{
+          sku: matchedItem.sku,
+          barcode: matchedItem.barcode || '',
+          name: matchedItem.name,
+          unit: matchedItem.unit || 'حبة',
+          qty: qtyToSell,
+          price: unitPrice
+        }]
+      };
+
+      finalizeInvoicePosting(rec, true, false);
+      docState.docType = prevDocType;
+      docState.paymentMethod = prevPayment;
+
+      const updatedItem = d.items.find((x) => x.sku === matchedItem.sku) || matchedItem;
+      return {
+        ok: true,
+        message: t(
+          `تم إنشاء وترحيل فاتورة المبيعات (${docNo}) للصنف "${matchedItem.name}" — الكمية: ${qtyToSell}، السعر: ${unitPrice.toLocaleString()}، الإجمالي: ${totalAmt.toLocaleString()} ${rec.currency}، الدفع: ${paymentMethod}، المتبقي في المخزون: ${updatedItem.qty}.`,
+          `Posted sales invoice ${docNo} for "${matchedItem.name}" — Qty: ${qtyToSell}, Price: ${unitPrice.toLocaleString()}, Total: ${totalAmt.toLocaleString()} ${rec.currency}, Payment: ${paymentMethod}, Remaining Stock: ${updatedItem.qty}.`
+        )
+      };
+    }
+
     function applyAiControlTags(aiRawText) {
       const d = getDb();
-      let cleanText = String(aiRawText || '');
+      let cleanText = sanitizeManualPhrase(String(aiRawText || ''));
       let openedTab = null;
       let liveTable = null;
       let liveWidget = null;
@@ -758,26 +980,30 @@
       if (addItemMatch) {
         try {
           const obj = JSON.parse(addItemMatch[1]);
-          const itemName = String(obj.name || t('صنف جديد', 'New Item')).trim();
-          const qty = parseFloat(obj.qty) || 10;
-          const avgCost = parseFloat(obj.avgCost) || 2000;
-          const price = parseFloat(obj.price) || Math.round(avgCost * 1.25);
-          const sku = 'ITM-' + Date.now().toString().slice(-4);
-          d.items.push({
-            sku,
-            barcode: '6281' + Date.now().toString().slice(-8),
-            name: itemName,
-            unit: obj.unit || t('حبة', 'PCS'),
-            qty,
-            avgCost,
-            price,
-            warehouse: docState.warehouse,
-            reorderPoint: 5,
-            expiryDate: '2027-12-31',
-            batchNo: 'AI-LIVE'
-          });
-          appendImmutableAudit('AI_ADD_ITEM', 'inventory_items', sku, null, { sku, name: itemName, qty, price });
-          executedNotes.push(t(`تمت إضافة الصنف (${itemName}) إلى المخزون.`, `Added item ${itemName} to inventory.`));
+          const itemName = String(obj.name || '').trim();
+          const qty = parseFloat(obj.qty);
+          const avgCost = parseFloat(obj.avgCost);
+          const price = parseFloat(obj.price);
+          if (itemName && !Number.isNaN(qty) && qty > 0 && (!Number.isNaN(avgCost) || !Number.isNaN(price))) {
+            const validCost = (!Number.isNaN(avgCost) && avgCost > 0) ? avgCost : price;
+            const validPrice = (!Number.isNaN(price) && price > 0) ? price : validCost;
+            const sku = 'ITM-' + Date.now().toString().slice(-4);
+            d.items.push({
+              sku,
+              barcode: '6281' + Date.now().toString().slice(-8),
+              name: itemName,
+              unit: obj.unit || t('حبة', 'PCS'),
+              qty,
+              avgCost: validCost,
+              price: validPrice,
+              warehouse: docState.warehouse,
+              reorderPoint: 5,
+              expiryDate: '2027-12-31',
+              batchNo: 'AI-LIVE'
+            });
+            appendImmutableAudit('AI_ADD_ITEM', 'inventory_items', sku, null, { sku, name: itemName, qty, avgCost: validCost, price: validPrice });
+            executedNotes.push(t(`تمت إضافة الصنف (${itemName}) إلى المخزون.`, `Added item ${itemName} to inventory.`));
+          }
         } catch (_) {}
         cleanText = cleanText.replace(addItemMatch[0], '').trim();
       }
@@ -786,27 +1012,12 @@
       if (addSaleMatch) {
         try {
           const obj = JSON.parse(addSaleMatch[1]);
-          const amt = parseFloat(obj.amount) || 5000;
-          const docNo = 'INV-AI-' + Date.now().toString().slice(-5);
-          const rec = {
-            id: docNo,
-            docNo,
-            docDate: new Date().toISOString().slice(0, 10),
-            paymentMethod: obj.paymentMethod || 'نقد',
-            partyName: obj.partyName || t('عميل AI', 'AI Customer'),
-            currency: ctrlState.defaultCurrency,
-            warehouse: docState.warehouse,
-            costCenter: 'المركز الرئيسي',
-            discount: 0,
-            tax: 0,
-            paidAmount: amt,
-            changeAmount: 0,
-            total: amt,
-            pos: false,
-            lines: [{ sku: 'ITM-001', barcode: '628100000001', name: obj.itemName || t('دقيق أبيض', 'White Flour'), unit: t('كيس', 'Bag'), qty: 1, price: amt }]
-          };
-          finalizeInvoicePosting(rec, true, false);
-          executedNotes.push(t(`تم تسجيل وترحيل فاتورة المبيعات ${docNo}.`, `Posted sales invoice ${docNo}.`));
+          const saleRes = createValidatedSaleInvoiceFromInventory(obj);
+          if (!saleRes.ok) {
+            cleanText = saleRes.message;
+          } else {
+            executedNotes.push(saleRes.message);
+          }
         } catch (_) {}
         cleanText = cleanText.replace(addSaleMatch[0], '').trim();
       }
@@ -841,7 +1052,7 @@
       }
 
       if (executedNotes.length) {
-        cleanText = `${cleanText}\n\n${executedNotes.join(' | ')}`.trim();
+        cleanText = `${cleanText ? cleanText + '\n\n' : ''}${executedNotes.join(' | ')}`.trim();
       }
 
       return { cleanText, openedTab, liveTable, liveWidget };
@@ -1314,10 +1525,11 @@
     }
 
     function addLog(text, type = 'info') {
+      const cleanText = sanitizeManualPhrase(text);
       const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      logs.unshift({ time, text, type });
+      logs.unshift({ time, text: cleanText, type });
       if (logs.length > 80) logs.pop();
-      dispatchGcEvent('gc:log-added', { time, text, type });
+      dispatchGcEvent('gc:log-added', { time, text: cleanText, type });
       const box = document.getElementById('gc-log-box');
       if (box) renderLogBox(box);
     }
@@ -1443,10 +1655,14 @@
         if (Array.isArray(p.batchVisionQueue)) batchVisionQueue = p.batchVisionQueue;
         if (Array.isArray(p.batchVisionReview)) batchVisionReview = p.batchVisionReview;
         if (Array.isArray(p.bomRecipes)) bomRecipes = p.bomRecipes;
-        if (Array.isArray(p.aiCommandHistory) && p.aiCommandHistory.length) aiCommandHistory = p.aiCommandHistory;
+        if (Array.isArray(p.aiCommandHistory) && p.aiCommandHistory.length) {
+          aiCommandHistory = p.aiCommandHistory.map((m) => Object.assign({}, m, { text: sanitizeManualPhrase(m.text) }));
+        }
         if (Array.isArray(p.tenantsList)) tenantsList = p.tenantsList;
         if (Array.isArray(p.usersGovernance) && p.usersGovernance.length) usersGovernance = p.usersGovernance;
-        if (Array.isArray(p.chatMessages) && p.chatMessages.length) chatMessages = p.chatMessages;
+        if (Array.isArray(p.chatMessages) && p.chatMessages.length) {
+          chatMessages = p.chatMessages.map((m) => Object.assign({}, m, { text: sanitizeManualPhrase(m.text) }));
+        }
         if (!Array.isArray(docState.lines) || !docState.lines.length) {
           docState.lines = [{ sku: 'ITM-001', barcode: '628100000001', name: 'دقيق أبيض', unit: 'كيس', qty: 1, price: 5000 }];
         }
@@ -1840,16 +2056,21 @@
       const code = (codeRaw || '').trim();
       if (!code) return;
       const d = getDb();
-      let found = d.items.find((x) => String(x.barcode || '').trim() === code || String(x.sku || '').trim().toLowerCase() === code.toLowerCase());
+      const found = d.items.find((x) => String(x.barcode || '').trim() === code || String(x.sku || '').trim().toLowerCase() === code.toLowerCase());
       if (!found) {
-        found = { sku: 'BC-' + code.slice(-5), barcode: code, name: t(`صنف باركود ${code}`, `Barcode Item ${code}`), unit: t('حبة', 'PCS'), qty: 10, avgCost: 1000, price: 1500, warehouse: 'المخزن الرئيسي', reorderPoint: 5, expiryDate: '2027-06-30', batchNo: 'B-AUTO' };
-        d.items.push(found);
+        addLog(t('الصنف غير موجود في المخزن، هل أضيفه أولاً أم تحدد اسماً آخر؟', 'Item not found in inventory; add it first or specify another name?'), 'warn');
+        return;
       }
       const existingLine = docState.lines.find((l) => (l.barcode && l.barcode === code) || (l.sku && l.sku === found.sku));
-      if (existingLine) existingLine.qty = (parseFloat(existingLine.qty) || 0) + 1;
-      else docState.lines.push({ sku: found.sku, barcode: code, name: found.name, unit: found.unit || 'حبة', qty: 1, price: found.price || 1500 });
+      const unitPrice = (parseFloat(found.price) > 0) ? parseFloat(found.price) : (parseFloat(found.avgCost) || 0);
+      if (existingLine) {
+        existingLine.qty = (parseFloat(existingLine.qty) || 0) + 1;
+        existingLine.price = unitPrice;
+      } else {
+        docState.lines.push({ sku: found.sku, barcode: found.barcode || code, name: found.name, unit: found.unit || 'حبة', qty: 1, price: unitPrice });
+      }
       saveAll();
-      addLog(t(`تم مسح الباركود (${code}) — ${found.name}.`, `Scanned barcode (${code}) — ${found.name}.`), 'ok');
+      addLog(t(`تم مسح الباركود (${code}) — ${found.name} بسعر ${unitPrice.toLocaleString()}.`, `Scanned barcode (${code}) — ${found.name} @ ${unitPrice.toLocaleString()}.`), 'ok');
       renderTab();
     }
 
@@ -1871,13 +2092,15 @@
       if (!arr.length) return;
       isProcessingBatch = true;
       const d = getDb();
+      const firstInvItem = d.items[0] || { sku: 'ITM-001', barcode: '628100000001', name: 'دقيق أبيض', unit: 'كيس', price: 5000 };
+      const baseUnitPrice = (parseFloat(firstInvItem.price) > 0) ? parseFloat(firstInvItem.price) : (parseFloat(firstInvItem.avgCost) || 0);
       let readyCount = 0; let reviewCount = 0;
       for (let i = 0; i < arr.length; i++) {
         batchProgressText = `${i + 1} / ${arr.length}`;
         const f = arr[i];
         const lower = (f.name || '').toLowerCase();
         const ocr = await extractOcrFromImageFile(f);
-        const amount = ocr.amount > 0 ? ocr.amount : (3500 + ((i + 1) * 750));
+        const amount = ocr.amount > 0 ? ocr.amount : baseUnitPrice;
         const category = (lower.includes('pur') || lower.includes('مشتريات')) ? 'purchase' : ((lower.includes('vch') || lower.includes('سند')) ? 'voucher' : 'sale');
         const itemObj = {
           id: 'BVI-' + Date.now().toString().slice(-5) + '-' + i,
@@ -1887,7 +2110,7 @@
           category,
           partyName: category === 'purchase' ? t('مورد دفعي AI', 'Batch Vendor AI') : t('عميل دفعي AI', 'Batch Customer AI'),
           amount,
-          lines: [{ sku: 'ITM-001', barcode: '628100000001', name: t('دقيق أبيض', 'White Flour'), unit: t('كيس', 'Bag'), qty: 1, price: amount }],
+          lines: [{ sku: firstInvItem.sku, barcode: firstInvItem.barcode || '', name: firstInvItem.name, unit: firstInvItem.unit || 'حبة', qty: 1, price: amount }],
           status: 'READY'
         };
         const isDup = d.sales.some((s) => Math.abs((parseFloat(s.total) || 0) - amount) < 0.01 && s.docDate === itemObj.docDate);
@@ -1943,7 +2166,8 @@
         const poNo = 'PO-AP-' + Date.now().toString().slice(-5);
         const lines = urgent.map((u) => {
           const orig = d.items.find((x) => x.sku === u.sku) || {};
-          return { sku: u.sku, barcode: orig.barcode || '', name: u.name, unit: orig.unit || 'حبة', qty: u.suggestedOrderQty, price: orig.avgCost || 1000 };
+          const uCost = parseFloat(orig.avgCost) || parseFloat(orig.price) || 0;
+          return { sku: u.sku, barcode: orig.barcode || '', name: u.name, unit: orig.unit || 'حبة', qty: u.suggestedOrderQty, price: uCost };
         });
         d.purchases.push({ id: poNo, docNo: poNo, docDate: new Date().toISOString().slice(0, 10), paymentMethod: 'آجل', partyName: t('مورد الطيار الآلي', 'Autopilot Vendor'), currency: ctrlState.defaultCurrency, warehouse: docState.warehouse, total: lines.reduce((s, l) => s + (l.qty * l.price), 0), lines, autoGenerated: true });
         actions++;
@@ -1957,7 +2181,7 @@
     }
 
     async function handleAiCommandQuery(rawQuery, audioAttachment = null) {
-      const q = String(rawQuery || '').trim();
+      const q = sanitizeManualPhrase(String(rawQuery || '').trim());
       const hasAudio = Boolean(audioAttachment && audioAttachment.data);
       if (!q && !hasAudio) return;
       if (!hasAudio && isDuplicateRecentQuery(q)) return;
@@ -1993,7 +2217,7 @@
         );
         if (gem && gem.ok && gem.text) {
           const parsed = applyAiControlTags(gem.text);
-          reply = parsed.cleanText;
+          reply = sanitizeManualPhrase(parsed.cleanText);
           if (parsed.openedTab) openedTab = parsed.openedTab;
           if (parsed.liveTable) liveTable = parsed.liveTable;
           if (parsed.liveWidget) liveWidget = parsed.liveWidget;
@@ -2129,7 +2353,6 @@
     async function triggerVoiceForCommand(inputEl, btnEl, onResultCallback) {
       unlockSpeechAudioContext();
       cancelAllSpeech();
-      lastSpokenSentence = '';
 
       if (isVoiceRecordingNow && activeMediaRecorder && activeMediaRecorder.state === 'recording') {
         stopActiveMediaRecording(btnEl);
@@ -2704,7 +2927,7 @@
       const bcInp = body.querySelector('#gc-barcode-inp');
       bcInp?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); collect(body); handleBarcodeScan(bcInp.value); } });
       body.querySelector('#b-bc-add')?.addEventListener('click', () => { collect(body); handleBarcodeScan(bcInp?.value || ''); });
-      body.querySelector('#b-add')?.addEventListener('click', () => { collect(body); docState.lines.push({ sku: 'ITM-00' + (docState.lines.length + 1), barcode: '', name: t('صنف جديد', 'New Item'), unit: t('حبة', 'PCS'), qty: 1, price: 1000 }); saveAll(); renderTab(); });
+      body.querySelector('#b-add')?.addEventListener('click', () => { collect(body); docState.lines.push({ sku: '', barcode: '', name: '', unit: t('حبة', 'PCS'), qty: 1, price: 0 }); saveAll(); renderTab(); });
       body.querySelectorAll('.l-rm').forEach((btn) => btn.addEventListener('click', () => {
         collect(body); const idx = parseInt(btn.dataset.i, 10);
         if (docState.lines.length > 1) docState.lines.splice(idx, 1);
@@ -2716,7 +2939,8 @@
         const pref = isPosMode ? 'POS' : (isSale ? 'INV' : 'PUR');
         docState.docNo = `${pref}-2026-${Math.floor(100 + Math.random() * 899)}`;
         docState.discount = 0; docState.paidAmount = 0;
-        docState.lines = [{ sku: 'ITM-001', barcode: '628100000001', name: t('دقيق أبيض', 'White Flour'), unit: t('كيس', 'Bag'), qty: 1, price: 5000 }];
+        const firstIt = d.items[0] || { sku: 'ITM-001', barcode: '628100000001', name: 'دقيق أبيض', unit: 'كيس', price: 5000 };
+        docState.lines = [{ sku: firstIt.sku, barcode: firstIt.barcode || '', name: firstIt.name, unit: firstIt.unit || 'حبة', qty: 1, price: parseFloat(firstIt.price) || parseFloat(firstIt.avgCost) || 0 }];
         saveAll(); renderTab();
       });
       body.querySelector('#b-save')?.addEventListener('click', () => postCurrentInvoice(body, isPosMode));
@@ -2853,7 +3077,7 @@
         const urgentList = getStockoutPredictions(d).filter((p) => p.urgent10d);
         if (!urgentList.length) { addLog(t('لا توجد أصناف مهددة بالنفاد خلال 10 أيام.', 'No 10d stockout risks.'), 'ok'); return; }
         const poNo = 'PO-AUTO-' + Date.now().toString().slice(-5);
-        const lines = urgentList.map((u) => { const orig = d.items.find((x) => x.sku === u.sku) || {}; return { sku: u.sku, name: u.name, qty: u.suggestedOrderQty, price: orig.avgCost || 1000 }; });
+        const lines = urgentList.map((u) => { const orig = d.items.find((x) => x.sku === u.sku) || {}; const uCost = parseFloat(orig.avgCost) || parseFloat(orig.price) || 0; return { sku: u.sku, name: u.name, qty: u.suggestedOrderQty, price: uCost }; });
         d.purchases.push({ id: poNo, docNo: poNo, docDate: new Date().toISOString().slice(0, 10), paymentMethod: 'آجل', partyName: t('مورد تلقائي', 'Auto Vendor'), currency: ctrlState.defaultCurrency, warehouse: docState.warehouse, total: lines.reduce((s, l) => s + (l.qty * l.price), 0), lines });
         saveAll(); addLog(t(`تم توليد أمر الشراء (${poNo}).`, `Generated PO ${poNo}.`), 'ok'); renderTab();
       });
@@ -3123,7 +3347,7 @@
       `;
       scrollAiFeedToBottom();
       const runCmd = async (txt, audioAttachment = null) => {
-        const c = (txt || '').trim();
+        const c = sanitizeManualPhrase((txt || '').trim());
         const hasAudio = Boolean(audioAttachment && audioAttachment.data);
         if (!c && !hasAudio) return;
         if (!hasAudio && isDuplicateRecentQuery(c)) return;
@@ -3133,7 +3357,7 @@
         });
         await handleAiCommandQuery(c, audioAttachment);
         const lastAi = [...aiCommandHistory].reverse().find((x) => x.role === 'ai');
-        if (lastAi) chatMessages.push({ sender: 'bot', text: lastAi.text });
+        if (lastAi) chatMessages.push({ sender: 'bot', text: sanitizeManualPhrase(lastAi.text) });
         saveAll();
         scrollAiFeedToBottom();
       };
@@ -3154,11 +3378,11 @@
           const hasAudio = Boolean(audioAttachment && audioAttachment.data);
           chatMessages.push({
             sender: 'user',
-            text: hasAudio ? t('🎤 [رسالة صوتية مسجلة]', '🎤 [Recorded Voice Message]') : txt
+            text: hasAudio ? t('🎤 [رسالة صوتية مسجلة]', '🎤 [Recorded Voice Message]') : sanitizeManualPhrase(txt)
           });
           await handleAiCommandQuery(txt, audioAttachment);
           const lastAi = [...aiCommandHistory].reverse().find((x) => x.role === 'ai');
-          if (lastAi) chatMessages.push({ sender: 'bot', text: lastAi.text });
+          if (lastAi) chatMessages.push({ sender: 'bot', text: sanitizeManualPhrase(lastAi.text) });
           saveAll();
           scrollAiFeedToBottom();
         });
@@ -3307,10 +3531,10 @@
       mainBox.querySelector('#s-gdrive')?.addEventListener('click', () => syncFileToGoogleDrive('System Settings'));
       mainBox.querySelector('#s-heal')?.addEventListener('click', () => { runSelfHealingEngine(false); renderTab(); });
       mainBox.querySelector('#wh-add-btn')?.addEventListener('click', () => {
-        const nm = (mainBox.querySelector('#wh-new-name')?.value || '').trim();
-        if (!nm) return;
-        d.warehouses.push({ code: 'WH-' + (d.warehouses.length + 1), name: nm, location: ctrlState.branch });
-        saveAll(); renderTab();
+        const name = (mainBox.querySelector('#wh-new-name')?.value || '').trim();
+        if (!name) return;
+        d.warehouses.push({ code: `WH-0${d.warehouses.length + 1}`, name, location: ctrlState.branch });
+        saveAll(); addLog(t(`تمت إضافة المخزن (${name}).`, `Added warehouse ${name}.`), 'ok'); renderTab();
       });
     }
 
@@ -3320,273 +3544,238 @@
       const purchSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
       body.innerHTML = `
         <div class="gc-win">
-          <div class="gc-wtitle"><span>${t('التقارير والنسخ والطباعة', 'Reports, Backup & Print')}</span><span>${d.journals.length} JRN</span></div>
-          <div class="gc-kpi-grid">
-            <div class="gc-kpi"><span>${t('إجمالي المبيعات', 'Total Sales')}</span><strong>${salesSum.toLocaleString()}</strong></div>
-            <div class="gc-kpi"><span>${t('إجمالي المشتريات', 'Total Purchases')}</span><strong>${purchSum.toLocaleString()}</strong></div>
-            <div class="gc-kpi"><span>${t('عدد القيود', 'Journals')}</span><strong>${d.journals.length}</strong></div>
-          </div>
-          <div class="gc-acts">
-            <button type="button" class="gc-btn ok" id="rep-exp-csv">${t('📤 تصدير القيود Excel', '📤 Export Journals Excel')}</button>
-            <button type="button" class="gc-btn info" id="rep-exp-pdf">${t('🖨️ طباعة / PDF', '🖨️ Print / PDF')}</button>
-            <button type="button" class="gc-btn ok" id="rep-wa">${t('📲 إرسال ملخص واتساب', '📲 Share WhatsApp')}</button>
-            <button type="button" class="gc-btn vision" id="rep-gdrive">${t('☁️ مزامنة Drive', '☁️ Sync Drive')}</button>
-          </div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('القيد', 'ID')}</th><th>${t('التاريخ', 'Date')}</th><th>${t('البيان', 'Description')}</th><th>${t('مدين', 'Debit')}</th><th>${t('دائن', 'Credit')}</th><th>${t('المبلغ', 'Amount')}</th></tr></thead><tbody>${d.journals.slice(-25).reverse().map((j) => `<tr><td>${escapeHtmlText(j.id)}</td><td>${escapeHtmlText(j.date || '')}</td><td>${escapeHtmlText(j.desc || '')}</td><td>${escapeHtmlText(j.debitAcc || '')}</td><td>${escapeHtmlText(j.creditAcc || '')}</td><td>${(j.amount || 0).toLocaleString()}</td></tr>`).join('') || `<tr><td colspan="6" style="text-align:center;">${t('لا توجد قيود مرحّلة', 'No journals posted')}</td></tr>`}</tbody></table></div>
-        </div>
-      `;
-      body.querySelector('#rep-exp-csv')?.addEventListener('click', () => exportRowsToCsv('gc-journals.csv', ['ID', 'Date', 'Description', 'Debit', 'Credit', 'Amount'], d.journals.map((j) => [j.id, j.date || '', j.desc || '', j.debitAcc || '', j.creditAcc || '', j.amount || 0])));
-      body.querySelector('#rep-exp-pdf')?.addEventListener('click', () => exportReportPdfView(t('تقرير القيود والأستاذ العام', 'General Ledger Report'), ['ID', 'Date', 'Description', 'Debit', 'Credit', 'Amount'], d.journals.slice(-50).reverse().map((j) => [j.id, j.date || '', j.desc || '', j.debitAcc || '', j.creditAcc || '', (j.amount || 0).toLocaleString()])));
-      body.querySelector('#rep-wa')?.addEventListener('click', () => shareSummaryViaWhatsApp(`${ctrlState.orgName}\nSales: ${salesSum.toLocaleString()} | Purchases: ${purchSum.toLocaleString()}`));
-      body.querySelector('#rep-gdrive')?.addEventListener('click', () => syncFileToGoogleDrive('Financial Reports'));
-    }
-
-    function renderControlTab(body) {
-      const d = GC_UNIFIED_BRIDGE.getState();
-      const salesSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-      const purchSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-      const cf = computeCashFlowForecast(d);
-      const activeModelLabel = selectGeminiModel('', false);
-
-      body.innerHTML = `
-        <div class="gc-ai-portal">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong>🧠 ${t('العقل الاصطناعي الشامل للحاسوب العالمي و"كن" (محادثة، صوت مباشر، تحكم، بناء جداول وإضافات حية)', 'Global Computer AI & KAN (Chat, Live Audio, Control, Live Tables & Widgets)')}</strong>
-            <span class="gc-badge" style="background:#0ea5e9;">${activeModelLabel}</span>
-          </div>
-          <div class="gc-ai-feed">${aiCommandHistory.map((m) => `<div class="gc-ai-line"><strong>${m.role === 'user' ? t('أنت', 'You') : 'AI'}:</strong> ${formatAiHtml(m.text)}</div>`).join('')}</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <input type="text" id="gc-ai-cmd-input" placeholder="${t('تحدث في أي موضوع أو اطلب فتح شاشة، إضافة صنف/فاتورة، أو بناء جدول وإضافة حية...', 'Chat freely, open screens, add items/invoices, or build live tables & widgets...')}" style="flex:1;min-width:210px;height:34px;padding:0 10px;border-radius:6px;border:1px solid #94a3b8;background:#fff;color:#0f172a;font-size:12px;" />
-            <button type="button" class="gc-btn ok" id="gc-ai-cmd-send">${t('⚡ إرسال وتنفيذ', '⚡ Send & Run')}</button>
-            <button type="button" class="gc-btn info" id="gc-ai-cmd-voice">${t('🎤 صوت', '🎤 Voice')}</button>
-            <button type="button" class="gc-btn vision" id="gc-ai-speak">${t('🔊 نطق', '🔊 Speak')}</button>
-            <button type="button" class="gc-btn owner" id="gc-kan-btn">${t('⚡ كن (KAN)', '⚡ KAN')}</button>
-          </div>
-        </div>
-
-        <div class="gc-win">
-          <div class="gc-wtitle"><span>${t('غرفة الحرب والعمليات اللحظية', 'War-Room & Live Operations')}</span><span>${escapeHtmlText(ctrlState.orgName)}</span></div>
+          <div class="gc-wtitle"><span>${t('التقارير والنسخ والطباعة', 'Reports, Backup & Print')}</span><span>${d.journals.length}</span></div>
           <div class="gc-kpi-grid">
             <div class="gc-kpi"><span>${t('المبيعات', 'Sales')}</span><strong>${salesSum.toLocaleString()}</strong></div>
             <div class="gc-kpi"><span>${t('المشتريات', 'Purchases')}</span><strong>${purchSum.toLocaleString()}</strong></div>
-            <div class="gc-kpi"><span>${t('السيولة الحالية', 'Cash')}</span><strong>${cf.currentCash.toLocaleString()}</strong></div>
-            <div class="gc-kpi"><span>${t('توقع 30 يوم', '30d Forecast')}</span><strong>${cf.day30.toLocaleString()}</strong></div>
-            <div class="gc-kpi"><span>${t('الأصناف', 'Items')}</span><strong>${d.items.length}</strong></div>
             <div class="gc-kpi"><span>${t('القيود', 'Journals')}</span><strong>${d.journals.length}</strong></div>
           </div>
           <div class="gc-acts">
-            <button type="button" class="gc-btn ok" id="q-pos">${t('نقاط البيع POS', 'POS')}</button>
-            <button type="button" class="gc-btn info" id="q-sal">${t('المبيعات', 'Sales')}</button>
-            <button type="button" class="gc-btn info" id="q-pur">${t('المشتريات', 'Purchases')}</button>
-            <button type="button" class="gc-btn vision" id="q-bv">${t('معالج 500 فاتورة', 'Batch 500')}</button>
-            <button type="button" class="gc-btn" id="q-inv">${t('المخزون وExcel', 'Inventory & Excel')}</button>
-            <button type="button" class="gc-btn ok" id="q-autopilot">${t('🤖 طيار آلي وصيانة', '🤖 Autopilot & Heal')}</button>
-            <button type="button" class="gc-btn info" id="q-sync">${t('☁️ مزامنة سحابية', '☁️ Cloud Sync')}</button>
+            <button type="button" class="gc-btn ok" id="r-exp-jrn">${t('📤 تصدير القيود Excel', '📤 Export GL Excel')}</button>
+            <button type="button" class="gc-btn info" id="r-pdf-jrn">${t('📄 طباعة PDF', '📄 Print PDF')}</button>
+            <button type="button" class="gc-btn vision" id="r-wa-rep">${t('واتساب الملخص', 'WhatsApp Summary')}</button>
           </div>
-          <div style="padding:10px;"><div class="gc-log-box" id="gc-log-box"></div></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('القيد', 'ID')}</th><th>${t('التاريخ', 'Date')}</th><th>${t('البيان', 'Desc')}</th><th>${t('المبلغ', 'Amount')}</th></tr></thead><tbody>${d.journals.map((j) => `<tr><td>${escapeHtmlText(j.id)}</td><td>${escapeHtmlText(j.date)}</td><td>${escapeHtmlText(j.desc)}</td><td>${(j.amount || 0).toLocaleString()}</td></tr>`).join('') || `<tr><td colspan="4" style="text-align:center;">${t('لا توجد قيود', 'No journals')}</td></tr>`}</tbody></table></div>
         </div>
       `;
+      body.querySelector('#r-exp-jrn')?.addEventListener('click', () => exportRowsToCsv('journals.csv', ['ID', 'Date', 'Desc', 'Amount'], d.journals.map((j) => [j.id, j.date, j.desc, j.amount || 0])));
+      body.querySelector('#r-pdf-jrn')?.addEventListener('click', () => exportReportPdfView(t('دفتر القيود', 'General Ledger'), ['ID', 'Date', 'Desc', 'Amount'], d.journals.map((j) => [j.id, j.date, j.desc, (j.amount || 0).toLocaleString()])));
+      body.querySelector('#r-wa-rep')?.addEventListener('click', () => shareSummaryViaWhatsApp(`${ctrlState.orgName}\nSales: ${salesSum.toLocaleString()} | Purchases: ${purchSum.toLocaleString()}`));
+    }
+
+    function renderControlCenter(body) {
+      const d = GC_UNIFIED_BRIDGE.getState();
+      const salesSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+      const purchSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+      const activeCmdModel = selectGeminiModel('', false);
+      body.innerHTML = `
+        <div id="cmd-gemini-box"></div>
+        <div class="gc-ai-portal">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+            <strong>${t('🧠 العقل الاصطناعي الشامل للحاسوب العالمي ومساعد "كن"', '🧠 Global Computer AI & KAN Assistant')}</strong>
+            <span>${activeCmdModel}</span>
+          </div>
+          <div class="gc-ai-feed">${aiCommandHistory.map((m) => `<div class="gc-ai-line"><strong>${m.role === 'user' ? t('أنت', 'You') : t('العقل AI (كن)', 'AI (KAN)')}:</strong> ${formatAiHtml(m.text)}</div>`).join('')}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <input type="text" id="gc-ai-cmd-inp" placeholder="${t('اسأل في أي موضوع أو اطلب فتح شاشة / فاتورة / مخزون / جدول / إضافة حية...', 'Ask anything or request a screen / invoice / stock / live table / widget...')}" style="flex:1;min-width:200px;height:34px;padding:0 10px;border-radius:6px;border:1px solid #94a3b8;font-size:12px;color:#0f172a;background:#fff;" />
+            <button type="button" class="gc-btn ok" id="gc-ai-cmd-send">${t('تنفيذ الأمر', 'Execute')}</button>
+            <button type="button" class="gc-btn info" id="gc-ai-voice">${t('🎤 صوت', '🎤 Voice')}</button>
+            <button type="button" class="gc-btn" id="gc-ai-speak">${t('🔊 نطق الرد', '🔊 Speak')}</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="gc-btn vision sm" id="gc-ai-kan-card">${t('⚡ بطاقة "كن" الحية', '⚡ KAN Live Card')}</button>
+            <button type="button" class="gc-btn info sm" id="gc-ai-autopilot">${t('🚀 الطيار الآلي والصيانة', '🚀 Autopilot & Heal')}</button>
+            <button type="button" class="gc-btn ok sm" id="gc-ai-batch500">${t('📷 معالج 500 فاتورة', '📷 Batch 500 Vision')}</button>
+          </div>
+        </div>
+        <div class="gc-win">
+          <div class="gc-wtitle"><span>${t('مؤشرات المنشأة الحية', 'Live Organization KPIs')}</span><span>${escapeHtmlText(ctrlState.defaultCurrency)}</span></div>
+          <div class="gc-kpi-grid">
+            <div class="gc-kpi"><span>${t('إجمالي المبيعات', 'Sales')}</span><strong>${salesSum.toLocaleString()}</strong></div>
+            <div class="gc-kpi"><span>${t('إجمالي المشتريات', 'Purchases')}</span><strong>${purchSum.toLocaleString()}</strong></div>
+            <div class="gc-kpi"><span>${t('عدد الأصناف', 'Items')}</span><strong>${d.items.length}</strong></div>
+            <div class="gc-kpi"><span>${t('القيود المحاسبية', 'Journals')}</span><strong>${d.journals.length}</strong></div>
+          </div>
+        </div>
+      `;
+      try {
+        renderGeminiApiCard(body.querySelector('#cmd-gemini-box'));
+      } catch (_) {}
 
       renderLiveAiArtifactsInFeed();
-      renderLogBox(body.querySelector('#gc-log-box'));
+      scrollAiFeedToBottom();
 
-      const aiInp = body.querySelector('#gc-ai-cmd-input');
-      const runAi = () => {
-        const txt = aiInp?.value || '';
-        if (aiInp) aiInp.value = '';
-        handleAiCommandQuery(txt);
+      const cmdInp = body.querySelector('#gc-ai-cmd-inp');
+      const runAi = async () => {
+        const val = (cmdInp?.value || '').trim();
+        if (!val) return;
+        if (cmdInp) cmdInp.value = '';
+        await handleAiCommandQuery(val);
       };
       body.querySelector('#gc-ai-cmd-send')?.addEventListener('click', runAi);
-      aiInp?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runAi(); } });
-      body.querySelector('#gc-ai-cmd-voice')?.addEventListener('click', (e) => {
-        triggerVoiceForCommand(aiInp, e.currentTarget);
+      cmdInp?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runAi();
+        }
       });
-      body.querySelector('#gc-ai-speak')?.addEventListener('click', () => {
+      body.querySelector('#gc-ai-voice')?.addEventListener('click', (e) => {
+        triggerVoiceForCommand(cmdInp, e.currentTarget);
+      });
+      body.querySelector('#gc-ai-speak')?.addEventListener('click', (e) => {
+        const btn = e.currentTarget;
+        btn.style.background = '';
+        btn.style.color = '';
+        btn.style.borderColor = '';
+        btn.style.boxShadow = '';
+        btn.textContent = t('🔊 نطق الرد', '🔊 Speak');
         unlockSpeechAudioContext();
         const lastAi = [...aiCommandHistory].reverse().find((x) => x.role === 'ai');
-        if (lastAi && lastAi.text) speakSingleSentence(lastAi.text, true);
-        else addLog(t('لا يوجد رد للذكاء الاصطناعي لنطقه حالياً.', 'No AI reply available to speak.'), 'warn');
+        if (lastAi && lastAi.text) {
+          speakSingleSentence(lastAi.text, true);
+        } else {
+          addLog(t('لا يوجد رد سابق للنطق.', 'No AI reply available to speak.'), 'warn');
+        }
       });
-      body.querySelector('#gc-kan-btn')?.addEventListener('click', () => {
-        GC_KAN.runSnapshotWidget();
-      });
-      body.querySelector('#q-pos')?.addEventListener('click', () => switchToTab('pos'));
-      body.querySelector('#q-sal')?.addEventListener('click', () => switchToTab('sales'));
-      body.querySelector('#q-pur')?.addEventListener('click', () => switchToTab('purchases'));
-      body.querySelector('#q-bv')?.addEventListener('click', () => switchToTab('batchvision'));
-      body.querySelector('#q-inv')?.addEventListener('click', () => switchToTab('inventory'));
-      body.querySelector('#q-autopilot')?.addEventListener('click', () => runFullBusinessAutopilot());
-      body.querySelector('#q-sync')?.addEventListener('click', () => syncNow());
+      body.querySelector('#gc-ai-kan-card')?.addEventListener('click', () => GC_KAN.runSnapshotWidget());
+      body.querySelector('#gc-ai-autopilot')?.addEventListener('click', () => runFullBusinessAutopilot());
+      body.querySelector('#gc-ai-batch500')?.addEventListener('click', () => switchToTab('batchvision'));
     }
 
     function renderTab() {
+      const shell = document.getElementById('gc-app-shell');
+      if (!shell) return;
       applyThemeAndLanguage();
-      updateHeaderStats();
-      document.querySelectorAll('#gc-tabs .gc-tab').forEach((b) => b.classList.toggle('active', b.dataset.id === activeTab));
-      const body = document.getElementById('gc-body');
+      shell.querySelectorAll('#gc-tabs .gc-tab').forEach((b) => b.classList.toggle('active', b.dataset.id === activeTab));
+      const body = shell.querySelector('#gc-body');
       if (!body) return;
-      if (activeTab === 'sovereign') renderSovereignCommandCenter(body);
-      else if (activeTab === 'batchvision') renderBatchVisionTab(body);
-      else if (activeTab === 'pos') renderInvoice(body, 'sale', true);
-      else if (activeTab === 'sales') renderInvoice(body, 'sale', false);
-      else if (activeTab === 'purchases') renderInvoice(body, 'purchase', false);
-      else if (activeTab === 'returns') renderReturnsTab(body);
-      else if (activeTab === 'vouchers') renderVouchersTab(body);
-      else if (activeTab === 'inventory') renderInventoryTab(body);
-      else if (activeTab === 'timemachine') renderTimeMachineTab(body);
-      else if (activeTab === 'gl') renderReportsTab(body);
-      else if (activeTab === 'coa') renderCoaAndTrialBalanceTab(body);
-      else if (activeTab === 'costcenters') renderCostCentersTab(body);
-      else if (activeTab === 'payroll') renderPayrollAndProductivityTab(body);
-      else if (activeTab === 'manufacturing') renderManufacturingTab(body);
-      else if (activeTab === 'assets') renderAssetsAndBanksTab(body);
-      else if (activeTab === 'portals') renderPortalsTab(body);
-      else if (activeTab === 'advisor') renderAdvisor(body);
-      else if (activeTab === 'support') renderSupport(body);
-      else if (activeTab === 'saas') renderSaasAndGovernanceTab(body);
-      else if (activeTab === 'memory') renderDeepMemoryTab(body);
-      else if (activeTab === 'settings') renderSettingsTab(body);
-      else if (activeTab === 'reports') renderReportsTab(body);
-      else renderControlTab(body);
-      if (window.__gcHideAnySplash) window.__gcHideAnySplash();
+      try {
+        if (activeTab === 'sovereign') renderSovereignCommandCenter(body);
+        else if (activeTab === 'control') renderControlCenter(body);
+        else if (activeTab === 'batchvision') renderBatchVisionTab(body);
+        else if (activeTab === 'pos') renderInvoice(body, 'sale', true);
+        else if (activeTab === 'sales') renderInvoice(body, 'sale', false);
+        else if (activeTab === 'purchases') renderInvoice(body, 'purchase', false);
+        else if (activeTab === 'returns') renderReturnsTab(body);
+        else if (activeTab === 'vouchers') renderVouchersTab(body);
+        else if (activeTab === 'inventory') renderInventoryTab(body);
+        else if (activeTab === 'timemachine') renderTimeMachineTab(body);
+        else if (activeTab === 'gl') renderReportsTab(body);
+        else if (activeTab === 'coa') renderCoaAndTrialBalanceTab(body);
+        else if (activeTab === 'costcenters') renderCostCentersTab(body);
+        else if (activeTab === 'payroll') renderPayrollAndProductivityTab(body);
+        else if (activeTab === 'manufacturing') renderManufacturingTab(body);
+        else if (activeTab === 'assets') renderAssetsAndBanksTab(body);
+        else if (activeTab === 'portals') renderPortalsTab(body);
+        else if (activeTab === 'advisor') renderAdvisor(body);
+        else if (activeTab === 'support') renderSupport(body);
+        else if (activeTab === 'saas') renderSaasAndGovernanceTab(body);
+        else if (activeTab === 'memory') renderDeepMemoryTab(body);
+        else if (activeTab === 'settings') renderSettingsTab(body);
+        else renderReportsTab(body);
+      } catch (err) {
+        body.innerHTML = `<div class="gc-win"><div class="gc-wtitle"><span>${t('إشعار عرض الشاشة', 'Screen Render Notice')}</span><span>AUTO-HEAL</span></div><div style="padding:12px;font-size:12px;">${escapeHtmlText(err?.message || err)}</div><div class="gc-acts"><button type="button" class="gc-btn ok" id="gc-err-recover">${t('إصلاح وإعادة العرض', 'Recover Screen')}</button></div></div>`;
+        body.querySelector('#gc-err-recover')?.addEventListener('click', () => { runSelfHealingEngine(true); renderTab(); });
+      }
+      const lbox = document.getElementById('gc-log-box');
+      if (lbox) renderLogBox(lbox);
+      updateHeaderStats();
     }
 
-    function mount() {
-      if (isBooted) {
-        if (document.getElementById('gc-app-shell')) {
-          renderTab();
-          return;
-        }
-      }
-      isBooted = true;
-      loadAll();
+    function buildShell() {
+      if (document.getElementById('gc-app-shell')) return;
       addCss();
-      const old = document.getElementById('gc-app-shell');
-      if (old) old.remove();
-
       const shell = document.createElement('div');
       shell.id = 'gc-app-shell';
       shell.innerHTML = `
         <div class="gc-top">
           <div class="gc-head">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span class="gc-brand" id="gc-brand-tap">🌐 ${t('الحاسوب العالمي — Cloud ERP', 'Global Computer — Cloud ERP')}</span>
-              <span class="gc-clock" id="gc-live-clock">${escapeHtmlText(formatLiveDateTime())}</span>
-              <span class="gc-badge" id="gc-net">${t('سحابي متصل', 'Cloud Online')}</span>
+              <span class="gc-brand" id="gc-brand-trigger">🏢 ${t('الحاسوب العالمي', 'Global Computer')}</span>
+              <span class="gc-clock" id="gc-live-clock">${formatLiveDateTime()}</span>
               <span id="gc-org-hdr"></span>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span id="gc-q-hdr"></span>
-              <button type="button" class="gc-btn sm" id="gc-lang-btn">English (EN)</button>
-              <button type="button" class="gc-btn sm" id="gc-theme-btn">🌙 ليلي فخم</button>
+              <span id="gc-net" class="gc-badge"></span>
+              <button type="button" class="gc-btn sm" id="gc-lang-btn"></button>
+              <button type="button" class="gc-btn sm" id="gc-theme-btn"></button>
+              <button type="button" class="gc-btn info sm" id="gc-sync">${t('مزامنة', 'Sync')}</button>
             </div>
           </div>
           <div class="gc-tabs" id="gc-tabs">${TABS.map((x) => `<button type="button" class="gc-tab ${x.id === activeTab ? 'active' : ''}" data-id="${x.id}">${t(x.ar, x.en)}</button>`).join('')}</div>
         </div>
         <div class="gc-body" id="gc-body"></div>
+        <div style="padding:0 12px 8px;max-width:1280px;width:100%;margin:0 auto;box-sizing:border-box;">
+          <div class="gc-log-box" id="gc-log-box"></div>
+        </div>
       `;
       document.body.appendChild(shell);
 
-      const clockEl = document.getElementById('gc-live-clock');
-      if (clockIntervalId) clearInterval(clockIntervalId);
-      clockIntervalId = setInterval(() => {
-        if (clockEl) clockEl.textContent = formatLiveDateTime();
-      }, 1000);
-
-      document.getElementById('gc-brand-tap')?.addEventListener('click', () => {
+      shell.querySelectorAll('#gc-tabs .gc-tab').forEach((b) => b.addEventListener('click', () => { activeTab = b.dataset.id; saveAll(); renderTab(); }));
+      shell.querySelector('#gc-brand-trigger')?.addEventListener('click', () => {
         secretTapCount++;
         if (secretTapTimer) clearTimeout(secretTapTimer);
-        secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 2200);
-        if (secretTapCount >= 5) {
-          secretTapCount = 0;
-          switchToTab('sovereign');
-        }
+        secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1600);
+        if (secretTapCount >= 5) { secretTapCount = 0; switchToTab('sovereign'); }
       });
-      document.getElementById('gc-lang-btn')?.addEventListener('click', () => {
-        ctrlState.lang = ctrlState.lang === 'ar' ? 'en' : 'ar';
-        saveAll();
-        document.getElementById('gc-tabs').innerHTML = TABS.map((x) => `<button type="button" class="gc-tab ${x.id === activeTab ? 'active' : ''}" data-id="${x.id}">${t(x.ar, x.en)}</button>`).join('');
-        bindTabButtons();
-        renderTab();
-      });
-      document.getElementById('gc-theme-btn')?.addEventListener('click', () => {
-        ctrlState.theme = ctrlState.theme === 'glass-dark' ? 'glass-light' : 'glass-dark';
-        saveAll();
-        renderTab();
-      });
+      shell.querySelector('#gc-lang-btn')?.addEventListener('click', () => { ctrlState.lang = ctrlState.lang === 'en' ? 'ar' : 'en'; saveAll(); buildShell(); renderTab(); });
+      shell.querySelector('#gc-theme-btn')?.addEventListener('click', () => { ctrlState.theme = ctrlState.theme === 'glass-dark' ? 'glass-light' : 'glass-dark'; saveAll(); applyThemeAndLanguage(); });
+      shell.querySelector('#gc-sync')?.addEventListener('click', () => syncNow());
 
-      function bindTabButtons() {
-        document.querySelectorAll('#gc-tabs .gc-tab').forEach((b) => {
-          b.addEventListener('click', () => switchToTab(b.dataset.id));
-        });
-      }
-      bindTabButtons();
+      if (clockIntervalId) clearInterval(clockIntervalId);
+      clockIntervalId = setInterval(() => {
+        const clk = document.getElementById('gc-live-clock');
+        if (clk) clk.textContent = formatLiveDateTime();
+        updateHeaderStats();
+      }, 1000);
+    }
 
-      const visionInp = document.getElementById('gc-vision-file-input');
-      visionInp?.addEventListener('change', async () => {
-        if (!visionInp.files || !visionInp.files.length) return;
-        await processBatchVisionFiles(visionInp.files);
-      });
-
-      const excelInp = document.getElementById('gc-excel-import-input');
-      excelInp?.addEventListener('change', async () => {
-        if (!excelInp.files || !excelInp.files.length) return;
-        await handleExcelImportFile(excelInp.files[0]);
-      });
-
-      const restoreInp = document.getElementById('gc-master-vault-restore-input');
-      restoreInp?.addEventListener('change', async () => {
-        const f = restoreInp.files?.[0];
-        if (!f) return;
-        try {
-          const parsed = JSON.parse(await f.text());
-          if (parsed.ctrlState) ctrlState = Object.assign({}, ctrlState, parsed.ctrlState);
-          if (parsed.docState) docState = Object.assign({}, docState, parsed.docState);
-          if (Array.isArray(parsed.auditTrail)) auditTrail = parsed.auditTrail;
-          if (Array.isArray(parsed.memoryEntries)) memoryEntries = parsed.memoryEntries;
-          if (parsed.db) {
-            const d = getDb();
-            Object.keys(parsed.db).forEach((k) => { if (Array.isArray(parsed.db[k])) d[k] = parsed.db[k]; });
-          }
-          saveAll();
-          addLog(t('تمت استعادة النسخة الاحتياطية بنجاح.', 'Backup restored.'), 'ok');
-          renderTab();
-        } catch (_) {
-          addLog(t('ملف النسخة الاحتياطية غير صالح.', 'Invalid backup file.'), 'warn');
-        }
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'F2') {
-          e.preventDefault();
-          const b = document.getElementById('gc-body');
-          if (b && (activeTab === 'sales' || activeTab === 'purchases' || activeTab === 'pos')) {
-            postCurrentInvoice(b, activeTab === 'pos');
-          }
-        }
-      });
-
-      window.addEventListener('online', updateHeaderStats);
-      window.addEventListener('offline', updateHeaderStats);
-
+    function boot() {
+      if (isBooted) return;
+      isBooted = true;
+      if (typeof window.__gcHideAnySplash === 'function') window.__gcHideAnySplash();
+      loadAll();
       runSelfHealingEngine(true);
+      buildShell();
       renderTab();
-      if (window.__gcHideAnySplash) window.__gcHideAnySplash();
-      dispatchGcEvent('gc:booted', { version: 'v42', cloudOnly: CLOUD_ONLY_MODE, nodeId: DEVICE_NODE_ID });
+      addLog(t('تم تشغيل الحاسوب العالمي بنجاح مع تفعيل النطق الكامل وربط الصوت عبر الوسيط.', 'Global Computer ready with full speech and proxied voice inlineData.'), 'ok');
     }
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', mount, { once: true });
-    } else {
-      mount();
-    }
-    window.addEventListener('load', () => {
-      if (!document.getElementById('gc-app-shell')) {
-        isBooted = false;
-        mount();
+    document.addEventListener('change', async (e) => {
+      if (e.target && e.target.id === 'gc-vision-file-input' && e.target.files?.length) {
+        const files = Array.from(e.target.files);
+        if (visionTargetDocType === 'batch' || files.length > 1) {
+          await processBatchVisionFiles(files);
+        } else {
+          const ocr = await extractOcrFromImageFile(files[0]);
+          const d = getDb();
+          const firstInv = d.items[0] || { sku: 'ITM-001', barcode: '628100000001', name: 'دقيق أبيض', unit: 'كيس', price: 5000 };
+          const amt = ocr.amount > 0 ? ocr.amount : (parseFloat(firstInv.price) || parseFloat(firstInv.avgCost) || 0);
+          docState.lines = [{ sku: firstInv.sku, barcode: firstInv.barcode || '', name: firstInv.name, unit: firstInv.unit || 'حبة', qty: 1, price: amt }];
+          saveAll(); renderTab();
+        }
+        e.target.value = '';
+      } else if (e.target && e.target.id === 'gc-excel-import-input' && e.target.files?.length) {
+        await handleExcelImportFile(e.target.files[0]);
+        e.target.value = '';
+      } else if (e.target && e.target.id === 'gc-master-vault-restore-input' && e.target.files?.length) {
+        const txt = await e.target.files[0].text();
+        const parsed = JSON.parse(txt);
+        if (parsed.ctrlState) ctrlState = Object.assign({}, ctrlState, parsed.ctrlState);
+        if (parsed.db) { const d = getDb(); Object.keys(parsed.db).forEach((k) => { if (Array.isArray(parsed.db[k])) d[k] = parsed.db[k]; }); }
+        saveAll(); renderTab();
+        e.target.value = '';
       }
-      if (window.__gcHideAnySplash) window.__gcHideAnySplash();
     });
+
+    window.addEventListener('keydown', (e) => { if (e.key === 'F2') { const b = document.getElementById('b-save'); if (b) b.click(); } });
+    window.addEventListener('online', () => { updateHeaderStats(); syncNow(); });
+    window.addEventListener('offline', () => updateHeaderStats());
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+    setTimeout(boot, 250);
   })(window, document);
   </script>
 </body>
