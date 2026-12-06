@@ -3,7 +3,8 @@
   const SUPABASE_URL = window.SUPABASE_URL;
   const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY;
 
-  if (!document.getElementById('morsl-auth-gate-style')) {
+  function ensureStyles() {
+    if (document.getElementById('morsl-auth-gate-style')) return;
     const styleEl = document.createElement('style');
     styleEl.id = 'morsl-auth-gate-style';
     styleEl.textContent = `
@@ -125,61 +126,86 @@
         display: inline-block;
       }
     `;
-    document.head.appendChild(styleEl);
+    (document.head || document.documentElement).appendChild(styleEl);
   }
 
-  let gateEl = document.getElementById('morsl-login-gate');
-  if (!gateEl) {
-    gateEl = document.createElement('div');
-    gateEl.id = 'morsl-login-gate';
-    gateEl.className = 'hidden';
-    gateEl.innerHTML = `
-      <div class="morsl-gate-card">
-        <h1 class="morsl-gate-title">بوابة الدخول الآمن — Morsl ERP</h1>
-        <p class="morsl-gate-sub">الوصول محصور بالحساب المصرح له للمنشأة:<br><strong>${EXPECTED_ORG_ID}</strong></p>
-        <form id="morsl-login-form" autocomplete="on">
-          <div class="morsl-gate-field">
-            <label for="morsl-email">البريد الإلكتروني</label>
-            <input id="morsl-email" name="email" type="email" required autocomplete="username" placeholder="name@example.com" />
-          </div>
-          <div class="morsl-gate-field">
-            <label for="morsl-password">كلمة المرور</label>
-            <input id="morsl-password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
-          </div>
-          <button id="morsl-login-submit" class="morsl-gate-btn" type="submit">تسجيل الدخول</button>
-          <button id="morsl-offline-login" class="morsl-offline-btn" type="button">الدخول بالوضع المحلي للمنشأة (Offline)</button>
-          <div id="morsl-gate-msg" class="morsl-gate-msg"></div>
-        </form>
-      </div>
-    `;
-    document.body.appendChild(gateEl);
-  }
-
-  let logoutBtn = document.getElementById('morsl-logout-btn');
-  if (!logoutBtn) {
-    logoutBtn = document.createElement('button');
-    logoutBtn.id = 'morsl-logout-btn';
-    logoutBtn.className = 'morsl-logout-btn';
-    logoutBtn.type = 'button';
-    logoutBtn.textContent = 'تسجيل الخروج';
-    document.body.appendChild(logoutBtn);
-  }
-
-  const formEl = document.getElementById('morsl-login-form');
-  const emailEl = document.getElementById('morsl-email');
-  const passwordEl = document.getElementById('morsl-password');
-  const submitEl = document.getElementById('morsl-login-submit');
-  const offlineBtn = document.getElementById('morsl-offline-login');
-  const msgEl = document.getElementById('morsl-gate-msg');
+  let gateEl = null;
+  let logoutBtn = null;
+  let formEl = null;
+  let emailEl = null;
+  let passwordEl = null;
+  let submitEl = null;
+  let offlineBtn = null;
+  let msgEl = null;
 
   let isUnlockedState = false;
   let authEventDispatched = false;
+
+  function ensureDomNodes() {
+    if (!document.body) return false;
+    ensureStyles();
+
+    gateEl = document.getElementById('morsl-login-gate');
+    if (!gateEl) {
+      gateEl = document.createElement('div');
+      gateEl.id = 'morsl-login-gate';
+      gateEl.className = 'hidden';
+      gateEl.innerHTML = `
+        <div class="morsl-gate-card">
+          <h1 class="morsl-gate-title">بوابة الدخول الآمن — Morsl ERP</h1>
+          <p class="morsl-gate-sub">الوصول محصور بالحساب المصرح له للمنشأة:<br><strong>${EXPECTED_ORG_ID}</strong></p>
+          <form id="morsl-login-form" autocomplete="on">
+            <div class="morsl-gate-field">
+              <label for="morsl-email">البريد الإلكتروني</label>
+              <input id="morsl-email" name="email" type="email" required autocomplete="username" placeholder="name@example.com" />
+            </div>
+            <div class="morsl-gate-field">
+              <label for="morsl-password">كلمة المرور</label>
+              <input id="morsl-password" name="password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+            </div>
+            <button id="morsl-login-submit" class="morsl-gate-btn" type="submit">تسجيل الدخول</button>
+            <button id="morsl-offline-login" class="morsl-offline-btn" type="button">الدخول بالوضع المحلي للمنشأة (Offline)</button>
+            <div id="morsl-gate-msg" class="morsl-gate-msg"></div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(gateEl);
+    }
+
+    logoutBtn = document.getElementById('morsl-logout-btn');
+    if (!logoutBtn) {
+      logoutBtn = document.createElement('button');
+      logoutBtn.id = 'morsl-logout-btn';
+      logoutBtn.className = 'morsl-logout-btn';
+      logoutBtn.type = 'button';
+      logoutBtn.textContent = 'تسجيل الخروج';
+      document.body.appendChild(logoutBtn);
+    }
+
+    formEl = document.getElementById('morsl-login-form');
+    emailEl = document.getElementById('morsl-email');
+    passwordEl = document.getElementById('morsl-password');
+    submitEl = document.getElementById('morsl-login-submit');
+    offlineBtn = document.getElementById('morsl-offline-login');
+    msgEl = document.getElementById('morsl-gate-msg');
+    return true;
+  }
 
   function setMessage(text) {
     if (msgEl) msgEl.textContent = text || '';
   }
 
+  function triggerShellFallbackIfNeeded() {
+    if (typeof window.__GC_FORCE_BOOT__ === 'function' && !document.getElementById('gc-app-shell')) {
+      try { window.__GC_FORCE_BOOT__(); } catch (_) {}
+    }
+    if (typeof window.__gcHideAnySplash === 'function') {
+      try { window.__gcHideAnySplash(); } catch (_) {}
+    }
+  }
+
   function lockApp(reasonMessage) {
+    if (!ensureDomNodes()) return;
     isUnlockedState = false;
     document.body.classList.remove('morsl-unlocked');
     document.body.classList.add('morsl-locked');
@@ -188,12 +214,13 @@
   }
 
   function unlockApp() {
-    if (isUnlockedState && gateEl.classList.contains('hidden')) return;
+    if (!ensureDomNodes()) return;
     isUnlockedState = true;
     setMessage('');
     gateEl.classList.add('hidden');
     document.body.classList.remove('morsl-locked');
     document.body.classList.add('morsl-unlocked');
+    triggerShellFallbackIfNeeded();
     if (!authEventDispatched) {
       authEventDispatched = true;
       window.dispatchEvent(new CustomEvent('morsl:auth-verified', { detail: { orgId: EXPECTED_ORG_ID } }));
@@ -222,6 +249,7 @@
   }
 
   async function checkInitialSession() {
+    if (!ensureDomNodes()) return;
     try {
       const savedLocal = localStorage.getItem('morsl_local_session');
       if (!savedLocal || savedLocal === EXPECTED_ORG_ID) {
@@ -241,14 +269,17 @@
     }
   }
 
-  if (offlineBtn) {
-    offlineBtn.addEventListener('click', function () {
-      localStorage.setItem('morsl_local_session', EXPECTED_ORG_ID);
-      unlockApp();
-    });
-  }
+  function bindEventsOnce() {
+    if (!ensureDomNodes() || formEl.dataset.morslBound === '1') return;
+    formEl.dataset.morslBound = '1';
 
-  if (formEl) {
+    if (offlineBtn) {
+      offlineBtn.addEventListener('click', function () {
+        localStorage.setItem('morsl_local_session', EXPECTED_ORG_ID);
+        unlockApp();
+      });
+    }
+
     formEl.addEventListener('submit', async function (e) {
       e.preventDefault();
       setMessage('');
@@ -277,23 +308,34 @@
         }
       }
     });
+
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', async function () {
+        localStorage.removeItem('morsl_local_session');
+        authEventDispatched = false;
+        try {
+          const client = getClient();
+          await client.auth.signOut();
+        } catch (_) {}
+        lockApp('تم تسجيل الخروج.');
+      });
+    }
   }
 
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', async function () {
-      localStorage.removeItem('morsl_local_session');
-      authEventDispatched = false;
-      try {
-        const client = getClient();
-        await client.auth.signOut();
-      } catch (_) {}
-      lockApp('تم تسجيل الخروج.');
-    });
-  }
-
-  checkInitialSession();
-  window.addEventListener('load', function () {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      bindEventsOnce();
+      checkInitialSession();
+    }, { once: true });
+  } else {
+    bindEventsOnce();
     checkInitialSession();
+  }
+
+  window.addEventListener('load', function () {
+    bindEventsOnce();
+    checkInitialSession();
+    setTimeout(triggerShellFallbackIfNeeded, 300);
     try {
       const client = getClient();
       if (client && client.auth && typeof client.auth.onAuthStateChange === 'function' && !window.__morslAuthListenerBound) {
