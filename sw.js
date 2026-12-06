@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gc-erp-v45';
+const CACHE_NAME = 'gc-erp-v47';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -106,6 +106,31 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (!isSameOriginAppAsset(request)) return;
 
+  const isHtmlOrMainEntry =
+    request.mode === 'navigate' ||
+    request.url.endsWith('/index.html') ||
+    request.url.endsWith('/auth-gate.js') ||
+    request.url.endsWith('/sw.js');
+
+  if (isHtmlOrMainEntry) {
+    event.respondWith(
+      fetch(new Request(request, { cache: 'no-store' }))
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.ok) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
+          return networkResponse;
+        })
+        .catch(() =>
+          caches.match(request, { ignoreSearch: true }).then(
+            (cached) => cached || caches.match('./index.html', { ignoreSearch: true })
+          )
+        )
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then((cachedResponse) => {
       const fetchAndCache = fetch(request)
@@ -125,9 +150,6 @@ self.addEventListener('fetch', (event) => {
 
       return fetchAndCache.then((res) => {
         if (res) return res;
-        if (request.mode === 'navigate') {
-          return caches.match('./index.html', { ignoreSearch: true });
-        }
         return new Response('', { status: 504, statusText: 'Offline' });
       });
     })
