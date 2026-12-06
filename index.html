@@ -427,40 +427,53 @@
     };
 
     const t = (ar, en) => (ctrlState.lang === 'en' ? en : ar);
+function getActiveBusinessModeObj() {
+  const modes = typeof BUSINESS_MODES === 'object' && BUSINESS_MODES ? BUSINESS_MODES : {};
+  const current = typeof ctrlState === 'object' && ctrlState ? ctrlState.businessMode : null;
+  if (current && typeof current === 'object') return current;
+  return modes[current] || modes.general || null;
+}
 
-    function getActiveBusinessModeObj() {
-      return BUSINESS_MODES[ctrlState.businessMode] || BUSINESS_MODES.general;
-    }
+function getVisibleTabs() {
+  const modes = typeof BUSINESS_MODES === 'object' && BUSINESS_MODES ? BUSINESS_MODES : {};
+  const modeObj = getActiveBusinessModeObj() || {};
+  const fallbackTabs = (modes.general && Array.isArray(modes.general.tabs)) ? modes.general.tabs : [];
+  const allowedIds = Array.isArray(modeObj.tabs) ? modeObj.tabs : fallbackTabs;
+  const labels = (modeObj && typeof modeObj.labels === 'object' && modeObj.labels) ? modeObj.labels : {};
 
-    function getVisibleTabs() {
-      const modeObj = getActiveBusinessModeObj();
-      const allowedIds = Array.isArray(modeObj.tabs) && modeObj.tabs.length
-        ? modeObj.tabs
-        : BUSINESS_MODES.general.tabs;
-      return ALL_TABS.filter((tab) => allowedIds.includes(tab.id)).map((tab) => {
-        const customLabel = modeObj.labels && modeObj.labels[tab.id];
-        return {
-          id: tab.id,
-          ar: customLabel?.ar || tab.ar,
-          en: customLabel?.en || tab.en
-        };
-      });
-    }
+  return (Array.isArray(ALL_TABS) ? ALL_TABS : [])
+    .filter((tab) => allowedIds.includes(tab.id))
+    .map((tab) => {
+      const customLabel = labels[tab.id];
+      return {
+        id: tab.id,
+        ar: (customLabel && customLabel.ar) || tab.ar,
+        en: (customLabel && customLabel.en) || tab.en
+      };
+    });
+}
 
-    function applyBusinessMode(modeId) {
-      const targetMode = BUSINESS_MODES[modeId] ? modeId : 'general';
-      ctrlState.businessMode = targetMode;
-      const visibleTabs = getVisibleTabs();
-      if (!visibleTabs.some((x) => x.id === activeTab) && activeTab !== 'sovereign') {
-        activeTab = 'control';
-      }
-      saveAll();
-      buildShell();
+function applyBusinessMode(modeId) {
+  const modes = typeof BUSINESS_MODES === 'object' && BUSINESS_MODES ? BUSINESS_MODES : {};
+  const targetMode = modes[modeId] || modes.general || null;
+  if (!targetMode || typeof ctrlState !== 'object' || !ctrlState) return;
+
+  ctrlState.businessMode = targetMode;
+  const visibleTabs = getVisibleTabs();
+  if (typeof activeTab !== 'undefined' && !visibleTabs.some((x) => x.id === activeTab)) {
+    activeTab = visibleTabs[0] ? visibleTabs[0].id : 'control';
+  }
+  if (typeof saveAll === 'function') saveAll();
+  if (typeof buildShell === 'function') buildShell();
+  if (typeof renderTab === 'function') renderTab();
+  const modeObj = getActiveBusinessModeObj();
+  if (typeof addLog === 'function' && typeof t === 'function' && modeObj) {
+    addLog(t(`تم تكييف النظام على نشاط: ${modeObj.ar || modeId}`, `System adapted to mode: ${modeObj.en || modeId}`));
+  }
       renderTab();
       const modeObj = getActiveBusinessModeObj();
       addLog(t(`تم تكييف النظام على نشاط: ${modeObj.ar}.`, `Adapted system to business mode: ${modeObj.en}.`), 'ok');
     }
-
     function isOwnerOrCfoSession() {
       if (sovereignModeActive || ghostTenant) return true;
       if (ctrlState.currentRole === 'CFO') return true;
@@ -470,7 +483,6 @@
       if (email && OWNER_EMAILS.includes(email)) return true;
       return false;
     }
-
     function extractCustomerNameFromQuery(rawText = '') {
       const src = String(rawText || '').trim();
       if (!src) return '';
