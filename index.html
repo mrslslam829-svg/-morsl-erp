@@ -4012,3 +4012,1452 @@
   </script>
 </body>
 </html>
+<!-- ==================== الجزء 1 من 4: مكتبة +120 نشاطاً + مولّد AI + بوابة SaaS ==================== -->
+<script>
+(function (window, document) {
+  'use strict';
+
+  const SAAS_STORAGE_KEY = 'gc_saas_platform_v1';
+  const CUSTOM_MODES_KEY = 'gc_ai_custom_business_modes_v1';
+  const ONBOARDING_DONE_KEY = 'gc_onboarding_completed_v1';
+
+  const SECTORS_120_CATALOG = [
+    {
+      id: 'retail',
+      ar: 'التجارة والتجزئة',
+      en: 'Retail & Trade',
+      activities: [
+        { id: 'supermarket', ar: 'سوبرماركت', en: 'Supermarket', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير السوبرماركت POS', salesLabelAr: 'فواتير السوبرماركت', invLabelAr: 'الأصناف والباركود والصلاحية', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'support', 'settings'] },
+        { id: 'hypermarket', ar: 'هايبرماركت ومراكز تسوق', en: 'Hypermarket', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الهايبر POS', salesLabelAr: 'فواتير التجزئة', invLabelAr: 'الأقسام والباركود والمخزون', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'costcenters', 'reports', 'support', 'settings'] },
+        { id: 'grocery_mini', ar: 'بقالة / تموينات', en: 'Mini Market / Grocery', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير التموينات POS', salesLabelAr: 'فواتير البقالة', invLabelAr: 'مخزون التموينات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'wholesale', ar: 'تجارة الجملة والتوزيع', en: 'Wholesale & Distribution', partyAr: 'العميل / التاجر', partyEn: 'Wholesale Client', salesLabelAr: 'فواتير الجملة', invLabelAr: 'مخزون الجملة والكميات', tabs: ['control', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'gl', 'reports', 'settings'] },
+        { id: 'clothing_apparel', ar: 'ملابس وأزياء جاهزة', en: 'Apparel & Fashion', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الأزياء POS', salesLabelAr: 'فواتير المبيعات', invLabelAr: 'الموديلات والمقاسات والمخزون', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'footwear_bags', ar: 'أحذية وحقائب وإكسسوارات', en: 'Footwear & Bags', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الأحذية والحقائب', salesLabelAr: 'فواتير المبيعات', invLabelAr: 'مخزون الأحذية والحقائب', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'reports', 'settings'] },
+        { id: 'perfumes_oud', ar: 'عطور وبخور ومستحضرات تجميل', en: 'Perfumes & Cosmetics', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير العطور POS', salesLabelAr: 'فواتير العطور', invLabelAr: 'مخزون العطور والتركيبات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'furniture_home', ar: 'أثاث ومفروشات منزلية', en: 'Furniture & Home Decor', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير الأثاث', invLabelAr: 'مخزون الأثاث والمستودعات', tabs: ['control', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'costcenters', 'reports', 'settings'] },
+        { id: 'bookstore_stationery', ar: 'مكتبات وقرطاسية وأدوات مكتبية', en: 'Bookstore & Stationery', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المكتبة POS', salesLabelAr: 'فواتير المكتبة', invLabelAr: 'الكتب والقرطاسية', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'toys_gifts', ar: 'ألعاب وهدايا وتحف', en: 'Toys & Gifts', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الهدايا POS', salesLabelAr: 'فواتير الهدايا', invLabelAr: 'مخزون الألعاب والهدايا', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] }
+      ]
+    },
+    {
+      id: 'health',
+      ar: 'الصحة والصيدلة',
+      en: 'Healthcare & Pharmacy',
+      activities: [
+        { id: 'pharmacy', ar: 'صيدلية', en: 'Pharmacy', partyAr: 'المريض / العميل', partyEn: 'Patient / Customer', posLabelAr: 'نقطة صرف الأدوية POS', salesLabelAr: 'فواتير الصيدلية', invLabelAr: 'الأدوية والتشغيلات FEFO', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'support', 'settings'] },
+        { id: 'clinic', ar: 'مستشفى / عيادة طبية', en: 'Hospital / Clinic', partyAr: 'المريض', partyEn: 'Patient', salesLabelAr: 'فواتير الكشوفات والخدمات الطبية', invLabelAr: 'المستلزمات الطبية والمخزون', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'support', 'settings'] },
+        { id: 'dental_clinic', ar: 'عيادة أسنان وتركيبات', en: 'Dental Clinic', partyAr: 'المريض', partyEn: 'Patient', salesLabelAr: 'فواتير علاج الأسنان', invLabelAr: 'مواد ومستلزمات الأسنان', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
+        { id: 'medical_lab', ar: 'مختبر تحاليل طبية', en: 'Medical Laboratory', partyAr: 'المريض', partyEn: 'Patient', salesLabelAr: 'فواتير التحاليل الطبية', invLabelAr: 'كواشف ومستلزمات المختبر', tabs: ['control', 'sales', 'vouchers', 'inventory', 'reports', 'settings'] },
+        { id: 'optics_center', ar: 'مركز بصريات ونظارات', en: 'Optics & Eyewear', partyAr: 'العميل / المريض', partyEn: 'Customer / Patient', posLabelAr: 'كاشير البصريات POS', salesLabelAr: 'فواتير النظارات والعدسات', invLabelAr: 'الإطارات والعدسات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'physio_rehab', ar: 'علاج طبيعي وتأهيل', en: 'Physiotherapy & Rehab', partyAr: 'المريض', partyEn: 'Patient', salesLabelAr: 'فواتير الجلسات العلاجية', invLabelAr: 'أجهزة ومستلزمات التأهيل', tabs: ['control', 'sales', 'vouchers', 'payroll', 'reports', 'settings'] },
+        { id: 'vet_clinic', ar: 'عيادة وصيدلية بيطرية', en: 'Veterinary Clinic & Pharmacy', partyAr: 'المربي / المريض', partyEn: 'Owner / Patient', salesLabelAr: 'فواتير الخدمات والأدوية البيطرية', invLabelAr: 'الأدوية البيطرية والمخزون', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'medical_supplies', ar: 'توريد أجهزة ومستلزمات طبية', en: 'Medical Equipment Supply', partyAr: 'العميل الطبي', partyEn: 'Medical Client', salesLabelAr: 'فواتير التوريد الطبي', invLabelAr: 'الأجهزة والمستلزمات الطبية', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'gl', 'reports', 'settings'] },
+        { id: 'home_nursing', ar: 'رعاية صحية منزلية', en: 'Home Healthcare', partyAr: 'المريض', partyEn: 'Patient', salesLabelAr: 'فواتير الرعاية المنزلية', invLabelAr: 'مستلزمات الرعاية المنزلية', tabs: ['control', 'sales', 'vouchers', 'payroll', 'reports', 'settings'] },
+        { id: 'derma_cosmetic_clinic', ar: 'عيادة جلدية وتجميل طبي', en: 'Dermatology & Aesthetic Clinic', partyAr: 'المريض / العميل', partyEn: 'Patient / Client', salesLabelAr: 'فواتير الجلسات والإجراءات', invLabelAr: 'المواد الطبية والتجميلية', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] }
+      ]
+    },
+    {
+      id: 'food',
+      ar: 'المطاعم والكافيهات',
+      en: 'Restaurants & Cafes',
+      activities: [
+        { id: 'restaurant', ar: 'مطعم', en: 'Restaurant', partyAr: 'العميل / الطاولة', partyEn: 'Customer / Table', posLabelAr: 'كاشير المطعم والطلبات POS', salesLabelAr: 'فواتير المطعم', invLabelAr: 'المواد الغذائية والمطبخ', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'support', 'settings'] },
+        { id: 'cafe_coffee', ar: 'مقهى / كافيه ومشروبات', en: 'Cafe & Coffee Shop', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الكافيه POS', salesLabelAr: 'فواتير الكافيه', invLabelAr: 'البن والمشروبات والمستلزمات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'bakery_pastry', ar: 'مخبز وحلويات ومعجنات', en: 'Bakery & Pastry', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المخبز والحلويات POS', salesLabelAr: 'فواتير المخبز والحلويات', invLabelAr: 'الدقيق والمواد الخام والحلويات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] },
+        { id: 'fast_food', ar: 'وجبات سريعة وساندويتشات', en: 'Fast Food', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الوجبات السريعة POS', salesLabelAr: 'فواتير الطلبات', invLabelAr: 'مخزون الوجبات والتغليف', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'catering_events', ar: 'تموين مناسبات وولائم (Catering)', en: 'Catering & Events', partyAr: 'العميل / الجهة', partyEn: 'Client / Event', salesLabelAr: 'فواتير وعقود التموين', invLabelAr: 'مخزون التموين والمعدات', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'costcenters', 'reports', 'settings'] },
+        { id: 'juice_icecream', ar: 'عصائر طبيعية وآيس كريم', en: 'Juice & Ice Cream', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير العصائر والآيس كريم POS', salesLabelAr: 'فواتير المبيعات', invLabelAr: 'الفواكه والمواد الخام', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'roastery_nuts', ar: 'محمصة بن ومكسرات وتسالي', en: 'Roastery & Nuts', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المحمصة POS', salesLabelAr: 'فواتير المحمصة', invLabelAr: 'البن والمكسرات والتحميص', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] },
+        { id: 'cloud_kitchen', ar: 'مطبخ سحابي وتوصيل', en: 'Cloud Kitchen', partyAr: 'العميل / تطبيق التوصيل', partyEn: 'Customer / App', posLabelAr: 'نقطة طلبات المطبخ السحابي', salesLabelAr: 'فواتير الطلبات والتوصيل', invLabelAr: 'مخزون المطبخ السحابي', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'grills_bbq', ar: 'مشويات ومطاعم شعبية', en: 'Grills & Traditional Kitchen', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المشويات POS', salesLabelAr: 'فواتير المطعم الشعبي', invLabelAr: 'اللحوم والتوابل والمخزون', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'food_truck', ar: 'عربة طعام متنقلة (Food Truck)', en: 'Food Truck', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير عربة الطعام POS', salesLabelAr: 'فواتير المبيعات اليومية', invLabelAr: 'مخزون العربة', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] }
+      ]
+    },
+    {
+      id: 'construction',
+      ar: 'المقاولات والعقارات',
+      en: 'Construction & Real Estate',
+      activities: [
+        { id: 'contracting', ar: 'مقاولات عامة وإنشاءات', en: 'General Contracting', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'مستخلصات وفواتير المشاريع', invLabelAr: 'مواد البناء والمعدات', tabs: ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'inventory', 'payroll', 'assets', 'gl', 'reports', 'support', 'settings'] },
+        { id: 'finishing_decor', ar: 'تشطيبات وديكور وتصميم داخلي', en: 'Finishing & Interior Design', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير ومستخلصات التشطيب', invLabelAr: 'مواد التشطيب والديكور', tabs: ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'inventory', 'reports', 'settings'] },
+        { id: 'building_materials', ar: 'مواد بناء وحديد وأسمنت', en: 'Building Materials', partyAr: 'العميل / المقاول', partyEn: 'Client / Contractor', salesLabelAr: 'فواتير مواد البناء', invLabelAr: 'مخزون مواد البناء والحديد', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'real_estate_dev', ar: 'تطوير عقاري وبيع وحدات', en: 'Real Estate Development', partyAr: 'المشتري / المستثمر', partyEn: 'Buyer / Investor', salesLabelAr: 'عقود وفواتير الوحدات العقارية', invLabelAr: 'الوحدات والمشاريع العقارية', tabs: ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'assets', 'gl', 'reports', 'settings'] },
+        { id: 'property_mgmt', ar: 'إدارة أملاك وإيجارات عقارية', en: 'Property & Rental Management', partyAr: 'المستأجر / المالك', partyEn: 'Tenant / Owner', salesLabelAr: 'فواتير الإيجارات والرسوم', invLabelAr: 'الوحدات المؤجرة والصيانة', tabs: ['control', 'sales', 'vouchers', 'costcenters', 'assets', 'reports', 'settings'] },
+        { id: 'plumbing_electrical_works', ar: 'أعمال السباكة والكهرباء والتكييف', en: 'MEP & HVAC Works', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير أعمال التمديدات والتكييف', invLabelAr: 'قطع التمديدات والتكييف', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'costcenters', 'reports', 'settings'] },
+        { id: 'heavy_equipment_rental', ar: 'تأجير معدات ثقيلة وآليات', en: 'Heavy Equipment Rental', partyAr: 'العميل / المستأجر', partyEn: 'Client / Renter', salesLabelAr: 'فواتير تأجير المعدات', invLabelAr: 'المعدات والآليات وقطع الغيار', tabs: ['control', 'sales', 'purchases', 'assets', 'costcenters', 'vouchers', 'reports', 'settings'] },
+        { id: 'glass_aluminum', ar: 'ألمنيوم وزجاج وواجهات', en: 'Aluminum & Glass Works', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير الألمنيوم والزجاج', invLabelAr: 'قطاعات الألمنيوم والزجاج', tabs: ['control', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] },
+        { id: 'surveying_engineering', ar: 'مكتب هندسي واستشارات ومساحة', en: 'Engineering & Surveying', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير الأتعاب الهندسية', invLabelAr: 'المستلزمات الهندسية', tabs: ['control', 'sales', 'vouchers', 'costcenters', 'payroll', 'reports', 'settings'] },
+        { id: 'solar_energy_install', ar: 'أنظمة الطاقة الشمسية والبديلة', en: 'Solar Energy Systems', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير منظومات الطاقة الشمسية', invLabelAr: 'الألواح والبطاريات والإنفرتر', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] }
+      ]
+    },
+    {
+      id: 'manufacturing',
+      ar: 'المصانع والإنتاج',
+      en: 'Manufacturing & Production',
+      activities: [
+        { id: 'general_factory', ar: 'مصنع عام وخطوط إنتاج', en: 'General Manufacturing', partyAr: 'العميل / الموزع', partyEn: 'Client / Distributor', salesLabelAr: 'فواتير مبيعات المصنع', invLabelAr: 'المواد الخام والمنتجات التامة', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'costcenters', 'payroll', 'assets', 'gl', 'reports', 'settings'] },
+        { id: 'plastic_packaging', ar: 'مصنع بلاستيك وتغليف وأكياس', en: 'Plastics & Packaging Factory', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير التغليف والبلاستيك', invLabelAr: 'الحبيبات والمواد الخام والتغليف', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'costcenters', 'reports', 'settings'] },
+        { id: 'water_beverages_factory', ar: 'مصنع مياه ومشروبات', en: 'Water & Beverage Factory', partyAr: 'العميل / الموزع', partyEn: 'Client / Distributor', salesLabelAr: 'فواتير المياه والمشروبات', invLabelAr: 'مواد التعبئة والمنتجات', tabs: ['control', 'manufacturing', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'wood_carpentry_factory', ar: 'مصنع أخشاب ونجارة وأثاث', en: 'Wood & Carpentry Factory', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير المنتجات الخشبية', invLabelAr: 'الأخشاب والإكسسوارات والمنتجات', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'costcenters', 'reports', 'settings'] },
+        { id: 'metal_steel_fab', ar: 'تشكيل معادن وحدادة صناعية', en: 'Metal & Steel Fabrication', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير التصنيع المعدني', invLabelAr: 'الحديد والمعادن والمستهلكات', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'costcenters', 'reports', 'settings'] },
+        { id: 'detergents_chemicals', ar: 'مصنع منظفات ومواد كيميائية', en: 'Detergents & Chemicals', partyAr: 'العميل / الموزع', partyEn: 'Client / Distributor', salesLabelAr: 'فواتير المنظفات', invLabelAr: 'المواد الكيميائية والعبوات', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'food_processing_plant', ar: 'مصنع أغذية وتعليب وتجميد', en: 'Food Processing Plant', partyAr: 'العميل / السوق', partyEn: 'Client / Market', salesLabelAr: 'فواتير المنتجات الغذائية', invLabelAr: 'المواد الغذائية والتشغيلات FEFO', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'printing_press', ar: 'مطبعة وتغليف ورق وطباعة', en: 'Printing & Packaging Press', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير الطباعة والتصميم', invLabelAr: 'الورق والأحبار ومواد الطباعة', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'textile_sewing_plant', ar: 'معمل خياطة وتفصيل وإنتاج ملابس', en: 'Garment & Textile Production', partyAr: 'العميل / التاجر', partyEn: 'Client / Merchant', salesLabelAr: 'فواتير الطلبات والإنتاج', invLabelAr: 'الأقمشة والخيوط والمنتجات', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'payroll', 'reports', 'settings'] },
+        { id: 'marble_stone_factory', ar: 'معمل رخام وحجر وجرانيت', en: 'Marble & Stone Factory', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير الرخام والحجر', invLabelAr: 'البلوكات والألواح والمخزون', tabs: ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'costcenters', 'reports', 'settings'] }
+      ]
+    },
+    {
+      id: 'logistics',
+      ar: 'النقل والشحن',
+      en: 'Transport & Logistics',
+      activities: [
+        { id: 'freight_shipping', ar: 'شحن بري وبحري وجوي وتخليص', en: 'Freight & Customs Clearance', partyAr: 'العميل / الشاحن', partyEn: 'Client / Shipper', salesLabelAr: 'فواتير الشحن والتخليص', invLabelAr: 'مواد الشحن واللوازم', tabs: ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'assets', 'gl', 'reports', 'settings'] },
+        { id: 'delivery_courier', ar: 'شركة توصيل وطلبات (Courier)', en: 'Courier & Last-Mile Delivery', partyAr: 'العميل / المتجر', partyEn: 'Client / Merchant', salesLabelAr: 'فواتير التوصيل والطرود', invLabelAr: 'لوازم التغليف والتوصيل', tabs: ['control', 'sales', 'vouchers', 'payroll', 'costcenters', 'reports', 'settings'] },
+        { id: 'warehousing_3pl', ar: 'مستودعات لوجستية وتخزين (3PL)', en: '3PL Warehousing & Storage', partyAr: 'العميل المودع', partyEn: 'Storage Client', salesLabelAr: 'فواتير التخزين والخدمات اللوجستية', invLabelAr: 'المستودعات والأصناف المخزنة', tabs: ['control', 'sales', 'inventory', 'vouchers', 'costcenters', 'reports', 'settings'] },
+        { id: 'car_rental', ar: 'تأجير سيارات ومركبات', en: 'Car Rental Fleet', partyAr: 'المستأجر / العميل', partyEn: 'Renter / Client', salesLabelAr: 'فواتير وعقود تأجير السيارات', invLabelAr: 'المركبات وقطع الغيار', tabs: ['control', 'sales', 'vouchers', 'assets', 'costcenters', 'reports', 'settings'] },
+        { id: 'passenger_transport', ar: 'نقل ركاب وحافلات ورحلات', en: 'Passenger Transport', partyAr: 'الراكب / الجهة', partyEn: 'Passenger / Client', salesLabelAr: 'فواتير الرحلات والنقل', invLabelAr: 'الوقود والصيانة وقطع الغيار', tabs: ['control', 'sales', 'purchases', 'assets', 'payroll', 'reports', 'settings'] },
+        { id: 'moving_packing', ar: 'نقل عفش وتغليف منازل', en: 'Moving & Relocation', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير نقل العفش والتغليف', invLabelAr: 'مواد التغليف والكراتين', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'fuel_station', ar: 'محطة وقود ومحروقات', en: 'Fuel & Gas Station', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'نقطة مبيعات الوقود POS', salesLabelAr: 'فواتير الوقود والزيوت', invLabelAr: 'خزانات الوقود والزيوت', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'cold_chain_logistics', ar: 'نقل مبرد وسلاسل تبريد', en: 'Cold-Chain Logistics', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير النقل المبرد', invLabelAr: 'مواد التبريد والتشغيلات', tabs: ['control', 'sales', 'purchases', 'inventory', 'assets', 'reports', 'settings'] },
+        { id: 'marine_services', ar: 'خدمات بحرية وموانئ وقوارب', en: 'Marine & Port Services', partyAr: 'العميل / السفينة', partyEn: 'Client / Vessel', salesLabelAr: 'فواتير الخدمات البحرية', invLabelAr: 'معدات ولوازم بحرية', tabs: ['control', 'sales', 'purchases', 'assets', 'vouchers', 'reports', 'settings'] },
+        { id: 'fleet_dispatch', ar: 'إدارة أسطول وتوزيع إقليمي', en: 'Fleet & Regional Distribution', partyAr: 'العميل / الفرع', partyEn: 'Client / Branch', salesLabelAr: 'فواتير التوزيع والنقل', invLabelAr: 'مخزون التوزيع والمركبات', tabs: ['control', 'sales', 'purchases', 'inventory', 'assets', 'costcenters', 'reports', 'settings'] }
+      ]
+    },
+    {
+      id: 'education',
+      ar: 'التعليم والتدريب',
+      en: 'Education & Training',
+      activities: [
+        { id: 'private_school', ar: 'مدرسة أهلية وحضانة', en: 'Private School & Kindergarten', partyAr: 'ولي الأمر / الطالب', partyEn: 'Guardian / Student', salesLabelAr: 'فواتير الرسوم الدراسية', invLabelAr: 'الكتب والزي والمستلزمات', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
+        { id: 'training_center', ar: 'معهد تدريب وتطوير مهني', en: 'Training & Skill Center', partyAr: 'المتدرب / الجهة', partyEn: 'Trainee / Sponsor', salesLabelAr: 'فواتير الدورات التدريبية', invLabelAr: 'الحقائب التدريبية والمواد', tabs: ['control', 'sales', 'vouchers', 'payroll', 'reports', 'settings'] },
+        { id: 'language_institute', ar: 'معهد لغات وحاسوب', en: 'Languages & IT Institute', partyAr: 'الطالب / المتدرب', partyEn: 'Student / Trainee', salesLabelAr: 'فواتير المستويات والاختبارات', invLabelAr: 'المناهج والكتب التعليمية', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
+        { id: 'university_college', ar: 'كلية أو جامعة أو أكاديمية', en: 'College / Academy', partyAr: 'الطالب', partyEn: 'Student', salesLabelAr: 'فواتير الساعات والرسوم الأكاديمية', invLabelAr: 'المستلزمات الأكاديمية والمختبرات', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'costcenters', 'gl', 'reports', 'settings'] },
+        { id: 'quran_tahfeez', ar: 'حلقات ومراكز تحفيظ وتعليم', en: 'Quran & Study Centers', partyAr: 'الطالب / ولي الأمر', partyEn: 'Student / Guardian', salesLabelAr: 'إيصالات وفواتير المركز', invLabelAr: 'المصاحف والكتب والمستلزمات', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
+        { id: 'sports_academy', ar: 'أكاديمية رياضية وتدريب ناشئين', en: 'Sports Academy', partyAr: 'المشترك / اللاعب', partyEn: 'Member / Player', salesLabelAr: 'فواتير الاشتراكات الرياضية', invLabelAr: 'المعدات والملابس الرياضية', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
+        { id: 'driving_school', ar: 'مدرسة تعليم قيادة السيارات', en: 'Driving School', partyAr: 'المتدرب', partyEn: 'Student Driver', salesLabelAr: 'فواتير رخص وتدريب القيادة', invLabelAr: 'المركبات والمواد التدريبية', tabs: ['control', 'sales', 'vouchers', 'assets', 'payroll', 'reports', 'settings'] },
+        { id: 'elearning_platform', ar: 'منصة تعليم إلكتروني وحقائب', en: 'E-Learning & Courses', partyAr: 'المشترك / الطالب', partyEn: 'Subscriber / Student', salesLabelAr: 'فواتير الباقات التعليمية', invLabelAr: 'المواد والمحتوى التعليمي', tabs: ['control', 'sales', 'vouchers', 'reports', 'settings'] },
+        { id: 'nursery_daycare', ar: 'حضانات أطفال ورعاية مبكرة', en: 'Child Daycare Center', partyAr: 'ولي الأمر', partyEn: 'Parent', salesLabelAr: 'فواتير اشتراكات الحضانة', invLabelAr: 'مستلزمات الأطفال والأنشطة', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
+        { id: 'exam_prep_center', ar: 'مركز دروس تقوية وتحضير اختبارات', en: 'Tutoring & Exam Prep', partyAr: 'الطالب / ولي الأمر', partyEn: 'Student / Parent', salesLabelAr: 'فواتير الحصص والدورات', invLabelAr: 'المذكرات والملخصات', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] }
+      ]
+    },
+    {
+      id: 'hospitality',
+      ar: 'الفنادق والضيافة',
+      en: 'Hotels & Hospitality',
+      activities: [
+        { id: 'hotel_resort', ar: 'فندق ومنتجع سياحي', en: 'Hotel & Resort', partyAr: 'النزيل / العميل', partyEn: 'Guest / Client', salesLabelAr: 'فواتير الإقامة والغرف', invLabelAr: 'مستلزمات الغرف والضيافة', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'payroll', 'assets', 'reports', 'settings'] },
+        { id: 'furnished_apartments', ar: 'شقق مفروشة ووحدات فندقية', en: 'Furnished Apartments', partyAr: 'النزيل / المستأجر', partyEn: 'Guest / Tenant', salesLabelAr: 'فواتير الإقامة والشقق', invLabelAr: 'مخزون الوحدات والنظافة', tabs: ['control', 'sales', 'vouchers', 'inventory', 'assets', 'reports', 'settings'] },
+        { id: 'chalets_resorts_rental', ar: 'شاليهات واستراحات وقاعات مناسبات', en: 'Chalets & Event Halls', partyAr: 'العميل / الحاجز', partyEn: 'Client / Booker', salesLabelAr: 'فواتير حجوزات الشاليهات والقاعات', invLabelAr: 'مستلزمات الضيافة والصيانة', tabs: ['control', 'sales', 'vouchers', 'inventory', 'assets', 'reports', 'settings'] },
+        { id: 'travel_tourism_agency', ar: 'وكالة سفر وسياحة وتذاكر', en: 'Travel & Tourism Agency', partyAr: 'المسافر / العميل', partyEn: 'Traveler / Client', salesLabelAr: 'فواتير التذاكر والباقات السياحية', invLabelAr: 'الخدمات والباقات السياحية', tabs: ['control', 'sales', 'purchases', 'vouchers', 'gl', 'reports', 'settings'] },
+        { id: 'spa_wellness_club', ar: 'نادي صحي وسبا ومسابح', en: 'Health Club & Spa', partyAr: 'العضو / العميل', partyEn: 'Member / Client', salesLabelAr: 'فواتير العضويات والخدمات الصحية', invLabelAr: 'مستلزمات النادي والسبا', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
+        { id: 'barbershop_salon', ar: 'صالون حلاقة وتجميل وعناية', en: 'Barber Shop & Beauty Salon', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الصالون والخدمات POS', salesLabelAr: 'فواتير الخدمات والعناية', invLabelAr: 'منتجات العناية والصالون', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'payroll', 'reports', 'settings'] },
+        { id: 'laundry_dryclean', ar: 'مغسلة ملابس وبخار وتنظيف', en: 'Laundry & Dry Cleaning', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المغسلة POS', salesLabelAr: 'فواتير الغسيل والكوي', invLabelAr: 'المنظفات ومستلزمات الغسيل', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'car_wash_detailing', ar: 'مغسلة سيارات وتلميع وعناية', en: 'Car Wash & Detailing', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير مغسلة السيارات POS', salesLabelAr: 'فواتير غسيل وتلميع السيارات', invLabelAr: 'مواد الغسيل والتلميع', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'entertainment_kids_zone', ar: 'ملاهي وألعاب أطفال وترفيه', en: 'Kids Entertainment & Arcades', partyAr: 'العميل / الزائر', partyEn: 'Guest / Visitor', posLabelAr: 'كاشير التذاكر والألعاب POS', salesLabelAr: 'فواتير الألعاب والترفيه', invLabelAr: 'مستلزمات الألعاب والجوائز', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'assets', 'reports', 'settings'] },
+        { id: 'guesthouse_hostel', ar: 'نزل ضيافة ومبيت مسافرين', en: 'Guest House & Hostel', partyAr: 'النزيل', partyEn: 'Guest', salesLabelAr: 'فواتير المبيت والضيافة', invLabelAr: 'مخزون النزل والخدمات', tabs: ['control', 'sales', 'vouchers', 'inventory', 'reports', 'settings'] }
+      ]
+    },
+    {
+      id: 'workshops',
+      ar: 'الورش والصيانة',
+      en: 'Workshops & Maintenance',
+      activities: [
+        { id: 'auto_repair_workshop', ar: 'ورشة ميكانيكا وصيانة سيارات', en: 'Auto Repair Workshop', partyAr: 'العميل / صاحب المركبة', partyEn: 'Vehicle Owner', salesLabelAr: 'فواتير الصيانة وقطع الغيار', invLabelAr: 'قطع الغيار والزيوت والمستهلكات', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'payroll', 'reports', 'settings'] },
+        { id: 'auto_spare_parts', ar: 'قطع غيار سيارات وزيوت وفلاتر', en: 'Auto Spare Parts & Oils', partyAr: 'العميل / الورشة', partyEn: 'Client / Workshop', posLabelAr: 'كاشير قطع الغيار POS', salesLabelAr: 'فواتير قطع الغيار', invLabelAr: 'مخزون قطع الغيار والزيوت', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'ac_appliance_repair', ar: 'صيانة مكيفات وأجهزة منزلية', en: 'AC & Appliance Repair', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير الصيانة والتركيب', invLabelAr: 'قطع الغيار وأدوات الصيانة', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'car_body_paint', ar: 'سمكرة ودهان وتنجيد سيارات', en: 'Auto Body & Paint Shop', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير السمكرة والدهان', invLabelAr: 'البويات ومواد السمكرة', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'tire_alignment_shop', ar: 'إطارات وترصيص وميزان مركبات', en: 'Tires & Wheel Alignment', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الإطارات POS', salesLabelAr: 'فواتير الإطارات والخدمات', invLabelAr: 'مخزون الإطارات والجنوط', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'welding_iron_workshop', ar: 'ورشة حدادة ولحام وأبواب', en: 'Metal & Welding Workshop', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير الحدادة والأبواب', invLabelAr: 'الحديد واللحام والإكسسوارات', tabs: ['control', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] },
+        { id: 'carpentry_workshop', ar: 'منجرة خشب وأبواب وغرف', en: 'Woodworking & Carpentry Shop', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير النجارة والأخشاب', invLabelAr: 'الأخشاب والدهانات والمفصلات', tabs: ['control', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] },
+        { id: 'generator_motor_repair', ar: 'صيانة مولدات وديناموهات ومحركات', en: 'Generators & Motors Repair', partyAr: 'العميل / المنشأة', partyEn: 'Client / Facility', salesLabelAr: 'فواتير صيانة المولدات والمحركات', invLabelAr: 'قطع الغيار والملفات والزيوت', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'facility_maintenance', ar: 'عقود صيانة وتشغيل منشآت', en: 'Facility Maintenance Contracts', partyAr: 'العميل / المنشأة', partyEn: 'Client / Facility', salesLabelAr: 'فواتير عقود الصيانة والتشغيل', invLabelAr: 'مواد الصيانة والتشغيل', tabs: ['control', 'sales', 'purchases', 'inventory', 'costcenters', 'payroll', 'reports', 'settings'] },
+        { id: 'key_lock_service', ar: 'نسخ مفاتيح وأقفال وريموتات', en: 'Locks, Keys & Remotes', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المفاتيح والأقفال POS', salesLabelAr: 'فواتير المفاتيح والأقفال', invLabelAr: 'الأقفال والمفاتيح والبطاريات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] }
+      ]
+    },
+    {
+      id: 'electronics',
+      ar: 'الجوالات والإلكترونيات',
+      en: 'Mobile & Electronics',
+      activities: [
+        { id: 'mobile_shop_repair', ar: 'جوالات وصيانة وإكسسوارات', en: 'Mobile Phones & Repair', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الجوالات والصيانة POS', salesLabelAr: 'فواتير الجوالات والصيانة', invLabelAr: 'الجوالات والإكسسوارات والقطع', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'computer_laptop_store', ar: 'حواسيب ولابتوبات وشبكات', en: 'Computers, Laptops & Networks', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الحواسيب والشبكات POS', salesLabelAr: 'فواتير الحواسيب والشبكات', invLabelAr: 'الأجهزة والقطع والشبكات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'home_appliances_store', ar: 'أجهزة كهربائية ومنزلية وشاشات', en: 'Home Appliances & TVs', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير الأجهزة المنزلية', invLabelAr: 'مخزون الأجهزة الكهربائية', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'cctv_security_systems', ar: 'كاميرات مراقبة وأنظمة أمنية', en: 'CCTV & Security Systems', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير الأنظمة الأمنية والتركيب', invLabelAr: 'الكاميرات والكوابل والأجهزة', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'gaming_console_shop', ar: 'ألعاب إلكترونية وبلايستيشن', en: 'Gaming & Consoles', partyAr: 'العميل / اللاعب', partyEn: 'Customer / Gamer', posLabelAr: 'كاشير الألعاب والبطاقات POS', salesLabelAr: 'فواتير الألعاب والملحقات', invLabelAr: 'الأجهزة والألعاب والإكسسوارات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'audio_lighting_studio', ar: 'صوتيات وإضاءة وتجهيز استوديوهات', en: 'Audio, Lighting & Studio Gear', partyAr: 'العميل / الجهة', partyEn: 'Client / Venue', salesLabelAr: 'فواتير الصوتيات والإضاءة', invLabelAr: 'معدات الصوت والإضاءة', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'printer_toner_store', ar: 'طابعات وأحبار ومستلزمات تصوير', en: 'Printers, Toners & Imaging', partyAr: 'العميل / الجهة', partyEn: 'Client / Office', posLabelAr: 'كاشير الطابعات والأحبار POS', salesLabelAr: 'فواتير الطابعات والأحبار', invLabelAr: 'الطابعات والأحبار والورق', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'smart_home_iot', ar: 'المنزل الذكي والتحكم الإلكتروني', en: 'Smart Home & Automation', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير المنزل الذكي والتركيب', invLabelAr: 'أجهزة وحساسات المنزل الذكي', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'telecom_services_shop', ar: 'خدمات اتصالات وباقات وشرائح', en: 'Telecom & Recharge Services', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'نقطة خدمات الاتصالات POS', salesLabelAr: 'فواتير الخدمات والباقات', invLabelAr: 'الشرائح والبطاقات واللوازم', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'electronics_wholesale', ar: 'تجارة جملة للإلكترونيات والقطع', en: 'Electronics Wholesale', partyAr: 'العميل / التاجر', partyEn: 'Wholesale Client', salesLabelAr: 'فواتير الجملة للإلكترونيات', invLabelAr: 'مخزون الجملة للإلكترونيات', tabs: ['control', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'gl', 'reports', 'settings'] }
+      ]
+    },
+    {
+      id: 'agriculture',
+      ar: 'الزراعة والثروة الحيوانية',
+      en: 'Agriculture & Livestock',
+      activities: [
+        { id: 'agri_supplies_seeds', ar: 'مستلزمات زراعية وبذور وأسمدة', en: 'Agricultural Supplies & Seeds', partyAr: 'المزارع / العميل', partyEn: 'Farmer / Client', posLabelAr: 'كاشير المستلزمات الزراعية POS', salesLabelAr: 'فواتير الأسمدة والبذور', invLabelAr: 'الأسمدة والبذور والمبيدات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'poultry_farm', ar: 'مزرعة دواجن وإنتاج بيض ولحوم', en: 'Poultry Farm', partyAr: 'العميل / الموزع', partyEn: 'Client / Distributor', salesLabelAr: 'فواتير مبيعات الدواجن والبيض', invLabelAr: 'الأعلاف واللقاحات والإنتاج', tabs: ['control', 'sales', 'purchases', 'inventory', 'costcenters', 'payroll', 'reports', 'settings'] },
+        { id: 'livestock_farm', ar: 'مزرعة مواشي وأغنام وإبل', en: 'Livestock Farm', partyAr: 'العميل / التاجر', partyEn: 'Client / Trader', salesLabelAr: 'فواتير المواشي والإنتاج', invLabelAr: 'الأعلاف والرعاية والمواشي', tabs: ['control', 'sales', 'purchases', 'inventory', 'costcenters', 'assets', 'reports', 'settings'] },
+        { id: 'fodder_feed_mill', ar: 'أعلاف ومطاحن وحبوب', en: 'Animal Feed & Grains', partyAr: 'العميل / المزرعة', partyEn: 'Client / Farm', posLabelAr: 'كاشير الأعلاف والحبوب POS', salesLabelAr: 'فواتير الأعلاف والحبوب', invLabelAr: 'مخزون الأعلاف والحبوب', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] },
+        { id: 'irrigation_systems', ar: 'أنظمة ري وتنقيط ومضخات زراعية', en: 'Irrigation & Farm Pumps', partyAr: 'المزارع / المشروع', partyEn: 'Farmer / Project', salesLabelAr: 'فواتير أنظمة الري والمضخات', invLabelAr: 'الأنابيب والمضخات والوصلات', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'greenhouse_nursery', ar: 'مشاتل وبيوت محمية ونباتات', en: 'Nursery & Greenhouses', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المشتل والنباتات POS', salesLabelAr: 'فواتير الشتلات والنباتات', invLabelAr: 'الشتلات والأصص والتربة', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'honey_apiary', ar: 'مناحل عسل ومنتجات نحل', en: 'Honey & Apiary', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير العسل ومنتجات النحل POS', salesLabelAr: 'فواتير العسل ومنتجات النحل', invLabelAr: 'أصناف العسل والعبوات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'fish_aquaculture', ar: 'أسماك ومزارع سمكية وأحياء بحرية', en: 'Fisheries & Aquaculture', partyAr: 'العميل / السوق', partyEn: 'Client / Market', salesLabelAr: 'فواتير الأسماك والأحياء البحرية', invLabelAr: 'الأعلاف والمستلزمات والإنتاج', tabs: ['control', 'sales', 'purchases', 'inventory', 'costcenters', 'reports', 'settings'] },
+        { id: 'dates_produce_trading', ar: 'تجارة تمور ومحاصيل زراعية', en: 'Dates & Produce Trading', partyAr: 'العميل / التاجر', partyEn: 'Client / Trader', salesLabelAr: 'فواتير التمور والمحاصيل', invLabelAr: 'مخزون التمور والمحاصيل', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
+        { id: 'dairy_farm', ar: 'مزرعة ألبان ومنتجات ألبان', en: 'Dairy Farm & Products', partyAr: 'العميل / الموزع', partyEn: 'Client / Distributor', salesLabelAr: 'فواتير الألبان ومنتجاتها', invLabelAr: 'الأعلاف والتشغيلات والمنتجات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] }
+      ]
+    },
+    {
+      id: 'services',
+      ar: 'الخدمات والأعمال',
+      en: 'Services & Business',
+      activities: [
+        { id: 'general', ar: 'نشاط عام وإدارة أعمال', en: 'General Business', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'نقاط البيع POS', salesLabelAr: 'المبيعات والفوترة QR', invLabelAr: 'المخزون الذكي وExcel', tabs: ['control', 'batchvision', 'pos', 'sales', 'purchases', 'returns', 'vouchers', 'inventory', 'timemachine', 'gl', 'coa', 'costcenters', 'payroll', 'manufacturing', 'assets', 'portals', 'advisor', 'support', 'saas', 'memory', 'settings', 'reports'] },
+        { id: 'accounting_firm', ar: 'مكتب محاسبة ومراجعة وتدقيق', en: 'Accounting & Audit Firm', partyAr: 'العميل / المنشأة', partyEn: 'Client / Company', salesLabelAr: 'فواتير الخدمات المحاسبية', invLabelAr: 'المستلزمات المكتبية', tabs: ['control', 'sales', 'vouchers', 'costcenters', 'payroll', 'gl', 'reports', 'settings'] },
+        { id: 'law_firm', ar: 'مكتب محاماة واستشارات قانونية', en: 'Law Firm & Legal Advisory', partyAr: 'الموكل / العميل', partyEn: 'Client', salesLabelAr: 'فواتير الأتعاب القانونية', invLabelAr: 'ملفات ولوازم المكتب', tabs: ['control', 'sales', 'vouchers', 'costcenters', 'payroll', 'reports', 'settings'] },
+        { id: 'marketing_agency', ar: 'وكالة تسويق وإعلام وإنتاج رقمي', en: 'Marketing & Media Agency', partyAr: 'العميل / العلامة', partyEn: 'Client / Brand', salesLabelAr: 'فواتير الحملات والخدمات الإعلامية', invLabelAr: 'معدات ولوازم الإنتاج', tabs: ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'payroll', 'reports', 'settings'] },
+        { id: 'software_it_agency', ar: 'شركة برمجيات وتقنية معلومات', en: 'Software & IT Company', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير المشاريع والخدمات التقنية', invLabelAr: 'الأجهزة والتراخيص التقنية', tabs: ['control', 'sales', 'vouchers', 'costcenters', 'payroll', 'saas', 'reports', 'settings'] },
+        { id: 'print_copy_center', ar: 'مركز تصوير وخدمات طلابية ومكتبية', en: 'Copy & Business Service Center', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الخدمات والطباعة POS', salesLabelAr: 'فواتير الطباعة والخدمات', invLabelAr: 'الورق والأحبار والمستلزمات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
+        { id: 'cleaning_services', ar: 'شركة نظافة وخدمات بيئية', en: 'Cleaning & Janitorial Services', partyAr: 'العميل / المنشأة', partyEn: 'Client / Facility', salesLabelAr: 'فواتير عقود وخدمات النظافة', invLabelAr: 'مواد ومعدات النظافة', tabs: ['control', 'sales', 'purchases', 'inventory', 'payroll', 'costcenters', 'reports', 'settings'] },
+        { id: 'security_guards', ar: 'شركة حراسات وأمن خاص', en: 'Security & Guard Services', partyAr: 'العميل / الموقع', partyEn: 'Client / Site', salesLabelAr: 'فواتير عقود الحراسة والأمن', invLabelAr: 'معدات ولوازم الأمن', tabs: ['control', 'sales', 'vouchers', 'payroll', 'costcenters', 'reports', 'settings'] },
+        { id: 'events_weddings', ar: 'تنظيم معارض ومؤتمرات ومناسبات', en: 'Events & Exhibitions', partyAr: 'العميل / الجهة', partyEn: 'Client / Organizer', salesLabelAr: 'فواتير تنظيم الفعاليات والمناسبات', invLabelAr: 'معدات وتجهيزات الفعاليات', tabs: ['control', 'sales', 'purchases', 'inventory', 'costcenters', 'vouchers', 'reports', 'settings'] },
+        { id: 'consulting_hr_mgmt', ar: 'استشارات إدارية وموارد بشرية', en: 'Management & HR Consulting', partyAr: 'العميل / المنشأة', partyEn: 'Client / Organization', salesLabelAr: 'فواتير الاستشارات والخدمات', invLabelAr: 'المواد والنماذج الاستشارية', tabs: ['control', 'sales', 'vouchers', 'costcenters', 'payroll', 'reports', 'settings'] }
+      ]
+    }
+  ];
+
+  function loadCustomAiModes() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_MODES_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveCustomAiMode(modeObj) {
+    try {
+      const all = loadCustomAiModes();
+      all[modeObj.id] = modeObj;
+      localStorage.setItem(CUSTOM_MODES_KEY, JSON.stringify(all));
+    } catch (_) {}
+  }
+
+  function getAllActivitiesFlat() {
+    const list = [];
+    SECTORS_120_CATALOG.forEach((sec) => {
+      sec.activities.forEach((act) => {
+        list.push(Object.assign({}, act, { sectorId: sec.id, sectorAr: sec.ar, sectorEn: sec.en, isCustomAi: false }));
+      });
+    });
+    const customs = loadCustomAiModes();
+    Object.values(customs).forEach((cm) => {
+      list.push(Object.assign({}, cm, { sectorId: 'ai_custom', sectorAr: 'مخصّص بالذكاء الاصطناعي', sectorEn: 'AI Custom', isCustomAi: true }));
+    });
+    return list;
+  }
+
+  function findActivityById(activityId) {
+    return getAllActivitiesFlat().find((a) => a.id === activityId) || null;
+  }
+
+  function buildHeuristicActivityFromName(rawName) {
+    const cleanName = String(rawName || '').trim() || 'مشروع مخصص';
+    const slug = 'ai_' + cleanName.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) + '_' + Date.now().toString().slice(-4);
+    const n = cleanName.toLowerCase();
+    let partyAr = 'العميل';
+    let partyEn = 'Customer';
+    let tabs = ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'support', 'settings'];
+
+    if (/مريض|عياد|مستشف|صحه|صحة|طبي|اسنان|أسنان|صيدل/.test(n)) {
+      partyAr = 'المريض';
+      partyEn = 'Patient';
+      tabs = ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'support', 'settings'];
+    } else if (/مقاول|مشروع|عقار|بناء|هندس|تشييد/.test(n)) {
+      partyAr = 'العميل / المشروع';
+      partyEn = 'Client / Project';
+      tabs = ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'inventory', 'payroll', 'assets', 'gl', 'reports', 'settings'];
+    } else if (/مصنع|انتاج|إنتاج|تصنيع|معمل/.test(n)) {
+      partyAr = 'العميل / الموزع';
+      partyEn = 'Client / Distributor';
+      tabs = ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'costcenters', 'payroll', 'gl', 'reports', 'settings'];
+    } else if (/مدرس|معهد|تدريب|اكاديم|أكاديم|جامع|تعليم/.test(n)) {
+      partyAr = 'الطالب / المتدرب';
+      partyEn = 'Student / Trainee';
+      tabs = ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'];
+    }
+
+    return {
+      id: slug,
+      ar: cleanName,
+      en: cleanName,
+      partyAr,
+      partyEn,
+      posLabelAr: `كاشير ${cleanName} POS`,
+      salesLabelAr: `فواتير ${cleanName}`,
+      invLabelAr: `مخزون وأصناف ${cleanName}`,
+      tabs,
+      isCustomAi: true,
+      generatedAt: new Date().toISOString()
+    };
+  }
+
+  async function generateCustomBusinessModeWithAI(activityNameText) {
+    const cleanName = String(activityNameText || '').trim();
+    if (!cleanName) return null;
+    const fallbackObj = buildHeuristicActivityFromName(cleanName);
+
+    const suite = window.GC_SOVEREIGN_SUITE;
+    if (suite && typeof suite.askAi === 'function') {
+      try {
+        const prompt = `صمّم إعدادات نظام ERP لنشاط تجاري باسم "${cleanName}". أجب بصيغة JSON فقط بدون أي نص إضافي بالمفاتيح التالية: {"partyAr":"مسمى العميل/المستفيد بالعربية","partyEn":"Customer label in English","posLabelAr":"مسمى نقطة البيع بالعربية","salesLabelAr":"مسمى المبيعات/الفواتير بالعربية","invLabelAr":"مسمى المخزون/الأصناف بالعربية","tabs":["control","sales","purchases","inventory","vouchers","reports","settings"]}`;
+        const askFn = window.__GC_RAW_GEMINI_CALL__;
+        if (typeof askFn === 'function') {
+          const gemRes = await askFn(prompt, `Custom Activity Generator for: ${cleanName}`, false, null);
+          if (gemRes && gemRes.ok && gemRes.text) {
+            const jsonMatch = gemRes.text.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+              const parsed = JSON.parse(jsonMatch[0]);
+              if (parsed.partyAr) fallbackObj.partyAr = String(parsed.partyAr).trim();
+              if (parsed.partyEn) fallbackObj.partyEn = String(parsed.partyEn).trim();
+              if (parsed.posLabelAr) fallbackObj.posLabelAr = String(parsed.posLabelAr).trim();
+              if (parsed.salesLabelAr) fallbackObj.salesLabelAr = String(parsed.salesLabelAr).trim();
+              if (parsed.invLabelAr) fallbackObj.invLabelAr = String(parsed.invLabelAr).trim();
+              if (Array.isArray(parsed.tabs) && parsed.tabs.length) {
+                const validTabs = parsed.tabs.map((x) => String(x).trim()).filter(Boolean);
+                if (!validTabs.includes('control')) validTabs.unshift('control');
+                if (!validTabs.includes('settings')) validTabs.push('settings');
+                fallbackObj.tabs = validTabs;
+              }
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    saveCustomAiMode(fallbackObj);
+    return fallbackObj;
+  }
+
+  function loadSaasState() {
+    try {
+      const raw = localStorage.getItem(SAAS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return {
+        subscribers: Array.isArray(parsed.subscribers) ? parsed.subscribers : [
+          {
+            id: 'SUB-1001',
+            orgName: 'أسواق البركة الحديثة',
+            ownerName: 'أحمد العزي',
+            phone: '770123456',
+            currency: 'YER',
+            activityId: 'supermarket',
+            activityName: 'سوبرماركت',
+            plan: 'سنوي (Annual)',
+            status: 'نشط',
+            activationCode: 'GC-PRO-2026-8841',
+            expiresAt: '2027-12-06',
+            createdAt: '2026-12-01'
+          },
+          {
+            id: 'SUB-1002',
+            orgName: 'صيدلية الشفاء التخصصية',
+            ownerName: 'د. سارة الحمادي',
+            phone: '739876543',
+            currency: 'SAR',
+            activityId: 'pharmacy',
+            activityName: 'صيدلية',
+            plan: 'شهري (Monthly)',
+            status: 'نشط',
+            activationCode: 'GC-PHM-2026-5120',
+            expiresAt: '2027-01-06',
+            createdAt: '2026-12-02'
+          }
+        ],
+        activationCodes: Array.isArray(parsed.activationCodes) ? parsed.activationCodes : [
+          { code: 'GC-TRIAL-2026', plan: 'تجربة مجانية 7 أيام', days: 7, used: false },
+          { code: 'GC-VIP-2026', plan: 'سنوي (Annual)', days: 365, used: false }
+        ]
+      };
+    } catch (_) {
+      return { subscribers: [], activationCodes: [] };
+    }
+  }
+
+  function saveSaasState(saasObj) {
+    try {
+      localStorage.setItem(SAAS_STORAGE_KEY, JSON.stringify(saasObj));
+    } catch (_) {}
+  }
+
+  function isOnboardingCompleted() {
+    try {
+      return localStorage.getItem(ONBOARDING_DONE_KEY) === '1';
+    } catch (_) {
+      return true;
+    }
+  }
+
+  function markOnboardingCompleted() {
+    try {
+      localStorage.setItem(ONBOARDING_DONE_KEY, '1');
+    } catch (_) {}
+  }
+
+  window.GC_SAAS_ENGINE = {
+    SECTORS_120_CATALOG,
+    getAllActivitiesFlat,
+    findActivityById,
+    generateCustomBusinessModeWithAI,
+    loadSaasState,
+    saveSaasState,
+    isOnboardingCompleted,
+    markOnboardingCompleted
+  };
+})(window, document);
+</script>
+<!-- ==================== الجزء 2 من 4: نافذة +120 نشاطاً + AI + بوابة Onboarding ==================== -->
+<script>
+(function (window, document) {
+  'use strict';
+
+  const ENGINE = window.GC_SAAS_ENGINE;
+  if (!ENGINE) return;
+
+  let activeSectorFilter = 'all';
+  let activeSearchQuery = '';
+  let selectedOnboardingActivity = null;
+  let speechRecognitionInstance = null;
+
+  function ensureStyles() {
+    if (document.getElementById('gc-saas-onboarding-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'gc-saas-onboarding-styles';
+    style.textContent = `
+      .gc-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 10, 22, 0.84);
+        backdrop-filter: blur(8px);
+        z-index: 99990;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        overflow-y: auto;
+      }
+      .gc-modal-backdrop.open { display: flex; }
+      .gc-modal-card {
+        width: 100%;
+        max-width: 820px;
+        max-height: 90vh;
+        overflow-y: auto;
+        background: #0d1629;
+        color: #f8fafc;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 18px;
+        padding: 18px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        font-family: inherit;
+      }
+      .gc-modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+        padding-bottom: 12px;
+        margin-bottom: 14px;
+      }
+      .gc-modal-title { font-size: 1.05rem; font-weight: 800; margin: 0; }
+      .gc-close-btn {
+        background: rgba(239, 68, 68, 0.16);
+        color: #fca5a5;
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        border-radius: 10px;
+        padding: 6px 12px;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      .gc-search-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .gc-input {
+        width: 100%;
+        background: #13203b;
+        color: #f8fafc;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 0.95rem;
+        box-sizing: border-box;
+      }
+      .gc-sectors-bar {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .gc-sector-chip {
+        background: #13203b;
+        color: #cbd5e1;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 0.82rem;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .gc-sector-chip.active {
+        background: #2563eb;
+        color: #ffffff;
+        border-color: #3b82f6;
+      }
+      .gc-activities-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .gc-activity-item {
+        background: #121e36;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        border-radius: 12px;
+        padding: 10px 12px;
+        text-align: right;
+        cursor: pointer;
+        color: #f1f5f9;
+        transition: 0.15s ease;
+      }
+      .gc-activity-item:hover, .gc-activity-item.selected {
+        border-color: #38bdf8;
+        background: #17294a;
+      }
+      .gc-activity-sector {
+        font-size: 0.74rem;
+        color: #94a3b8;
+        display: block;
+        margin-top: 3px;
+      }
+      .gc-ai-box {
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(168, 85, 247, 0.14));
+        border: 1px solid rgba(168, 85, 247, 0.42);
+        border-radius: 14px;
+        padding: 12px;
+        margin-top: 8px;
+      }
+      .gc-btn-primary {
+        background: #2563eb;
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .gc-btn-ai {
+        background: linear-gradient(90deg, #7c3aed, #2563eb);
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .gc-btn-voice {
+        background: #0f766e;
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .gc-step-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .gc-badge-count {
+        background: rgba(56, 189, 248, 0.15);
+        color: #7dd3fc;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function applyActivityToSystem(activityObj) {
+    if (!activityObj) return;
+    try {
+      localStorage.setItem('gc_business_mode_v1', activityObj.id);
+      if (window.GC_SOVEREIGN_SUITE && typeof window.GC_SOVEREIGN_SUITE.setBusinessMode === 'function') {
+        window.GC_SOVEREIGN_SUITE.setBusinessMode(activityObj.id);
+      }
+      const modeSelect = document.getElementById('gcBusinessModeSelect');
+      if (modeSelect) {
+        let exists = Array.from(modeSelect.options).some((o) => o.value === activityObj.id);
+        if (!exists) {
+          const opt = document.createElement('option');
+          opt.value = activityObj.id;
+          opt.textContent = activityObj.ar;
+          modeSelect.appendChild(opt);
+        }
+        modeSelect.value = activityObj.id;
+        modeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      document.dispatchEvent(new CustomEvent('gc:activity-changed', { detail: activityObj }));
+    } catch (_) {}
+  }
+
+  function startVoiceInput(targetInputId) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const inp = document.getElementById(targetInputId);
+    if (!inp) return;
+    if (!SpeechRec) {
+      alert('الإدخال الصوتي غير مدعوم في هذا المتصفح، يمكنك كتابة اسم النشاط مباشرة.');
+      return;
+    }
+    try {
+      if (speechRecognitionInstance) {
+        speechRecognitionInstance.stop();
+      }
+      const rec = new SpeechRec();
+      rec.lang = 'ar-SA';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = function (ev) {
+        const transcript = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+        if (transcript) {
+          inp.value = transcript;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      };
+      rec.start();
+      speechRecognitionInstance = rec;
+    } catch (_) {}
+  }
+
+  function renderActivityPickerBody(containerEl, onSelectCallback) {
+    const allActs = ENGINE.getAllActivitiesFlat();
+    const q = activeSearchQuery.trim().toLowerCase();
+
+    const filtered = allActs.filter((act) => {
+      const sectorMatch = activeSectorFilter === 'all' || act.sectorId === activeSectorFilter;
+      const textMatch = !q ||
+        String(act.ar || '').toLowerCase().includes(q) ||
+        String(act.en || '').toLowerCase().includes(q) ||
+        String(act.sectorAr || '').toLowerCase().includes(q);
+      return sectorMatch && textMatch;
+    });
+
+    const sectorChips = [
+      `<button type="button" class="gc-sector-chip ${activeSectorFilter === 'all' ? 'active' : ''}" data-sec="all">الكل (${allActs.length}+)</button>`,
+      ...ENGINE.SECTORS_120_CATALOG.map((s) =>
+        `<button type="button" class="gc-sector-chip ${activeSectorFilter === s.id ? 'active' : ''}" data-sec="${s.id}">${s.ar} (${s.activities.length})</button>`
+      ),
+      `<button type="button" class="gc-sector-chip ${activeSectorFilter === 'ai_custom' ? 'active' : ''}" data-sec="ai_custom">✨ مخصّص AI</button>`
+    ].join('');
+
+    const itemsHtml = filtered.length
+      ? filtered.map((act) => `
+          <button type="button" class="gc-activity-item ${selectedOnboardingActivity && selectedOnboardingActivity.id === act.id ? 'selected' : ''}" data-act-id="${act.id}">
+            <div><strong>${act.ar}</strong></div>
+            <span class="gc-activity-sector">${act.sectorAr} • ${act.en}</span>
+          </button>
+        `).join('')
+      : `<div style="grid-column:1/-1;color:#94a3b8;padding:12px;">لا توجد نتائج مطابقة للبحث، جرّب التوليد الذكي بالذكاء الاصطناعي بالأسفل.</div>`;
+
+    containerEl.innerHTML = `
+      <div class="gc-search-row">
+        <input id="gcActivitySearchInput" class="gc-input" style="flex:1;min-width:220px;" type="text" placeholder="ابحث فوراً بين +120 نشاطاً (مثال: صيدلية، مقاولات، مغسلة، مناحل، شحن...)" value="${activeSearchQuery.replace(/"/g, '&quot;')}" />
+      </div>
+      <div class="gc-sectors-bar">${sectorChips}</div>
+      <div class="gc-activities-grid">${itemsHtml}</div>
+      <div class="gc-ai-box">
+        <div style="font-weight:800;margin-bottom:6px;">✨ اكتب أي نشاط تجاري غير موجود وسنكيّف النظام له فوراً</div>
+        <div style="font-size:0.82rem;color:#cbd5e1;margin-bottom:8px;">اكتب أو انطق بالصوت اسم أي مشروع في العالم ليولّد النظام التبويبات والمسميات والحقول تلقائياً ويحفظها.</div>
+        <div class="gc-search-row" style="margin-bottom:0;">
+          <input id="gcCustomAiActivityInput" class="gc-input" style="flex:1;min-width:200px;" type="text" placeholder="مثال: مصنع ثلج، مركز صيانة طائرات درون، مشتل زهور..." />
+          <button type="button" id="gcVoiceCustomAiBtn" class="gc-btn-voice">🎤 صوت</button>
+          <button type="button" id="gcGenerateCustomAiBtn" class="gc-btn-ai">✨ توليد وتكييف فوري</button>
+        </div>
+      </div>
+    `;
+
+    const searchInp = containerEl.querySelector('#gcActivitySearchInput');
+    if (searchInp) {
+      searchInp.addEventListener('input', function () {
+        activeSearchQuery = this.value || '';
+        renderActivityPickerBody(containerEl, onSelectCallback);
+        const reInp = containerEl.querySelector('#gcActivitySearchInput');
+        if (reInp) {
+          reInp.focus();
+          reInp.setSelectionRange(reInp.value.length, reInp.value.length);
+        }
+      });
+    }
+
+    containerEl.querySelectorAll('.gc-sector-chip').forEach((chip) => {
+      chip.addEventListener('click', function () {
+        activeSectorFilter = this.getAttribute('data-sec') || 'all';
+        renderActivityPickerBody(containerEl, onSelectCallback);
+      });
+    });
+
+    containerEl.querySelectorAll('.gc-activity-item').forEach((btn) => {
+      btn.addEventListener('click', function () {
+        const id = this.getAttribute('data-act-id');
+        const found = ENGINE.findActivityById(id);
+        if (found && typeof onSelectCallback === 'function') {
+          onSelectCallback(found);
+        }
+      });
+    });
+
+    const voiceBtn = containerEl.querySelector('#gcVoiceCustomAiBtn');
+    if (voiceBtn) {
+      voiceBtn.addEventListener('click', function () {
+        startVoiceInput('gcCustomAiActivityInput');
+      });
+    }
+
+    const genBtn = containerEl.querySelector('#gcGenerateCustomAiBtn');
+    if (genBtn) {
+      genBtn.addEventListener('click', async function () {
+        const customInp = containerEl.querySelector('#gcCustomAiActivityInput');
+        const rawVal = customInp ? customInp.value.trim() : '';
+        if (!rawVal) {
+          alert('يرجى كتابة أو نطق اسم النشاط أولاً.');
+          return;
+        }
+        genBtn.disabled = true;
+        genBtn.textContent = '⏳ جاري التكييف بالذكاء الاصطناعي...';
+        const generated = await ENGINE.generateCustomBusinessModeWithAI(rawVal);
+        genBtn.disabled = false;
+        genBtn.textContent = '✨ توليد وتكييف فوري';
+        if (generated && typeof onSelectCallback === 'function') {
+          onSelectCallback(generated);
+        }
+      });
+    }
+  }
+
+  function openQuickActivityModal() {
+    ensureStyles();
+    let modal = document.getElementById('gcQuickActivityPickerModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'gcQuickActivityPickerModal';
+      modal.className = 'gc-modal-backdrop';
+      modal.innerHTML = `
+        <div class="gc-modal-card">
+          <div class="gc-modal-header">
+            <div>
+              <h3 class="gc-modal-title">🌐 مكتبة +120 نشاطاً عالمياً والتكييف الذكي</h3>
+              <span class="gc-badge-count">12 قطاعاً • بحث فوري • AI</span>
+            </div>
+            <button type="button" id="gcCloseQuickPickerBtn" class="gc-close-btn">إغلاق ✕</button>
+          </div>
+          <div id="gcQuickPickerBody"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.querySelector('#gcCloseQuickPickerBtn').addEventListener('click', function () {
+        modal.classList.remove('open');
+      });
+    }
+    const bodyEl = modal.querySelector('#gcQuickPickerBody');
+    renderActivityPickerBody(bodyEl, function (chosenActivity) {
+      applyActivityToSystem(chosenActivity);
+      modal.classList.remove('open');
+    });
+    modal.classList.add('open');
+  }
+
+  function renderOnboardingGateIfNeeded() {
+    if (ENGINE.isOnboardingCompleted()) return;
+    ensureStyles();
+
+    let gate = document.getElementById('gcSaasOnboardingGate');
+    if (!gate) {
+      gate = document.createElement('div');
+      gate.id = 'gcSaasOnboardingGate';
+      gate.className = 'gc-modal-backdrop open';
+      document.body.appendChild(gate);
+    }
+
+    function showStep1() {
+      gate.innerHTML = `
+        <div class="gc-modal-card">
+          <div class="gc-modal-header">
+            <div>
+              <h3 class="gc-modal-title">الخطوة 1 من 2: بوابة اختيار النشاط التجاري</h3>
+              <span class="gc-badge-count">أكثر من 120 نشاطاً • 12 قطاعاً • توليد ذكي AI</span>
+            </div>
+          </div>
+          <div id="gcOnboardingStep1Picker"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;border-top:1px solid rgba(148,163,184,0.16);padding-top:12px;">
+            <div id="gcSelectedActivityPreview" style="font-size:0.9rem;color:#7dd3fc;">
+              ${selectedOnboardingActivity ? `النشاط المختار: <strong>${selectedOnboardingActivity.ar}</strong>` : 'اختر نشاطك من القائمة أو ولّده بالذكاء الاصطناعي للمتابعة'}
+            </div>
+            <button type="button" id="gcGoStep2Btn" class="gc-btn-primary">التالي: تسجيل المنشأة والباقة ←</button>
+          </div>
+        </div>
+      `;
+
+      const pickerContainer = gate.querySelector('#gcOnboardingStep1Picker');
+      const previewEl = gate.querySelector('#gcSelectedActivityPreview');
+      renderActivityPickerBody(pickerContainer, function (act) {
+        selectedOnboardingActivity = act;
+        previewEl.innerHTML = `النشاط المختار: <strong>${act.ar}</strong> (${act.sectorAr})`;
+        pickerContainer.querySelectorAll('.gc-activity-item').forEach((el) => {
+          el.classList.toggle('selected', el.getAttribute('data-act-id') === act.id);
+        });
+      });
+
+      gate.querySelector('#gcGoStep2Btn').addEventListener('click', function () {
+        if (!selectedOnboardingActivity) {
+          const all = ENGINE.getAllActivitiesFlat();
+          selectedOnboardingActivity = all[0] || null;
+        }
+        showStep2();
+      });
+    }
+
+    function showStep2() {
+      const act = selectedOnboardingActivity || { id: 'general', ar: 'نشاط عام وإدارة أعمال', sectorAr: 'الخدمات والأعمال' };
+      gate.innerHTML = `
+        <div class="gc-modal-card">
+          <div class="gc-modal-header">
+            <div>
+              <h3 class="gc-modal-title">الخطوة 2 من 2: تسجيل المنشأة واختيار الاشتراك</h3>
+              <span class="gc-badge-count">النشاط المحدد: ${act.ar}</span>
+            </div>
+            <button type="button" id="gcBackToStep1Btn" class="gc-close-btn">→ تغيير النشاط</button>
+          </div>
+          <div class="gc-step-grid">
+            <div>
+              <label style="display:block;font-size:0.84rem;margin-bottom:4px;">اسم المنشأة</label>
+              <input id="gcOnbOrgName" class="gc-input" type="text" placeholder="مثال: شركة النخبة التجارية" required />
+            </div>
+            <div>
+              <label style="display:block;font-size:0.84rem;margin-bottom:4px;">اسم المالك</label>
+              <input id="gcOnbOwnerName" class="gc-input" type="text" placeholder="الاسم الكامل للمالك" required />
+            </div>
+            <div>
+              <label style="display:block;font-size:0.84rem;margin-bottom:4px;">رقم الجوال</label>
+              <input id="gcOnbPhone" class="gc-input" type="tel" placeholder="مثال: 770000000" required />
+            </div>
+            <div>
+              <label style="display:block;font-size:0.84rem;margin-bottom:4px;">العملة الافتراضية</label>
+              <select id="gcOnbCurrency" class="gc-input">
+                <option value="YER">ريال يمني (YER)</option>
+                <option value="SAR">ريال سعودي (SAR)</option>
+                <option value="USD">دولار أمريكي (USD)</option>
+                <option value="AED">درهم إماراتي (AED)</option>
+                <option value="EGP">جنيه مصري (EGP)</option>
+                <option value="QAR">ريال قطري (QAR)</option>
+                <option value="KWD">دينار كويتي (KWD)</option>
+              </select>
+            </div>
+          </div>
+          <div class="gc-step-grid">
+            <div>
+              <label style="display:block;font-size:0.84rem;margin-bottom:4px;">اختر الباقة</label>
+              <select id="gcOnbPlan" class="gc-input">
+                <option value="trial_7">تجربة مجانية 7 أيام</option>
+                <option value="monthly">اشتراك شهري (Monthly)</option>
+                <option value="annual">اشتراك سنوي (Annual)</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:0.84rem;margin-bottom:4px;">كود التفعيل (اختياري)</label>
+              <input id="gcOnbCode" class="gc-input" type="text" placeholder="مثال: GC-TRIAL-2026 أو GC-VIP-2026" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;">
+            <button type="button" id="gcConfirmOnboardingBtn" class="gc-btn-primary">تأكيد وفتح النظام المكيّف فوراً ✓</button>
+          </div>
+        </div>
+      `;
+
+      gate.querySelector('#gcBackToStep1Btn').addEventListener('click', showStep1);
+
+      gate.querySelector('#gcConfirmOnboardingBtn').addEventListener('click', function () {
+        const orgName = gate.querySelector('#gcOnbOrgName').value.trim() || 'منشأة جديدة';
+        const ownerName = gate.querySelector('#gcOnbOwnerName').value.trim() || 'مالك المنشأة';
+        const phone = gate.querySelector('#gcOnbPhone').value.trim() || '-';
+        const currency = gate.querySelector('#gcOnbCurrency').value || 'YER';
+        const planVal = gate.querySelector('#gcOnbPlan').value || 'trial_7';
+        const enteredCode = gate.querySelector('#gcOnbCode').value.trim();
+
+        const saas = ENGINE.loadSaasState();
+        let days = planVal === 'annual' ? 365 : planVal === 'monthly' ? 30 : 7;
+        let planLabel = planVal === 'annual' ? 'سنوي (Annual)' : planVal === 'monthly' ? 'شهري (Monthly)' : 'تجربة مجانية 7 أيام';
+
+        if (enteredCode) {
+          const matchedCode = saas.activationCodes.find((c) => c.code.toUpperCase() === enteredCode.toUpperCase() && !c.used);
+          if (matchedCode) {
+            days = matchedCode.days || days;
+            planLabel = `${matchedCode.plan} (كود: ${matchedCode.code})`;
+            matchedCode.used = true;
+          }
+        }
+
+        const expiresDate = new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+        const newSub = {
+          id: 'SUB-' + Math.floor(1000 + Math.random() * 9000),
+          orgName,
+          ownerName,
+          phone,
+          currency,
+          activityId: act.id,
+          activityName: act.ar,
+          plan: planLabel,
+          status: 'نشط',
+          activationCode: enteredCode || ('GC-' + Math.random().toString(36).substring(2, 8).toUpperCase()),
+          expiresAt: expiresDate,
+          createdAt: new Date().toISOString().slice(0, 10)
+        };
+
+        saas.subscribers.unshift(newSub);
+        ENGINE.saveSaasState(saas);
+
+        try {
+          localStorage.setItem('gc_tenant_profile_v1', JSON.stringify(newSub));
+          localStorage.setItem('gc_default_currency_v1', currency);
+        } catch (_) {}
+
+        applyActivityToSystem(act);
+        ENGINE.markOnboardingCompleted();
+        gate.classList.remove('open');
+        gate.remove();
+      });
+    }
+
+    showStep1();
+  }
+
+  function injectQuickPickerButtonNearModeSelect() {
+    const modeSelect = document.getElementById('gcBusinessModeSelect');
+    if (!modeSelect || document.getElementById('gcOpen120ActivitiesBtn')) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'gcOpen120ActivitiesBtn';
+    btn.textContent = '🌐 +120 نشاط و AI';
+    btn.style.cssText = 'margin:4px 6px;padding:6px 12px;border-radius:10px;border:1px solid #38bdf8;background:#0f2942;color:#e0f2fe;font-weight:700;cursor:pointer;';
+    btn.addEventListener('click', openQuickActivityModal);
+    modeSelect.insertAdjacentElement('afterend', btn);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    injectQuickPickerButtonNearModeSelect();
+    renderOnboardingGateIfNeeded();
+  });
+
+  window.GC_SAAS_UI = {
+    openQuickActivityModal,
+    renderOnboardingGateIfNeeded,
+    applyActivityToSystem
+  };
+})(window, document);
+</script>
+<!-- ==================== الجزء 3 من 4: إدارة المشتركين (👑 السيادة 2026) + عزل بيانات العملاء ==================== -->
+<script>
+(function (window, document) {
+  'use strict';
+
+  const ENGINE = window.GC_SAAS_ENGINE;
+  if (!ENGINE) return;
+
+  const ACTIVE_TENANT_KEY = 'gc_active_tenant_id_v1';
+  const TENANT_ISOLATION_PREFIX = 'gc_tenant_scope_';
+
+  function getActiveTenantId() {
+    try {
+      const profileRaw = localStorage.getItem('gc_tenant_profile_v1');
+      if (profileRaw) {
+        const prof = JSON.parse(profileRaw);
+        if (prof && prof.id) return String(prof.id);
+      }
+      const savedId = localStorage.getItem(ACTIVE_TENANT_KEY);
+      if (savedId) return String(savedId);
+    } catch (_) {}
+    return 'TENANT_MASTER_OWNER';
+  }
+
+  function setActiveTenantSession(subscriberObj) {
+    if (!subscriberObj || !subscriberObj.id) return;
+    try {
+      localStorage.setItem(ACTIVE_TENANT_KEY, String(subscriberObj.id));
+      localStorage.setItem('gc_tenant_profile_v1', JSON.stringify(subscriberObj));
+      if (subscriberObj.currency) {
+        localStorage.setItem('gc_default_currency_v1', subscriberObj.currency);
+      }
+      if (subscriberObj.activityId && window.GC_SAAS_UI && typeof window.GC_SAAS_UI.applyActivityToSystem === 'function') {
+        const actObj = ENGINE.findActivityById(subscriberObj.activityId) || {
+          id: subscriberObj.activityId,
+          ar: subscriberObj.activityName || subscriberObj.activityId,
+          en: subscriberObj.activityName || subscriberObj.activityId,
+          partyAr: 'العميل',
+          partyEn: 'Customer',
+          posLabelAr: `كاشير ${subscriberObj.activityName || 'النشاط'} POS`,
+          salesLabelAr: `فواتير ${subscriberObj.activityName || 'النشاط'}`,
+          invLabelAr: `مخزون ${subscriberObj.activityName || 'النشاط'}`,
+          tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings']
+        };
+        window.GC_SAAS_UI.applyActivityToSystem(actObj);
+      }
+      document.dispatchEvent(new CustomEvent('gc:tenant-switched', { detail: subscriberObj }));
+    } catch (_) {}
+  }
+
+  function getTenantScopedKey(baseKey) {
+    const tid = getActiveTenantId();
+    return `${TENANT_ISOLATION_PREFIX}${tid}__${baseKey}`;
+  }
+
+  function writeTenantData(baseKey, payload) {
+    try {
+      const scopedKey = getTenantScopedKey(baseKey);
+      localStorage.setItem(scopedKey, JSON.stringify({
+        tenantId: getActiveTenantId(),
+        updatedAt: new Date().toISOString(),
+        data: payload
+      }));
+      syncTenantRecordToSupabaseIfAvailable(baseKey, payload);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function readTenantData(baseKey, defaultValue) {
+    try {
+      const scopedKey = getTenantScopedKey(baseKey);
+      const raw = localStorage.getItem(scopedKey);
+      if (!raw) return defaultValue;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.tenantId === getActiveTenantId() && Object.prototype.hasOwnProperty.call(parsed, 'data')) {
+        return parsed.data;
+      }
+      return defaultValue;
+    } catch (_) {
+      return defaultValue;
+    }
+  }
+
+  async function syncTenantRecordToSupabaseIfAvailable(collectionName, payload) {
+    try {
+      const sb = window.supabaseClient || window.sb || null;
+      const tenantId = getActiveTenantId();
+      if (!sb || typeof sb.from !== 'function') return;
+      await sb.from('saas_tenant_records').upsert(
+        {
+          tenant_id: tenantId,
+          collection_name: collectionName,
+          payload: payload,
+          updated_at: new Date().toISOString()
+        },
+        { onConflict: 'tenant_id,collection_name' }
+      );
+    } catch (_) {}
+  }
+
+  function generateActivationCode(planType) {
+    const type = planType || 'monthly';
+    const days = type === 'annual' ? 365 : type === 'trial_7' ? 7 : 30;
+    const planLabel = type === 'annual' ? 'سنوي (Annual)' : type === 'trial_7' ? 'تجربة مجانية 7 أيام' : 'شهري (Monthly)';
+    const prefix = type === 'annual' ? 'GC-ANN' : type === 'trial_7' ? 'GC-TRL' : 'GC-MON';
+    const randomPart = Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.floor(1000 + Math.random() * 9000);
+    const codeStr = `${prefix}-2026-${randomPart}`;
+
+    const saas = ENGINE.loadSaasState();
+    saas.activationCodes.unshift({
+      code: codeStr,
+      plan: planLabel,
+      days,
+      used: false,
+      createdAt: new Date().toISOString().slice(0, 10)
+    });
+    ENGINE.saveSaasState(saas);
+    return codeStr;
+  }
+
+  function extendSubscriberDays(subId, addDays) {
+    const saas = ENGINE.loadSaasState();
+    const target = saas.subscribers.find((s) => s.id === subId);
+    if (!target) return null;
+    const currentExp = target.expiresAt ? new Date(target.expiresAt) : new Date();
+    const baseTime = isNaN(currentExp.getTime()) || currentExp.getTime() < Date.now() ? Date.now() : currentExp.getTime();
+    const nextExp = new Date(baseTime + Number(addDays || 30) * 86400000).toISOString().slice(0, 10);
+    target.expiresAt = nextExp;
+    target.status = 'نشط';
+    ENGINE.saveSaasState(saas);
+    return target;
+  }
+
+  function toggleSubscriberStatus(subId) {
+    const saas = ENGINE.loadSaasState();
+    const target = saas.subscribers.find((s) => s.id === subId);
+    if (!target) return null;
+    target.status = target.status === 'موقوف' ? 'نشط' : 'موقوف';
+    ENGINE.saveSaasState(saas);
+    return target;
+  }
+
+  function buildSovereignSubscribersHtml() {
+    const saas = ENGINE.loadSaasState();
+    const subs = saas.subscribers || [];
+    const codes = saas.activationCodes || [];
+    const currentTenant = getActiveTenantId();
+
+    const rowsHtml = subs.length
+      ? subs.map((s) => {
+          const isCurrent = s.id === currentTenant;
+          const statusColor = s.status === 'نشط' ? '#10b981' : '#ef4444';
+          return `
+            <tr style="border-bottom:1px solid rgba(148,163,184,0.14);">
+              <td style="padding:8px;"><strong>${s.id}</strong><br><span style="font-size:0.75rem;color:#94a3b8;">${s.createdAt || ''}</span></td>
+              <td style="padding:8px;"><strong>${s.orgName}</strong><br><span style="font-size:0.8rem;color:#cbd5e1;">المالك: ${s.ownerName} • ${s.phone || '-'}</span></td>
+              <td style="padding:8px;">${s.activityName}<br><span style="font-size:0.75rem;color:#7dd3fc;">العملة: ${s.currency || 'YER'}</span></td>
+              <td style="padding:8px;">${s.plan}<br><span style="font-size:0.75rem;color:#cbd5e1;">ينتهي: <strong>${s.expiresAt || '-'}</strong></span></td>
+              <td style="padding:8px;"><span style="color:${statusColor};font-weight:700;">${s.status}</span>${isCurrent ? '<br><span style="font-size:0.72rem;color:#38bdf8;">(الجلسة الحالية)</span>' : ''}</td>
+              <td style="padding:8px;white-space:nowrap;">
+                <button type="button" class="gc-sub-act-btn" data-action="extend30" data-id="${s.id}" style="margin:2px;padding:4px 8px;border-radius:7px;border:1px solid #38bdf8;background:#0f2942;color:#e0f2fe;cursor:pointer;font-size:0.78rem;">+30 يوم</button>
+                <button type="button" class="gc-sub-act-btn" data-action="extend365" data-id="${s.id}" style="margin:2px;padding:4px 8px;border-radius:7px;border:1px solid #a855f7;background:#271544;color:#f3e8ff;cursor:pointer;font-size:0.78rem;">+سنة</button>
+                <button type="button" class="gc-sub-act-btn" data-action="toggle" data-id="${s.id}" style="margin:2px;padding:4px 8px;border-radius:7px;border:1px solid #f59e0b;background:#3a2507;color:#fde68a;cursor:pointer;font-size:0.78rem;">${s.status === 'موقوف' ? 'تفعيل' : 'إيقاف'}</button>
+                <button type="button" class="gc-sub-act-btn" data-action="switch" data-id="${s.id}" style="margin:2px;padding:4px 8px;border-radius:7px;border:1px solid #10b981;background:#063829;color:#a7f3d0;cursor:pointer;font-size:0.78rem;">دخول بيئة العميل</button>
+              </td>
+            </tr>
+          `;
+        }).join('')
+      : `<tr><td colspan="6" style="padding:14px;text-align:center;color:#94a3b8;">لا يوجد مشتركين مسجلين حالياً.</td></tr>`;
+
+    const codesHtml = codes.slice(0, 12).map((c) => `
+      <span style="display:inline-flex;align-items:center;gap:6px;background:#13203b;border:1px solid rgba(148,163,184,0.24);border-radius:999px;padding:4px 10px;margin:3px;font-size:0.8rem;">
+        <strong style="color:#7dd3fc;">${c.code}</strong>
+        <span style="color:#cbd5e1;">(${c.plan})</span>
+        <span style="color:${c.used ? '#f87171' : '#34d399'};">${c.used ? 'مستخدم' : 'متاح'}</span>
+      </span>
+    `).join('');
+
+    return `
+      <div id="gcSovereignSubscribersPanel" style="margin-top:16px;background:#0c1527;border:1px solid rgba(250,204,21,0.35);border-radius:16px;padding:14px;color:#f8fafc;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <div>
+            <h4 style="margin:0;font-size:1rem;font-weight:800;color:#fde047;">👑 إدارة المشتركين وأكواد التفعيل (السيادة 2026)</h4>
+            <div style="font-size:0.8rem;color:#94a3b8;">إجمالي المشتركين: ${subs.length} • عزل كامل لبيانات كل منشأة</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select id="gcNewCodePlanSelect" style="background:#13203b;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:9px;padding:6px 10px;font-size:0.82rem;">
+              <option value="trial_7">تجربة 7 أيام</option>
+              <option value="monthly">شهري (30 يوم)</option>
+              <option value="annual">سنوي (365 يوم)</option>
+            </select>
+            <button type="button" id="gcGenerateCodeBtn" style="background:#eab308;color:#090d16;border:none;border-radius:9px;padding:7px 12px;font-weight:800;cursor:pointer;font-size:0.82rem;">+ توليد كود تفعيل</button>
+            <button type="button" id="gcReopenOnboardingBtn" style="background:#2563eb;color:#fff;border:none;border-radius:9px;padding:7px 12px;font-weight:700;cursor:pointer;font-size:0.82rem;">معاينة بوابة العميل الجديد</button>
+          </div>
+        </div>
+        <div id="gcGeneratedCodeBanner" style="margin-bottom:10px;font-size:0.85rem;color:#fde047;"></div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.84rem;text-align:right;">
+            <thead>
+              <tr style="border-bottom:1px solid rgba(148,163,184,0.25);color:#94a3b8;">
+                <th style="padding:8px;">المعرف</th>
+                <th style="padding:8px;">المنشأة والمالك</th>
+                <th style="padding:8px;">النشاط والعملة</th>
+                <th style="padding:8px;">الباقة والانتهاء</th>
+                <th style="padding:8px;">الحالة</th>
+                <th style="padding:8px;">إجراءات فورية</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.14);">
+          <div style="font-size:0.8rem;color:#94a3b8;margin-bottom:4px;">أكواد التفعيل الحديثة:</div>
+          <div>${codesHtml || '<span style="color:#64748b;font-size:0.8rem;">لا توجد أكواد مولّدة بعد.</span>'}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function mountSubscribersPanelIntoSovereignty() {
+    const candidates = [
+      document.getElementById('sovereign2026Section'),
+      document.getElementById('sovereignty2026Panel'),
+      document.querySelector('[data-tab="sovereignty"]'),
+      document.querySelector('[data-section="sovereignty"]')
+    ].filter(Boolean);
+
+    let host = candidates[0] || null;
+    if (!host) {
+      const allEls = Array.from(document.querySelectorAll('section, div, article'));
+      host = allEls.find((el) => /السيادة\s*2026/.test(el.textContent || '') && el.querySelectorAll('button, input, table, div').length >= 2) || null;
+    }
+    if (!host) return;
+
+    const existing = host.querySelector('#gcSovereignSubscribersPanel');
+    if (existing) existing.remove();
+
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = buildSovereignSubscribersHtml();
+    const panelEl = wrapper.firstElementChild;
+    host.appendChild(panelEl);
+
+    const genBtn = panelEl.querySelector('#gcGenerateCodeBtn');
+    if (genBtn) {
+      genBtn.addEventListener('click', function () {
+        const planSel = panelEl.querySelector('#gcNewCodePlanSelect');
+        const createdCode = generateActivationCode(planSel ? planSel.value : 'monthly');
+        const banner = panelEl.querySelector('#gcGeneratedCodeBanner');
+        if (banner) {
+          banner.innerHTML = `تم توليد كود التفعيل بنجاح: <strong style="background:#1e293b;padding:2px 8px;border-radius:6px;user-select:all;">${createdCode}</strong>`;
+        }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(createdCode).catch(function () {});
+        }
+        mountSubscribersPanelIntoSovereignty();
+      });
+    }
+
+    const reopenBtn = panelEl.querySelector('#gcReopenOnboardingBtn');
+    if (reopenBtn) {
+      reopenBtn.addEventListener('click', function () {
+        try {
+          localStorage.removeItem('gc_onboarding_completed_v1');
+        } catch (_) {}
+        if (window.GC_SAAS_UI && typeof window.GC_SAAS_UI.renderOnboardingGateIfNeeded === 'function') {
+          window.GC_SAAS_UI.renderOnboardingGateIfNeeded();
+        }
+      });
+    }
+
+    panelEl.querySelectorAll('.gc-sub-act-btn').forEach((btn) => {
+      btn.addEventListener('click', function () {
+        const action = this.getAttribute('data-action');
+        const subId = this.getAttribute('data-id');
+        if (!subId) return;
+        if (action === 'extend30') extendSubscriberDays(subId, 30);
+        else if (action === 'extend365') extendSubscriberDays(subId, 365);
+        else if (action === 'toggle') toggleSubscriberStatus(subId);
+        else if (action === 'switch') {
+          const saas = ENGINE.loadSaasState();
+          const sub = saas.subscribers.find((x) => x.id === subId);
+          if (sub) setActiveTenantSession(sub);
+        }
+        mountSubscribersPanelIntoSovereignty();
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    mountSubscribersPanelIntoSovereignty();
+    setTimeout(mountSubscribersPanelIntoSovereignty, 800);
+  });
+
+  document.addEventListener('click', function () {
+    setTimeout(mountSubscribersPanelIntoSovereignty, 120);
+  });
+
+  window.GC_SAAS_TENANT_ADMIN = {
+    getActiveTenantId,
+    setActiveTenantSession,
+    getTenantScopedKey,
+    writeTenantData,
+    readTenantData,
+    generateActivationCode,
+    extendSubscriberDays,
+    toggleSubscriberStatus,
+    mountSubscribersPanelIntoSovereignty
+  };
+})(window, document);
+</script>
+<!-- ==================== الجزء 4 من 4: الربط التلقائي وتكييف التبويبات والمسميات ==================== -->
+<script>
+(function (window, document) {
+  'use strict';
+
+  const ENGINE = window.GC_SAAS_ENGINE;
+  const TENANT_ADMIN = window.GC_SAAS_TENANT_ADMIN;
+  if (!ENGINE) return;
+
+  function applyActivityLabelsAndTabs(activityObj) {
+    if (!activityObj) return;
+
+    try {
+      const textMap = [];
+      if (activityObj.posLabelAr) {
+        textMap.push({ from: /كاشير السوبرماركت POS|نقاط البيع POS/g, to: activityObj.posLabelAr });
+      }
+      if (activityObj.salesLabelAr) {
+        textMap.push({ from: /فواتير السوبرماركت|المبيعات والفوترة QR/g, to: activityObj.salesLabelAr });
+      }
+      if (activityObj.invLabelAr) {
+        textMap.push({ from: /المخزون الذكي وExcel/g, to: activityObj.invLabelAr });
+      }
+
+      const tabButtons = Array.from(document.querySelectorAll('button, a, [role="tab"]'));
+      tabButtons.forEach((el) => {
+        if (el.closest('#gcSovereignSubscribersPanel') || el.closest('.gc-modal-card')) return;
+        const originalText = (el.textContent || '').trim();
+        if (!originalText) return;
+
+        let nextText = originalText;
+        textMap.forEach((rule) => {
+          nextText = nextText.replace(rule.from, rule.to);
+        });
+
+        if (nextText !== originalText) {
+          el.textContent = nextText;
+        }
+      });
+
+      const tabKeyToKeywords = {
+        control: ['التحكم', 'اللوحة', 'رئيسية', 'control'],
+        batchvision: ['دفعة', 'رؤية', 'batch'],
+        pos: ['كاشير', 'نقاط البيع', 'pos'],
+        sales: ['فواتير', 'مبيعات', 'sales'],
+        purchases: ['مشتريات', 'purchases'],
+        returns: ['مرتجع', 'returns'],
+        vouchers: ['سندات', 'vouchers'],
+        inventory: ['مخزون', 'أصناف', 'أدوية', 'مواد', 'inventory'],
+        timemachine: ['آلة الزمن', 'timemachine'],
+        gl: ['الأستاذ العام', 'قيود', 'gl'],
+        coa: ['شجرة الحسابات', 'coa'],
+        costcenters: ['مراكز التكلفة', 'costcenters'],
+        payroll: ['الرواتب', 'الموظفين', 'payroll'],
+        manufacturing: ['التصنيع', 'الإنتاج', 'manufacturing'],
+        assets: ['الأصول', 'assets'],
+        portals: ['البوابات', 'portals'],
+        advisor: ['المستشار', 'advisor'],
+        support: ['الدعم', 'support'],
+        saas: ['saas', 'اشتراكات'],
+        memory: ['الذاكرة', 'memory'],
+        settings: ['الإعدادات', 'settings'],
+        reports: ['التقارير', 'reports']
+      };
+
+      if (Array.isArray(activityObj.tabs) && activityObj.tabs.length > 0 && activityObj.id !== 'general') {
+        const allowedSet = new Set(activityObj.tabs);
+        tabButtons.forEach((btn) => {
+          if (btn.closest('#gcSovereignSubscribersPanel') || btn.closest('.gc-modal-card')) return;
+          if (btn.id === 'gcOpen120ActivitiesBtn') return;
+          const label = (btn.textContent || '').trim().toLowerCase();
+          if (!label) return;
+
+          let matchedKey = null;
+          for (const [key, words] of Object.entries(tabKeyToKeywords)) {
+            if (words.some((w) => label.includes(w.toLowerCase()))) {
+              matchedKey = key;
+              break;
+            }
+          }
+
+          if (matchedKey) {
+            btn.style.display = allowedSet.has(matchedKey) ? '' : 'none';
+          }
+        });
+      } else {
+        tabButtons.forEach((btn) => {
+          if (btn.closest('#gcSovereignSubscribersPanel') || btn.closest('.gc-modal-card')) return;
+          if (btn.style.display === 'none') {
+            btn.style.display = '';
+          }
+        });
+      }
+
+      const activeBadge = document.getElementById('gcActiveBusinessBadge');
+      if (activeBadge) {
+        activeBadge.textContent = `${activityObj.ar} • ${activityObj.partyAr || 'العميل'}`;
+      }
+    } catch (_) {}
+  }
+
+  function ensureActiveBusinessBadge() {
+    if (document.getElementById('gcActiveBusinessBadge')) return;
+    const selectEl = document.getElementById('gcBusinessModeSelect');
+    if (!selectEl || !selectEl.parentElement) return;
+
+    const badge = document.createElement('span');
+    badge.id = 'gcActiveBusinessBadge';
+    badge.style.cssText = 'display:inline-flex;align-items:center;padding:4px 10px;margin:4px;border-radius:999px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;font-size:0.8rem;font-weight:700;';
+
+    let currentModeId = 'general';
+    try {
+      currentModeId = localStorage.getItem('gc_business_mode_v1') || selectEl.value || 'general';
+    } catch (_) {}
+
+    const actObj = ENGINE.findActivityById(currentModeId) || { ar: 'نشاط عام وإدارة أعمال', partyAr: 'العميل' };
+    badge.textContent = `${actObj.ar} • ${actObj.partyAr}`;
+    selectEl.insertAdjacentElement('afterend', badge);
+  }
+
+  function syncCurrentActivityFromStorage() {
+    ensureActiveBusinessBadge();
+    if (window.GC_SAAS_UI && typeof window.GC_SAAS_UI.openQuickActivityModal === 'function') {
+      const modeSelect = document.getElementById('gcBusinessModeSelect');
+      if (modeSelect && !document.getElementById('gcOpen120ActivitiesBtn')) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'gcOpen120ActivitiesBtn';
+        btn.textContent = '🌐 +120 نشاط و AI';
+        btn.style.cssText = 'margin:4px 6px;padding:6px 12px;border-radius:10px;border:1px solid #38bdf8;background:#0f2942;color:#e0f2fe;font-weight:700;cursor:pointer;';
+        btn.addEventListener('click', window.GC_SAAS_UI.openQuickActivityModal);
+        modeSelect.insertAdjacentElement('afterend', btn);
+      }
+    }
+
+    let currentId = 'general';
+    try {
+      currentId = localStorage.getItem('gc_business_mode_v1') || (document.getElementById('gcBusinessModeSelect') && document.getElementById('gcBusinessModeSelect').value) || 'general';
+    } catch (_) {}
+
+    const found = ENGINE.findActivityById(currentId);
+    if (found) {
+      applyActivityLabelsAndTabs(found);
+    }
+  }
+
+  document.addEventListener('gc:activity-changed', function (ev) {
+    const actObj = ev && ev.detail ? ev.detail : null;
+    if (actObj) {
+      applyActivityLabelsAndTabs(actObj);
+    } else {
+      syncCurrentActivityFromStorage();
+    }
+  });
+
+  document.addEventListener('gc:tenant-switched', function () {
+    syncCurrentActivityFromStorage();
+    if (TENANT_ADMIN && typeof TENANT_ADMIN.mountSubscribersPanelIntoSovereignty === 'function') {
+      TENANT_ADMIN.mountSubscribersPanelIntoSovereignty();
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    syncCurrentActivityFromStorage();
+    setTimeout(syncCurrentActivityFromStorage, 600);
+    setTimeout(syncCurrentActivityFromStorage, 1500);
+  });
+
+  window.GC_SAAS_BRIDGE = {
+    applyActivityLabelsAndTabs,
+    syncCurrentActivityFromStorage
+  };
+})(window, document);
+</script>
