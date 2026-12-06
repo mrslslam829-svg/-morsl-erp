@@ -6138,12 +6138,21 @@
     `;
     document.head.appendChild(style);
   }
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   function getActiveCurrency() {
     try {
+      const el = document.querySelector('[id*="currency" i]');
       return (
         localStorage.getItem('gc_default_currency_v1') ||
-        (document.querySelector('[id*="currency" i]') && document.querySelector('[id*="currency" i]').value) ||
+        (el && el.value) ||
         'YER'
       );
     } catch (_) {
@@ -6152,10 +6161,12 @@
   }
 
   function renderBarcodeLabelToCanvas(itemData, targetCanvas) {
-    const name = String(itemData.name || 'صنف').trim();
-    const code = String(itemData.code || '000000001').trim() || '000000001';
-    const price = String(itemData.price || '0').trim();
-    const currency = String(itemData.currency || getActiveCurrency()).trim();
+    if (!targetCanvas) return;
+    const data = itemData || {};
+    const name = String(data.name || 'صنف').trim();
+    const code = String(data.code || '000000001').trim() || '000000001';
+    const price = String(data.price || '0').trim();
+    const currency = String(data.currency || getActiveCurrency()).trim();
 
     const tempSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     let generatedSvgOk = false;
@@ -6181,6 +6192,8 @@
     targetCanvas.height = height;
 
     const ctx = targetCanvas.getContext('2d');
+    if (!ctx) return;
+
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
 
@@ -6188,18 +6201,15 @@
     ctx.lineWidth = 2;
     ctx.strokeRect(6, 6, width - 12, height - 12);
 
-    // اسم الصنف
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 20px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(name.slice(0, 32), width / 2, 38);
 
-    // السعر بالعملة
     ctx.fillStyle = '#0f766e';
     ctx.font = 'bold 22px sans-serif';
     ctx.fillText(`${price} ${currency}`, width / 2, 68);
 
-    // رسم الباركود
     if (generatedSvgOk) {
       const svgData = new XMLSerializer().serializeToString(tempSvg);
       const img = new Image();
@@ -6209,6 +6219,12 @@
         ctx.drawImage(img, 50, 78, 340, 86);
         URL.revokeObjectURL(url);
 
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 16px monospace';
+        ctx.fillText(`#${code}`, width / 2, 192);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
         ctx.fillStyle = '#1e293b';
         ctx.font = 'bold 16px monospace';
         ctx.fillText(`#${code}`, width / 2, 192);
@@ -6243,16 +6259,16 @@
     const isThermal = paperType === 'thermal';
 
     const gridCss = isThermal
-      ? `display:flex;flex-direction:column;align-items:center;gap:8px;margin:0;padding:4px;`
-      : `display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px;`;
+      ? 'display:flex;flex-direction:column;align-items:center;gap:8px;margin:0;padding:4px;'
+      : 'display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px;';
 
     const imgCss = isThermal
-      ? `width:58mm;max-width:100%;height:auto;page-break-inside:avoid;`
-      : `width:100%;height:auto;border:1px dashed #cbd5e1;border-radius:6px;page-break-inside:avoid;`;
+      ? 'width:58mm;max-width:100%;height:auto;page-break-inside:avoid;'
+      : 'width:100%;height:auto;border:1px dashed #cbd5e1;border-radius:6px;page-break-inside:avoid;';
 
     const pageRule = isThermal
-      ? `@page { size: 62mm auto; margin: 2mm; }`
-      : `@page { size: A4 portrait; margin: 10mm; }`;
+      ? '@page { size: 62mm auto; margin: 2mm; }'
+      : '@page { size: A4 portrait; margin: 10mm; }';
 
     const labelsHtml = Array.from({ length: copies })
       .map(() => `<img src="${dataUrl}" style="${imgCss}" alt="Barcode Label" />`)
@@ -6293,8 +6309,8 @@
   }
 
   function openBarcodeModalForItem(initialItem) {
-    injectBarcodeLabelStyles();
-    ensureJsBarcodeLoaded(function () {
+    if (typeof injectBarcodeLabelStyles === 'function') injectBarcodeLabelStyles();
+    const runModal = function () {
       let modal = document.getElementById('gcBarcodeGeneratorModal');
       if (!modal) {
         modal = document.createElement('div');
@@ -6394,7 +6410,13 @@
       refreshPreview();
       setTimeout(refreshPreview, 120);
       modal.classList.add('open');
-    });
+    };
+
+    if (typeof ensureJsBarcodeLoaded === 'function') {
+      ensureJsBarcodeLoaded(runModal);
+    } else {
+      runModal();
+    }
   }
 
   function extractItemDataFromRow(tr) {
@@ -6404,13 +6426,13 @@
     let name = '';
     let price = '';
 
-    for (const t of texts) {
-      if (!code && /^[A-Za-z0-9_-]{3,24}$/.test(t) && /[0-9]/.test(t)) {
-        code = t;
-      } else if (!name && /[\u0600-\u06ffA-Za-z]{2,}/.test(t) && !/تحميل باركود|باركود|حذف|تعديل/.test(t)) {
-        name = t;
-      } else if (!price && /^[0-9]+([.,][0-9]+)?$/.test(t.replace(/,/g, ''))) {
-        price = t.replace(/,/g, '');
+    for (const cellText of texts) {
+      if (!code && /^[A-Za-z0-9_-]{3,24}$/.test(cellText) && /[0-9]/.test(cellText)) {
+        code = cellText;
+      } else if (!name && /[\u0600-\u06ffA-Za-z]{2,}/.test(cellText) && !/تحميل باركود|باركود|حذف|تعديل/.test(cellText)) {
+        name = cellText;
+      } else if (!price && /^[0-9]+([.,][0-9]+)?$/.test(cellText.replace(/,/g, ''))) {
+        price = cellText.replace(/,/g, '');
       }
     }
 
@@ -6423,7 +6445,7 @@
   }
 
   function injectBarcodeButtonsIntoInventoryTables() {
-    injectBarcodeLabelStyles();
+    if (typeof injectBarcodeLabelStyles === 'function') injectBarcodeLabelStyles();
     const tables = Array.from(document.querySelectorAll('table'));
     tables.forEach((tbl) => {
       const tblText = (tbl.textContent || '').trim();
@@ -6468,6 +6490,7 @@
   };
 })(window, document);
 </script>
+
 <!-- ==================== زر تسجيل الخروج وإعادة تشغيل بوابة التغييرات الجديدة ==================== -->
 <script>
 (function (window, document) {
@@ -6531,6 +6554,7 @@
   };
 })(window, document);
 </script>
+
 <!-- ==================== بوابة مالك النظام العليا (Super Admin / Owner Portal) ==================== -->
 <script>
 (function (window, document) {
@@ -6546,6 +6570,15 @@
     supabaseUrl: ['gc_supabase_url_v1', 'SUPABASE_URL', 'supabase_url'],
     supabaseAnonKey: ['gc_supabase_anon_key_v1', 'SUPABASE_ANON_KEY', 'supabase_anon_key']
   };
+
+  function esc(v) {
+    return String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   function getOwnerPasscode() {
     try {
@@ -6814,8 +6847,12 @@
     ensureOwnerStyles();
     const engine = window.GC_SAAS_ENGINE;
     const tenantAdmin = window.GC_SAAS_TENANT_ADMIN;
-    const saas = engine ? engine.loadSaasState() : { subscribers: [], activationCodes: [] };
-    const allActivities = engine ? engine.getAllActivitiesFlat() : [];
+    const saas = engine && typeof engine.loadSaasState === 'function'
+      ? engine.loadSaasState()
+      : { subscribers: [], activationCodes: [] };
+    const allActivities = engine && typeof engine.getAllActivitiesFlat === 'function'
+      ? engine.getAllActivitiesFlat()
+      : [];
     const cloudCfg = getCloudSettings();
 
     let modal = document.getElementById('gcOwnerSuperAdminModal');
@@ -6830,23 +6867,23 @@
       const statusColor = s.status === 'نشط' ? '#34d399' : '#f87171';
       return `
         <tr style="border-bottom:1px solid rgba(148,163,184,0.14);">
-          <td style="padding:8px;"><strong>${s.orgName}</strong><br><span style="font-size:0.75rem;color:#94a3b8;">${s.ownerName} • ${s.email || '-'} • ${s.phone || '-'}</span></td>
-          <td style="padding:8px;">${s.activityName}</td>
-          <td style="padding:8px;">${s.plan}<br><span style="font-size:0.75rem;color:#cbd5e1;">ينتهي: <strong>${s.expiresAt || '-'}</strong></span></td>
-          <td style="padding:8px;color:${statusColor};font-weight:700;">${s.status}</td>
+          <td style="padding:8px;"><strong>${esc(s.orgName)}</strong><br><span style="font-size:0.75rem;color:#94a3b8;">${esc(s.ownerName)} • ${esc(s.email || '-')} • ${esc(s.phone || '-')}</span></td>
+          <td style="padding:8px;">${esc(s.activityName)}</td>
+          <td style="padding:8px;">${esc(s.plan)}<br><span style="font-size:0.75rem;color:#cbd5e1;">ينتهي: <strong>${esc(s.expiresAt || '-')}</strong></span></td>
+          <td style="padding:8px;color:${statusColor};font-weight:700;">${esc(s.status)}</td>
           <td style="padding:8px;white-space:nowrap;">
-            <button type="button" class="gc-owner-btn gc-sa-sub-btn" data-act="toggle" data-id="${s.id}" style="background:#f59e0b;color:#090d16;">${s.status === 'موقوف' ? 'تفعيل' : 'إيقاف'}</button>
-            <button type="button" class="gc-owner-btn gc-sa-sub-btn" data-act="ext30" data-id="${s.id}" style="background:#2563eb;color:#fff;">+30 يوم</button>
-            <button type="button" class="gc-owner-btn gc-sa-sub-btn" data-act="ext365" data-id="${s.id}" style="background:#7c3aed;color:#fff;">+سنة</button>
-            <button type="button" class="gc-owner-btn gc-sa-sub-btn" data-act="preview" data-id="${s.id}" style="background:#059669;color:#fff;">معاينة النشاط</button>
+            <button type="button" class="gc-owner-btn gc-sa-sub-btn" data-act="toggle" data-id="${esc(s.id)}" style="background:#f59e0b;color:#090d16;">${s.status === 'موقوف' ? 'تفعيل' : 'إيقاف'}</button>
+            <button type="button" class="gc-owner-btn gc-sa-sub-btn" data-act="ext30" data-id="${esc(s.id)}" style="background:#2563eb;color:#fff;">+30 يوم</button>
+            <button type="button" class="gc-owner-btn gc-sa-sub-btn" data-act="ext365" data-id="${esc(s.id)}" style="background:#7c3aed;color:#fff;">+سنة</button>
+            <button type="button" class="gc-owner-btn gc-sa-sub-btn" data-act="preview" data-id="${esc(s.id)}" style="background:#059669;color:#fff;">معاينة النشاط</button>
           </td>
         </tr>
       `;
     }).join('');
 
     const codesListHtml = (saas.activationCodes || []).slice(0, 14).map((c) => `
-      <button type="button" class="gc-owner-btn gc-copy-code-btn" data-code="${c.code}" style="background:#162847;color:#7dd3fc;border:1px solid rgba(56,189,248,0.35);">
-        📋 ${c.code} (${c.plan}) ${c.used ? '• مستخدم' : '• متاح'}
+      <button type="button" class="gc-owner-btn gc-copy-code-btn" data-code="${esc(c.code)}" style="background:#162847;color:#7dd3fc;border:1px solid rgba(56,189,248,0.35);">
+        📋 ${esc(c.code)} (${esc(c.plan)}) ${c.used ? '• مستخدم' : '• متاح'}
       </button>
     `).join('');
 
@@ -6868,7 +6905,7 @@
           <div style="font-weight:800;margin-bottom:8px;">🎯 معاينة أي نشاط تجاري بنقرة واحدة</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <select id="gcOwnerPreviewActivitySelect" class="gc-owner-select" style="flex:1;min-width:220px;">
-              ${allActivities.map((a) => `<option value="${a.id}">${a.ar} (${a.sectorAr})</option>`).join('')}
+              ${allActivities.map((a) => `<option value="${esc(a.id)}">${esc(a.ar)} (${esc(a.sectorAr)})</option>`).join('')}
             </select>
             <button type="button" id="gcOwnerApplyPreviewBtn" class="gc-owner-btn" style="background:#10b981;color:#052e22;padding:8px 14px;">تشغيل ومعاينة النشاط الآن</button>
           </div>
@@ -6909,19 +6946,19 @@
           <div class="gc-owner-grid-2">
             <div>
               <label style="display:block;font-size:0.78rem;margin-bottom:3px;">Gemini API Key</label>
-              <input id="gcCfgGeminiKey" class="gc-owner-input" type="password" value="${cloudCfg.geminiApiKey.replace(/"/g, '&quot;')}" placeholder="AIza..." />
+              <input id="gcCfgGeminiKey" class="gc-owner-input" type="password" value="${esc(cloudCfg.geminiApiKey)}" placeholder="AIza..." />
             </div>
             <div>
               <label style="display:block;font-size:0.78rem;margin-bottom:3px;">رابط الوسيط (geminiProxyUrl)</label>
-              <input id="gcCfgGeminiProxy" class="gc-owner-input" type="text" value="${cloudCfg.geminiProxyUrl.replace(/"/g, '&quot;')}" placeholder="https://.../functions/v1/gemini-proxy" />
+              <input id="gcCfgGeminiProxy" class="gc-owner-input" type="text" value="${esc(cloudCfg.geminiProxyUrl)}" placeholder="https://.../functions/v1/gemini-proxy" />
             </div>
             <div>
               <label style="display:block;font-size:0.78rem;margin-bottom:3px;">Supabase URL</label>
-              <input id="gcCfgSupabaseUrl" class="gc-owner-input" type="text" value="${cloudCfg.supabaseUrl.replace(/"/g, '&quot;')}" placeholder="https://xxxx.supabase.co" />
+              <input id="gcCfgSupabaseUrl" class="gc-owner-input" type="text" value="${esc(cloudCfg.supabaseUrl)}" placeholder="https://xxxx.supabase.co" />
             </div>
             <div>
               <label style="display:block;font-size:0.78rem;margin-bottom:3px;">Supabase Anon Key</label>
-              <input id="gcCfgSupabaseAnon" class="gc-owner-input" type="password" value="${cloudCfg.supabaseAnonKey.replace(/"/g, '&quot;')}" placeholder="eyJ..." />
+              <input id="gcCfgSupabaseAnon" class="gc-owner-input" type="password" value="${esc(cloudCfg.supabaseAnonKey)}" placeholder="eyJ..." />
             </div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -6946,7 +6983,7 @@
 
     modal.querySelector('#gcOwnerApplyPreviewBtn').onclick = () => {
       const sel = modal.querySelector('#gcOwnerPreviewActivitySelect');
-      const actObj = engine ? engine.findActivityById(sel.value) : null;
+      const actObj = engine && typeof engine.findActivityById === 'function' ? engine.findActivityById(sel.value) : null;
       if (actObj && window.GC_SAAS_UI && typeof window.GC_SAAS_UI.applyActivityToSystem === 'function') {
         window.GC_SAAS_UI.applyActivityToSystem(actObj);
         modal.classList.remove('open');
@@ -6982,10 +7019,67 @@
         const act = btn.getAttribute('data-act');
         const id = btn.getAttribute('data-id');
         if (!id || !engine) return;
-        if (act === 'toggle' && tenantAdmin) tenantAdmin.toggleSubscriberStatus(id);
-        else if (act === 'ext30' && tenantAdmin) tenantAdmin.extendSubscriberDays(id, 30);
-        else if (act === 'ext365' && tenantAdmin) tenantAdmin.extendSubscriberDays(id, 365);
-        else if (act === 'preview'
+        if (act === 'toggle' && tenantAdmin && typeof tenantAdmin.toggleSubscriberStatus === 'function') {
+          tenantAdmin.toggleSubscriberStatus(id);
+        } else if (act === 'ext30' && tenantAdmin && typeof tenantAdmin.extendSubscriberDays === 'function') {
+          tenantAdmin.extendSubscriberDays(id, 30);
+        } else if (act === 'ext365' && tenantAdmin && typeof tenantAdmin.extendSubscriberDays === 'function') {
+          tenantAdmin.extendSubscriberDays(id, 365);
+        } else if (act === 'preview') {
+          const st = typeof engine.loadSaasState === 'function' ? engine.loadSaasState() : { subscribers: [] };
+          const sub = (st.subscribers || []).find((x) => String(x.id) === String(id));
+          if (sub && tenantAdmin && typeof tenantAdmin.setActiveTenantSession === 'function') {
+            tenantAdmin.setActiveTenantSession(sub);
+            modal.classList.remove('open');
+            return;
+          }
+        }
+        openSuperAdminDashboard();
+      };
+    });
+
+    modal.querySelector('#gcSaveCloudCfgBtn').onclick = () => {
+      saveCloudSettings({
+        geminiApiKey: modal.querySelector('#gcCfgGeminiKey').value,
+        geminiProxyUrl: modal.querySelector('#gcCfgGeminiProxy').value,
+        supabaseUrl: modal.querySelector('#gcCfgSupabaseUrl').value,
+        supabaseAnonKey: modal.querySelector('#gcCfgSupabaseAnon').value
+      });
+      const stEl = modal.querySelector('#gcOwnerCloudStatus');
+      if (stEl) stEl.textContent = '✓ تم حفظ الإعدادات السحابية بنجاح.';
+    };
+
+    modal.querySelector('#gcChangeOwnerPassBtn').onclick = () => {
+      const passInp = modal.querySelector('#gcNewOwnerPassInput');
+      const ok = setOwnerPasscode(passInp ? passInp.value : '');
+      const stEl = modal.querySelector('#gcOwnerCloudStatus');
+      if (ok && passInp) passInp.value = '';
+      if (stEl) stEl.textContent = ok ? '✓ تم تحديث رمز مرور المالك.' : '⚠️ أدخل رمزاً صالحاً أولاً.';
+    };
+
+    modal.classList.add('open');
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    hideCloudSettingsFromNonOwners();
+    setTimeout(hideCloudSettingsFromNonOwners, 700);
+  });
+
+  window.GC_OWNER_SUPER_ADMIN = {
+    getOwnerPasscode,
+    setOwnerPasscode,
+    isOwnerAuthenticated,
+    markOwnerAuthenticated,
+    getCloudSettings,
+    saveCloudSettings,
+    hideCloudSettingsFromNonOwners,
+    openOwnerPasscodePrompt,
+    openSuperAdminDashboard,
+    exportFullSystemBackupJson
+  };
+})(window, document);
+</script>
+
 <!-- ==================== 5. صلاحية المعاينة المفتوحة والمجانية لبريد المالك (Super Admin) ==================== -->
 <script>
 (function (window, document) {
@@ -6993,6 +7087,15 @@
 
   const OWNER_EMAILS_STORAGE_KEY = 'gc_super_admin_emails_v1';
   const DEFAULT_OWNER_EMAILS = ['mrslslam829@gmail.com'];
+
+  function esc(v) {
+    return String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   function normalizeEmail(emailStr) {
     return String(emailStr || '').trim().toLowerCase();
@@ -7076,7 +7179,7 @@
   }
 
   function activateOwnerFreePreviewByEmail(emailStr) {
-    const cleanEmail = normalizeEmail(emailStr);
+    const cleanEmail = normalizeEmail(emailStr) || 'mrslslam829@gmail.com';
     if (!isOwnerEmailAddress(cleanEmail)) return false;
 
     try {
@@ -7117,10 +7220,10 @@
 
   function renderOwnerInstantPreviewBar() {
     if (!isSuperAdminFreePreviewActive()) return;
-    if (document.getElementById('gcOwnerInstantPreviewBar')) return;
+    if (document.getElementById('gcOwnerInstantPreviewBar') || document.getElementById('gcOwnerQuickToolbar')) return;
 
     const engine = window.GC_SAAS_ENGINE;
-    const activities = engine ? engine.getAllActivitiesFlat() : [];
+    const activities = engine && typeof engine.getAllActivitiesFlat === 'function' ? engine.getAllActivitiesFlat() : [];
     let currentActId = 'general';
     try {
       currentActId = localStorage.getItem('gc_business_mode_v1') || 'general';
@@ -7149,11 +7252,11 @@
     bar.innerHTML = `
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
         <span style="background:#eab308;color:#090d16;padding:2px 8px;border-radius:999px;font-weight:800;">👑 وضع معاينة المالك المجاني</span>
-        <span style="color:#cbd5e1;">${extractCurrentSessionEmail() || 'mrslslam829@gmail.com'}</span>
+        <span style="color:#cbd5e1;">${esc(extractCurrentSessionEmail() || 'mrslslam829@gmail.com')}</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1;justify-content:flex-end;">
         <select id="gcOwnerInstantActivityJump" style="max-width:260px;background:#13203b;color:#f8fafc;border:1px solid rgba(148,163,184,0.35);border-radius:8px;padding:4px 8px;font-size:0.78rem;">
-          ${activities.map((a) => `<option value="${a.id}" ${a.id === currentActId ? 'selected' : ''}>${a.ar} (${a.sectorAr})</option>`).join('')}
+          ${activities.map((a) => `<option value="${esc(a.id)}" ${a.id === currentActId ? 'selected' : ''}>${esc(a.ar)} (${esc(a.sectorAr)})</option>`).join('')}
         </select>
         <button type="button" id="gcOwnerShowAllTabsBtn" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:0.78rem;">🔓 إظهار كل الأقسام</button>
         <button type="button" id="gcOwnerOpenPortalFromBarBtn" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:0.78rem;">👑 لوحة المالك</button>
@@ -7165,7 +7268,7 @@
     const jumpSel = bar.querySelector('#gcOwnerInstantActivityJump');
     if (jumpSel) {
       jumpSel.addEventListener('change', function () {
-        const chosen = engine ? engine.findActivityById(this.value) : null;
+        const chosen = engine && typeof engine.findActivityById === 'function' ? engine.findActivityById(this.value) : null;
         if (chosen && window.GC_SAAS_UI && typeof window.GC_SAAS_UI.applyActivityToSystem === 'function') {
           window.GC_SAAS_UI.applyActivityToSystem(chosen);
           showAllTabsAndScreensForOwnerPreview();
@@ -7254,6 +7357,7 @@
   };
 })(window, document);
 </script>
+
 <!-- ==================== تنظيف أخطاء الإقلاع + بوابة المالك + دخول مجاني مفتوح (mrslslam829@gmail.com) ==================== -->
 <script>
 (function (window, document) {
@@ -7271,6 +7375,15 @@
     supabaseUrl: ['gc_supabase_url_v1', 'SUPABASE_URL', 'supabase_url'],
     supabaseAnonKey: ['gc_supabase_anon_key_v1', 'SUPABASE_ANON_KEY', 'supabase_anon_key']
   };
+
+  function esc(v) {
+    return String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   function normEmail(v) {
     return String(v || '').trim().toLowerCase();
@@ -7342,6 +7455,8 @@
     } catch (_) {}
     const bar = document.getElementById('gcOwnerQuickToolbar');
     if (bar) bar.remove();
+    const prevBar = document.getElementById('gcOwnerInstantPreviewBar');
+    if (prevBar) prevBar.remove();
     enforceCloudPrivacyForNonOwners();
   }
 
@@ -7460,7 +7575,7 @@
             <strong>👑 دخول مالك النظام</strong>
             <button type="button" id="gcCloseOwAuthBtn" class="gc-ow-btn" style="background:#ef4444;color:#fff;">✕</button>
           </div>
-          <p style="font-size:0.82rem;color:#cbd5e1;margin-top:0;">أدخل رمز مرور المالك أو بريد المالك (${OWNER_EMAIL}) للدخول المباشر:</p>
+          <p style="font-size:0.82rem;color:#cbd5e1;margin-top:0;">أدخل رمز مرور المالك أو بريد المالك (${esc(OWNER_EMAIL)}) للدخول المباشر:</p>
           <input id="gcOwAuthInput" class="gc-ow-inp" type="text" placeholder="رمز المالك أو mrslslam829@gmail.com" style="margin-bottom:8px;" />
           <div id="gcOwAuthErr" style="color:#f87171;font-size:0.78rem;min-height:18px;margin-bottom:8px;"></div>
           <button type="button" id="gcSubmitOwAuthBtn" class="gc-ow-gold-btn" style="width:100%;padding:10px;">دخول لوحة المالك ✓</button>
@@ -7487,6 +7602,11 @@
         err.textContent = 'رمز المرور أو البريد غير مطابق.';
       }
     };
+
+    inp.onkeydown = (ev) => {
+      if (ev.key === 'Enter') btn.click();
+    };
+
     m.classList.add('open');
     setTimeout(() => inp.focus(), 60);
   }
@@ -7499,8 +7619,12 @@
     ensureOwnerCss();
     const engine = window.GC_SAAS_ENGINE;
     const tenantAdmin = window.GC_SAAS_TENANT_ADMIN;
-    const saas = engine ? engine.loadSaasState() : { subscribers: [], activationCodes: [] };
-    const acts = engine ? engine.getAllActivitiesFlat() : [];
+    const saas = engine && typeof engine.loadSaasState === 'function'
+      ? engine.loadSaasState()
+      : { subscribers: [], activationCodes: [] };
+    const acts = engine && typeof engine.getAllActivitiesFlat === 'function'
+      ? engine.getAllActivitiesFlat()
+      : [];
     const cfg = getCloudConfig();
 
     let m = document.getElementById('gcOwnerPortalModal');
@@ -7513,22 +7637,22 @@
 
     const subRows = (saas.subscribers || []).map((s) => `
       <tr style="border-bottom:1px solid rgba(148,163,184,0.14);">
-        <td style="padding:8px;"><strong>${s.orgName}</strong><br><span style="font-size:0.74rem;color:#94a3b8;">${s.ownerName} • ${s.email || '-'} • ${s.phone || '-'}</span></td>
-        <td style="padding:8px;">${s.activityName}</td>
-        <td style="padding:8px;">${s.plan}<br><span style="font-size:0.74rem;color:#cbd5e1;">ينتهي: ${s.expiresAt || '-'}</span></td>
-        <td style="padding:8px;color:${s.status === 'نشط' ? '#34d399' : '#f87171'};font-weight:700;">${s.status}</td>
+        <td style="padding:8px;"><strong>${esc(s.orgName)}</strong><br><span style="font-size:0.74rem;color:#94a3b8;">${esc(s.ownerName)} • ${esc(s.email || '-')} • ${esc(s.phone || '-')}</span></td>
+        <td style="padding:8px;">${esc(s.activityName)}</td>
+        <td style="padding:8px;">${esc(s.plan)}<br><span style="font-size:0.74rem;color:#cbd5e1;">ينتهي: <strong>${esc(s.expiresAt || '-')}</strong></span></td>
+        <td style="padding:8px;color:${s.status === 'نشط' ? '#34d399' : '#f87171'};font-weight:700;">${esc(s.status)}</td>
         <td style="padding:8px;white-space:nowrap;">
-          <button type="button" class="gc-ow-btn gc-ow-sub" data-op="toggle" data-id="${s.id}" style="background:#f59e0b;color:#090d16;">${s.status === 'موقوف' ? 'تفعيل' : 'إيقاف'}</button>
-          <button type="button" class="gc-ow-btn gc-ow-sub" data-op="ext30" data-id="${s.id}" style="background:#2563eb;color:#fff;">+30 يوم</button>
-          <button type="button" class="gc-ow-btn gc-ow-sub" data-op="ext365" data-id="${s.id}" style="background:#7c3aed;color:#fff;">+سنة</button>
-          <button type="button" class="gc-ow-btn gc-ow-sub" data-op="preview" data-id="${s.id}" style="background:#059669;color:#fff;">معاينة</button>
+          <button type="button" class="gc-ow-btn gc-ow-sub" data-op="toggle" data-id="${esc(s.id)}" style="background:#f59e0b;color:#090d16;">${s.status === 'موقوف' ? 'تفعيل' : 'إيقاف'}</button>
+          <button type="button" class="gc-ow-btn gc-ow-sub" data-op="ext30" data-id="${esc(s.id)}" style="background:#2563eb;color:#fff;">+30 يوم</button>
+          <button type="button" class="gc-ow-btn gc-ow-sub" data-op="ext365" data-id="${esc(s.id)}" style="background:#7c3aed;color:#fff;">+سنة</button>
+          <button type="button" class="gc-ow-btn gc-ow-sub" data-op="preview" data-id="${esc(s.id)}" style="background:#059669;color:#fff;">معاينة</button>
         </td>
       </tr>
     `).join('');
 
     const codesHtml = (saas.activationCodes || []).slice(0, 12).map((c) => `
-      <button type="button" class="gc-ow-btn gc-ow-code" data-code="${c.code}" style="background:#162847;color:#7dd3fc;border:1px solid rgba(56,189,248,0.35);">
-        📋 ${c.code} (${c.plan}) ${c.used ? '• مستخدم' : '• متاح'}
+      <button type="button" class="gc-ow-btn gc-ow-code" data-code="${esc(c.code)}" style="background:#162847;color:#7dd3fc;border:1px solid rgba(56,189,248,0.35);">
+        📋 ${esc(c.code)} (${esc(c.plan)}) ${c.used ? '• مستخدم' : '• متاح'}
       </button>
     `).join('');
 
@@ -7537,7 +7661,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid rgba(148,163,184,0.2);padding-bottom:10px;margin-bottom:12px;">
           <div>
             <h3 style="margin:0;color:#fde047;font-size:1.05rem;">👑 لوحة مالك النظام العليا (Super Admin)</h3>
-            <span style="font-size:0.76rem;color:#94a3b8;">حساب المالك: ${OWNER_EMAIL} • معاينة مفتوحة ومجانية دائماً</span>
+            <span style="font-size:0.76rem;color:#94a3b8;">حساب المالك: ${esc(OWNER_EMAIL)} • معاينة مفتوحة ومجانية دائماً</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" id="gcOwBackupBtn" class="gc-ow-btn" style="background:#0ea5e9;color:#06131f;">💾 نسخة احتياطية</button>
@@ -7550,7 +7674,7 @@
           <div style="font-weight:800;margin-bottom:8px;">🎯 التبديل الفوري بين جميع الأنشطة (+120 نشاطاً)</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <select id="gcOwActSelect" class="gc-ow-sel" style="flex:1;min-width:210px;">
-              ${acts.map((a) => `<option value="${a.id}">${a.ar} (${a.sectorAr})</option>`).join('')}
+              ${acts.map((a) => `<option value="${esc(a.id)}">${esc(a.ar)} (${esc(a.sectorAr)})</option>`).join('')}
             </select>
             <button type="button" id="gcOwApplyActBtn" class="gc-ow-btn" style="background:#10b981;color:#052e22;padding:8px 14px;">تشغيل النشاط الآن</button>
           </div>
@@ -7591,19 +7715,19 @@
           <div class="gc-ow-grid" style="margin-bottom:10px;">
             <div>
               <label style="display:block;font-size:0.76rem;margin-bottom:3px;">Gemini API Key</label>
-              <input id="gcOwGemKey" class="gc-ow-inp" type="password" value="${cfg.geminiApiKey.replace(/"/g, '&quot;')}" />
+              <input id="gcOwGemKey" class="gc-ow-inp" type="password" value="${esc(cfg.geminiApiKey)}" />
             </div>
             <div>
               <label style="display:block;font-size:0.76rem;margin-bottom:3px;">رابط الوسيط (geminiProxyUrl)</label>
-              <input id="gcOwGemProxy" class="gc-ow-inp" type="text" value="${cfg.geminiProxyUrl.replace(/"/g, '&quot;')}" />
+              <input id="gcOwGemProxy" class="gc-ow-inp" type="text" value="${esc(cfg.geminiProxyUrl)}" />
             </div>
             <div>
               <label style="display:block;font-size:0.76rem;margin-bottom:3px;">Supabase URL</label>
-              <input id="gcOwSupaUrl" class="gc-ow-inp" type="text" value="${cfg.supabaseUrl.replace(/"/g, '&quot;')}" />
+              <input id="gcOwSupaUrl" class="gc-ow-inp" type="text" value="${esc(cfg.supabaseUrl)}" />
             </div>
             <div>
               <label style="display:block;font-size:0.76rem;margin-bottom:3px;">Supabase Anon Key</label>
-              <input id="gcOwSupaKey" class="gc-ow-inp" type="password" value="${cfg.supabaseAnonKey.replace(/"/g, '&quot;')}" />
+              <input id="gcOwSupaKey" class="gc-ow-inp" type="password" value="${esc(cfg.supabaseAnonKey)}" />
             </div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -7643,7 +7767,7 @@
 
     m.querySelector('#gcOwApplyActBtn').onclick = () => {
       const sel = m.querySelector('#gcOwActSelect');
-      const act = engine ? engine.findActivityById(sel.value) : null;
+      const act = engine && typeof engine.findActivityById === 'function' ? engine.findActivityById(sel.value) : null;
       if (act && window.GC_SAAS_UI && typeof window.GC_SAAS_UI.applyActivityToSystem === 'function') {
         window.GC_SAAS_UI.applyActivityToSystem(act);
         unlockAllActivitiesAndScreens();
@@ -7675,14 +7799,17 @@
       btn.onclick = () => {
         const op = btn.getAttribute('data-op');
         const id = btn.getAttribute('data-id');
-        if (!id || !tenantAdmin || !engine) return;
-        if (op === 'toggle') tenantAdmin.toggleSubscriberStatus(id);
-        else if (op === 'ext30') tenantAdmin.extendSubscriberDays(id, 30);
-        else if (op === 'ext365') tenantAdmin.extendSubscriberDays(id, 365);
-        else if (op === 'preview') {
-          const st = engine.loadSaasState();
-          const sub = (st.subscribers || []).find((x) => x.id === id);
-          if (sub) {
+        if (!id || !engine) return;
+        if (op === 'toggle' && tenantAdmin && typeof tenantAdmin.toggleSubscriberStatus === 'function') {
+          tenantAdmin.toggleSubscriberStatus(id);
+        } else if (op === 'ext30' && tenantAdmin && typeof tenantAdmin.extendSubscriberDays === 'function') {
+          tenantAdmin.extendSubscriberDays(id, 30);
+        } else if (op === 'ext365' && tenantAdmin && typeof tenantAdmin.extendSubscriberDays === 'function') {
+          tenantAdmin.extendSubscriberDays(id, 365);
+        } else if (op === 'preview') {
+          const st = typeof engine.loadSaasState === 'function' ? engine.loadSaasState() : { subscribers: [] };
+          const sub = (st.subscribers || []).find((x) => String(x.id) === String(id));
+          if (sub && tenantAdmin && typeof tenantAdmin.setActiveTenantSession === 'function') {
             tenantAdmin.setActiveTenantSession(sub);
             m.classList.remove('open');
             return;
@@ -7717,126 +7844,125 @@
 
   function renderOwnerQuickBar() {
     if (!isOwnerSession() || document.getElementById('gcOwnerQuickToolbar')) return;
+    const prevBar = document.getElementById('gcOwnerInstantPreviewBar');
+    if (prevBar) prevBar.remove();
+
     const engine = window.GC_SAAS_ENGINE;
-    const acts = engine ? engine.getAllActivitiesFlat() : [];
-function renderOwnerQuickBar() {
-  if (!isOwnerSession() || document.getElementById('gcOwnerQuickToolbar')) return;
-  const engine = window.GC_SAAS_ENGINE;
-  const acts = engine ? engine.getAllActivitiesFlat() : [];
-  let curId = 'general';
-  try { curId = localStorage.getItem('gc_business_mode_v1') || 'general'; } catch (_) {}
+    const acts = engine && typeof engine.getAllActivitiesFlat === 'function' ? engine.getAllActivitiesFlat() : [];
+    let curId = 'general';
+    try { curId = localStorage.getItem('gc_business_mode_v1') || 'general'; } catch (_) {}
 
-  const bar = document.createElement('div');
-  bar.id = 'gcOwnerQuickToolbar';
-  bar.style.cssText = [
-    'position:fixed', 'top:0', 'left:0', 'right:0', 'z-index:99982',
-    'background:rgba(11,19,36,0.96)', 'border-bottom:1px solid rgba(250,204,21,0.45)',
-    'color:#f8fafc', 'padding:6px 10px', 'display:flex', 'align-items:center',
-    'justify-content:space-between', 'gap:8px', 'flex-wrap:wrap', 'font-size:0.78rem'
-  ].join(';');
+    const bar = document.createElement('div');
+    bar.id = 'gcOwnerQuickToolbar';
+    bar.style.cssText = [
+      'position:fixed', 'top:0', 'left:0', 'right:0', 'z-index:99982',
+      'background:rgba(11,19,36,0.96)', 'border-bottom:1px solid rgba(250,204,21,0.45)',
+      'color:#f8fafc', 'padding:6px 10px', 'display:flex', 'align-items:center',
+      'justify-content:space-between', 'gap:8px', 'flex-wrap:wrap', 'font-size:0.78rem'
+    ].join(';');
 
-  bar.innerHTML = `
-    <div style="display:flex;align-items:center;gap:6px;">
-      <span style="background:#eab308;color:#090d16;padding:2px 8px;border-radius:999px;font-weight:800;">👑 مالك النظام</span>
-      <span style="color:#cbd5e1;">معاينة مجانية مفتوحة</span>
-    </div>
-    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-      <select id="gcOwQuickActSel" style="max-width:240px;background:#13203b;color:#f8fafc;border:1px solid rgba(148,163,184,0.35);border-radius:8px;padding:4px 8px;font-size:0.78rem;">
-        ${acts.map((a) => `<option value="${a.id}" ${a.id === curId ? 'selected' : ''}>${a.ar} (${a.sectorAr})</option>`).join('')}
-      </select>
-      <button type="button" id="gcOwOpenAllTabsBtn" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-weight:700;cursor:pointer;font-size:0.76rem;">🔓 كل الأقسام</button>
-      <button type="button" id="gcOwOpenDashBtn" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-weight:700;cursor:pointer;font-size:0.76rem;">👑 اللوحة</button>
-    </div>
-  `;
-  document.body.appendChild(bar);
+    bar.innerHTML = `
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span style="background:#eab308;color:#090d16;padding:2px 8px;border-radius:999px;font-weight:800;">👑 مالك النظام</span>
+        <span style="color:#cbd5e1;">معاينة مجانية مفتوحة</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <select id="gcOwQuickActSel" style="max-width:240px;background:#13203b;color:#f8fafc;border:1px solid rgba(148,163,184,0.35);border-radius:8px;padding:4px 8px;font-size:0.78rem;">
+          ${acts.map((a) => `<option value="${esc(a.id)}" ${a.id === curId ? 'selected' : ''}>${esc(a.ar)} (${esc(a.sectorAr)})</option>`).join('')}
+        </select>
+        <button type="button" id="gcOwOpenAllTabsBtn" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-weight:700;cursor:pointer;font-size:0.76rem;">🔓 كل الأقسام</button>
+        <button type="button" id="gcOwOpenDashBtn" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-weight:700;cursor:pointer;font-size:0.76rem;">👑 اللوحة</button>
+      </div>
+    `;
+    document.body.appendChild(bar);
 
-  bar.querySelector('#gcOwQuickActSel').onchange = function () {
-    const chosen = engine ? engine.findActivityById(this.value) : null;
-    if (chosen && window.GC_SAAS_UI && typeof window.GC_SAAS_UI.applyActivityToSystem === 'function') {
-      window.GC_SAAS_UI.applyActivityToSystem(chosen);
-      unlockAllActivitiesAndScreens();
-    }
-  };
-  bar.querySelector('#gcOwOpenAllTabsBtn').onclick = () => unlockAllActivitiesAndScreens();
-  bar.querySelector('#gcOwOpenDashBtn').onclick = () => openOwnerDashboard();
-}
-
-function injectOwnerButtonInOnboarding() {
-  ensureOwnerCss();
-  const gate = document.getElementById('gcSaasOnboardingGate');
-  if (gate) {
-    const header = gate.querySelector('.gc-modal-header') || gate;
-    if (!header.querySelector('#gcOwnerGateEntryBtn')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'gcOwnerGateEntryBtn';
-      btn.className = 'gc-ow-gold-btn';
-      btn.textContent = '👑 دخول مالك النظام';
-      btn.style.marginInlineStart = 'auto';
-      btn.onclick = () => openOwnerDashboard();
-      header.appendChild(btn);
-    }
-  }
-
-  document.querySelectorAll('input[type="email"]').forEach((inp) => {
-    if (inp.dataset.gcOwMailHooked) return;
-    inp.dataset.gcOwMailHooked = '1';
-    inp.addEventListener('input', () => {
-      if (normEmail(inp.value) === OWNER_EMAIL) {
-        activateOwnerFreeAccess(OWNER_EMAIL);
+    bar.querySelector('#gcOwQuickActSel').onchange = function () {
+      const chosen = engine && typeof engine.findActivityById === 'function' ? engine.findActivityById(this.value) : null;
+      if (chosen && window.GC_SAAS_UI && typeof window.GC_SAAS_UI.applyActivityToSystem === 'function') {
+        window.GC_SAAS_UI.applyActivityToSystem(chosen);
+        unlockAllActivitiesAndScreens();
       }
+    };
+    bar.querySelector('#gcOwOpenAllTabsBtn').onclick = () => unlockAllActivitiesAndScreens();
+    bar.querySelector('#gcOwOpenDashBtn').onclick = () => openOwnerDashboard();
+  }
+
+  function injectOwnerButtonInOnboarding() {
+    ensureOwnerCss();
+    const gate = document.getElementById('gcSaasOnboardingGate');
+    if (gate) {
+      const header = gate.querySelector('.gc-modal-header') || gate;
+      if (!header.querySelector('#gcOwnerGateEntryBtn')) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'gcOwnerGateEntryBtn';
+        btn.className = 'gc-ow-gold-btn';
+        btn.textContent = '👑 دخول مالك النظام';
+        btn.style.marginInlineStart = 'auto';
+        btn.onclick = () => openOwnerDashboard();
+        header.appendChild(btn);
+      }
+    }
+
+    document.querySelectorAll('input[type="email"]').forEach((inp) => {
+      if (inp.dataset.gcOwMailHooked) return;
+      inp.dataset.gcOwMailHooked = '1';
+      inp.addEventListener('input', () => {
+        if (normEmail(inp.value) === OWNER_EMAIL) {
+          activateOwnerFreeAccess(OWNER_EMAIL);
+        }
+      });
     });
+  }
+
+  window.addEventListener('error', function (ev) {
+    if (ev && ev.message && /Unexpected token|Invalid or unexpected token/i.test(ev.message)) {
+      setTimeout(() => {
+        injectOwnerButtonInOnboarding();
+        enforceCloudPrivacyForNonOwners();
+        if (isOwnerSession()) renderOwnerQuickBar();
+      }, 100);
+    }
   });
-}
 
-window.addEventListener('error', function (ev) {
-  if (ev && ev.message && /Unexpected token|Invalid or unexpected token/i.test(ev.message)) {
+  document.addEventListener('DOMContentLoaded', function () {
+    if (normEmail(getSessionEmail()) === OWNER_EMAIL) {
+      activateOwnerFreeAccess(OWNER_EMAIL);
+    }
+    enforceCloudPrivacyForNonOwners();
+    injectOwnerButtonInOnboarding();
+    if (isOwnerSession()) renderOwnerQuickBar();
+
     setTimeout(() => {
-      injectOwnerButtonInOnboarding();
       enforceCloudPrivacyForNonOwners();
-      if (isOwnerSession()) renderOwnerQuickBar();
-    }, 100);
-  }
-});
+      injectOwnerButtonInOnboarding();
+      if (isOwnerSession()) {
+        unlockAllActivitiesAndScreens();
+        renderOwnerQuickBar();
+      }
+    }, 600);
+  });
 
-document.addEventListener('DOMContentLoaded', function () {
-  if (normEmail(getSessionEmail()) === OWNER_EMAIL) {
-    activateOwnerFreeAccess(OWNER_EMAIL);
-  }
-  enforceCloudPrivacyForNonOwners();
-  injectOwnerButtonInOnboarding();
-  if (isOwnerSession()) renderOwnerQuickBar();
+  document.addEventListener('click', function () {
+    setTimeout(() => {
+      enforceCloudPrivacyForNonOwners();
+      injectOwnerButtonInOnboarding();
+      if (isOwnerSession()) {
+        unlockAllActivitiesAndScreens();
+        renderOwnerQuickBar();
+      }
+    }, 120);
+  });
 
-  setTimeout(() => {
-    enforceCloudPrivacyForNonOwners();
-    injectOwnerButtonInOnboarding();
-    if (isOwnerSession()) {
-      unlockAllActivitiesAndScreens();
-      renderOwnerQuickBar();
-    }
-  }, 600);
-});
-
-document.addEventListener('click', function () {
-  setTimeout(() => {
-    enforceCloudPrivacyForNonOwners();
-    injectOwnerButtonInOnboarding();
-    if (isOwnerSession()) {
-      unlockAllActivitiesAndScreens();
-      renderOwnerQuickBar();
-    }
-  }, 120);
-});
-
-window.GC_OWNER_SYSTEM = {
-  openOwnerDashboard,
-  openOwnerPasscodeModal,
-  activateOwnerFreeAccess,
-  lockOwnerSession,
-  isOwnerSession,
-  getCloudConfig,
-  saveCloudConfig
-};
+  window.GC_OWNER_SYSTEM = {
+    openOwnerDashboard,
+    openOwnerPasscodeModal,
+    activateOwnerFreeAccess,
+    lockOwnerSession,
+    isOwnerSession,
+    getCloudConfig,
+    saveCloudConfig
+  };
 })(window, document);
 </script>
 </body>
