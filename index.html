@@ -3497,7 +3497,7 @@ function applyBusinessMode(modeId) {
       });
       body.querySelector('#b-reconcile')?.addEventListener('click', () => {
         if (!enforceSupremeGuards('Bank Recon').ok) return;
-        d.bankLines.forEach((bl) => { bl.matched = true; });
+        D.bankLines.forEach((bl) => { bl.matched = true; });
         saveAll(); renderTab();
       });
       body.querySelector('#b-imp-bank')?.addEventListener('click', () => openExcelImport('bank'));
@@ -3797,7 +3797,8 @@ function applyBusinessMode(modeId) {
           const val = cmdInp.value;
           cmdInp.value = '';
           handleAiCommandQuery(val);
-              });
+        }
+      });
       body.querySelector('#gc-ai-cmd-voice')?.addEventListener('click', (e) => {
         triggerVoiceForCommand(cmdInp, e.currentTarget, (txt, audioAttachment) => handleAiCommandQuery(txt, audioAttachment));
       });
@@ -4036,7 +4037,7 @@ function applyBusinessMode(modeId) {
         { id: 'grocery_mini', ar: 'بقالة / تموينات', en: 'Mini Market / Grocery', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير التموينات POS', salesLabelAr: 'فواتير البقالة', invLabelAr: 'مخزون التموينات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
         { id: 'wholesale', ar: 'تجارة الجملة والتوزيع', en: 'Wholesale & Distribution', partyAr: 'العميل / التاجر', partyEn: 'Wholesale Client', salesLabelAr: 'فواتير الجملة', invLabelAr: 'مخزون الجملة والكميات', tabs: ['control', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'gl', 'reports', 'settings'] },
         { id: 'clothing_apparel', ar: 'ملابس وأزياء جاهزة', en: 'Apparel & Fashion', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الأزياء POS', salesLabelAr: 'فواتير المبيعات', invLabelAr: 'الموديلات والمقاسات والمخزون', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'footwear_bags', ar: 'أحذية وحقائب وإكسسوارات', en: 'Footwear & Bags', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الأحذية والحقائب', salesLabelAr: 'فواتير المبيعات', invLabelAr: 'مخزون الأحذية والحقائب', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'reports', 'settings'] },
+        { id: 'footwear_bags', ar: 'أحذية وحقائب وإكسسوارات', en: 'Footwear & Bags', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الأحذية والحقائب', salesLabelAr: 'فواتير المبيعات', invLabelAr: 'مخزون الأحذية والحقائب', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'settings'] },
         { id: 'perfumes_oud', ar: 'عطور وبخور ومستحضرات تجميل', en: 'Perfumes & Cosmetics', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير العطور POS', salesLabelAr: 'فواتير العطور', invLabelAr: 'مخزون العطور والتركيبات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
         { id: 'furniture_home', ar: 'أثاث ومفروشات منزلية', en: 'Furniture & Home Decor', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير الأثاث', invLabelAr: 'مخزون الأثاث والمستودعات', tabs: ['control', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'costcenters', 'reports', 'settings'] },
         { id: 'bookstore_stationery', ar: 'مكتبات وقرطاسية وأدوات مكتبية', en: 'Bookstore & Stationery', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المكتبة POS', salesLabelAr: 'فواتير المكتبة', invLabelAr: 'الكتب والقرطاسية', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
