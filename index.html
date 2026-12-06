@@ -3098,4 +3098,466 @@
         saveAll();
         scrollAiFeedToBottom();
       };
-      body.querySelector('#sup-send')?.addEventListener
+      body.querySelector('#sup-send')?.addEventListener('click', () => {
+        const inp = body.querySelector('#sup-inp');
+        runCmd(inp?.value || '');
+        if (inp) inp.value = '';
+      });
+      body.querySelector('#sup-inp')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runCmd(e.target.value);
+          e.target.value = '';
+        }
+      });
+      body.querySelector('#sup-voice')?.addEventListener('click', (e) => {
+        triggerVoiceForCommand(body.querySelector('#sup-inp'), e.currentTarget, async (txt, audioAttachment) => {
+          const hasAudio = Boolean(audioAttachment && audioAttachment.data);
+          chatMessages.push({
+            sender: 'user',
+            text: hasAudio ? t('🎤 [رسالة صوتية مسجلة]', '🎤 [Recorded Voice Message]') : txt
+          });
+          await handleAiCommandQuery(txt, audioAttachment);
+          const lastAi = [...aiCommandHistory].reverse().find((x) => x.role === 'ai');
+          if (lastAi) chatMessages.push({ sender: 'bot', text: lastAi.text });
+          saveAll();
+          scrollAiFeedToBottom();
+        });
+      });
+    }
+
+    function renderSaasAndGovernanceTab(body) {
+      const d = GC_UNIFIED_BRIDGE.getState();
+      const activeUsr = getActiveUser();
+      body.innerHTML = `
+        <div class="gc-win">
+          <div class="gc-wtitle"><span>${t('الاشتراكات والباقات والحوكمة', 'SaaS Plans & Governance')}</span><span>${escapeHtmlText(ctrlState.planName)}</span></div>
+          <div class="gc-kpi-grid">
+            <div class="gc-kpi"><span>${t('الباقة الحالية', 'Plan')}</span><strong>${escapeHtmlText(ctrlState.planName)}</strong></div>
+            <div class="gc-kpi"><span>${t('الدور الحالي', 'Current Role')}</span><strong>${escapeHtmlText(ctrlState.currentRole)}</strong></div>
+            <div class="gc-kpi"><span>${t('المستخدم النشط', 'Active User')}</span><strong>${escapeHtmlText(activeUsr ? activeUsr.name : 'CFO')}</strong></div>
+            <div class="gc-kpi"><span>${t('الاعتمادات المعلقة', 'Pending Approvals')}</span><strong>${pendingApprovals.length}</strong></div>
+          </div>
+          <div class="gc-grid-form">
+            <div class="gc-fld"><label>${t('تبديل الدور', 'Switch Role')}</label><select id="gov-role-sel"><option value="CFO" ${ctrlState.currentRole === 'CFO' ? 'selected' : ''}>CFO</option><option value="SUPERVERVISOR" ${ctrlState.currentRole === 'SUPERVERVISOR' ? 'selected' : ''}>SUPERVERVISOR</option><option value="CASHIER" ${ctrlState.currentRole === 'CASHIER' ? 'selected' : ''}>CASHIER</option></select></div>
+            <div class="gc-fld"><label>${t('تبديل المستخدم', 'Active User')}</label><select id="gov-usr-sel">${usersGovernance.map((u) => `<option value="${escapeHtmlText(u.id)}" ${ctrlState.activeUserId === u.id ? 'selected' : ''}>${escapeHtmlText(u.name)} (${escapeHtmlText(u.role)})</option>`).join('')}</select></div>
+            <div class="gc-fld"><label>${t('حد الاعتماد التلقائي', 'Approval Threshold')}</label><input type="number" id="gov-thr" value="${ctrlState.approvalThreshold}" /></div>
+            <div class="gc-fld"><label>${t('إقفال شهر (YYYY-MM)', 'Lock Period')}</label><input type="text" id="gov-lock-ym" placeholder="2026-01" /></div>
+          </div>
+          <div class="gc-acts">
+            <button type="button" class="gc-btn ok" id="gov-save-btn">${t('حفظ الحوكمة', 'Save Governance')}</button>
+            <button type="button" class="gc-btn warn" id="gov-lock-btn">${t('🔒 إقفال الفترة', '🔒 Lock Period')}</button>
+            <button type="button" class="gc-btn" id="gov-unlock-btn">${t('🔓 فك الإقفال', '🔓 Unlock Period')}</button>
+          </div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الطلب', 'ID')}</th><th>${t('المستند', 'Doc')}</th><th>${t('الطرف', 'Party')}</th><th>${t('المبلغ', 'Amount')}</th><th>${t('إجراء', 'Action')}</th></tr></thead><tbody>${pendingApprovals.map((p, idx) => `<tr><td>${escapeHtmlText(p.id)}</td><td>${escapeHtmlText(p.docNo)}</td><td>${escapeHtmlText(p.partyName)}</td><td>${(p.amount || 0).toLocaleString()}</td><td><button type="button" class="gc-btn ok sm apr-ok" data-i="${idx}">${t('اعتماد', 'Approve')}</button> <button type="button" class="gc-btn del sm apr-no" data-i="${idx}">${t('رفض', 'Reject')}</button></td></tr>`).join('') || `<tr><td colspan="5" style="text-align:center;">${t('لا توجد طلبات معلقة', 'No pending approvals')}</td></tr>`}</tbody></table></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('المستخدم', 'User')}</th><th>${t('الدور', 'Role')}</th><th>${t('كشف التكلفة', 'Cost')}</th><th>${t('تصدير Excel', 'Excel')}</th><th>${t('الحالة', 'Status')}</th><th>${t('تجميد', 'Freeze')}</th></tr></thead><tbody>${usersGovernance.map((u, idx) => `<tr><td>${escapeHtmlText(u.name)}</td><td>${escapeHtmlText(u.role)}</td><td>${u.canSeeCostAndProfit ? '✅' : '🔒'}</td><td>${u.canExportExcel ? '✅' : '🔒'}</td><td>${u.frozen ? t('مجمّد ❄️', 'Frozen ❄️') : t('نشط ✅', 'Active ✅')}</td><td><button type="button" class="gc-btn warn sm usr-frz" data-i="${idx}">${u.frozen ? t('فك التجميد', 'Unfreeze') : t('تجميد', 'Freeze')}</button></td></tr>`).join('')}</tbody></table></div>
+        </div>
+      `;
+      body.querySelector('#gov-save-btn')?.addEventListener('click', () => {
+        ctrlState.currentRole = body.querySelector('#gov-role-sel')?.value || 'CFO';
+        ctrlState.activeUserId = body.querySelector('#gov-usr-sel')?.value || 'USR-03';
+        ctrlState.approvalThreshold = parseFloat(body.querySelector('#gov-thr')?.value) || 50000;
+        appendImmutableAudit('GOVERNANCE_UPDATE', 'governance', ctrlState.orgId, null, { role: ctrlState.currentRole, threshold: ctrlState.approvalThreshold });
+        saveAll(); updateHeaderStats(); renderTab();
+      });
+      body.querySelector('#gov-lock-btn')?.addEventListener('click', () => {
+        const ym = (body.querySelector('#gov-lock-ym')?.value || '').trim();
+        if (!ym) return;
+        if (!ctrlState.lockedPeriods.includes(ym)) ctrlState.lockedPeriods.push(ym);
+        saveAll(); addLog(t(`تم إقفال الفترة ${ym}.`, `Locked ${ym}.`), 'warn'); renderTab();
+      });
+      body.querySelector('#gov-unlock-btn')?.addEventListener('click', () => {
+        const ym = (body.querySelector('#gov-lock-ym')?.value || '').trim();
+        ctrlState.lockedPeriods = ctrlState.lockedPeriods.filter((x) => x !== ym);
+        saveAll(); addLog(t(`تم فك إقفال الفترة ${ym}.`, `Unlocked ${ym}.`), 'ok'); renderTab();
+      });
+      body.querySelectorAll('.apr-ok').forEach((btn) => btn.addEventListener('click', async () => {
+        const idx = parseInt(btn.dataset.i, 10);
+        const item = pendingApprovals[idx];
+        if (!item) return;
+        pendingApprovals.splice(idx, 1);
+        if (item.payload?.rec) await finalizeInvoicePosting(item.payload.rec, item.payload.isSale, item.payload.isPosMode);
+        saveAll(); renderTab();
+      }));
+      body.querySelectorAll('.apr-no').forEach((btn) => btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.i, 10);
+        if (idx >= 0) pendingApprovals.splice(idx, 1);
+        saveAll(); renderTab();
+      }));
+      body.querySelectorAll('.usr-frz').forEach((btn) => btn.addEventListener('click', () => {
+        const u = usersGovernance[parseInt(btn.dataset.i, 10)];
+        if (!u) return;
+        u.frozen = !u.frozen;
+        appendImmutableAudit('USER_FREEZE_TOGGLE', 'users', u.id, null, { frozen: u.frozen });
+        saveAll(); renderTab();
+      }));
+    }
+
+    function renderDeepMemoryTab(body) {
+      const d = GC_UNIFIED_BRIDGE.getState();
+      body.innerHTML = `
+        <div class="gc-win">
+          <div class="gc-wtitle"><span>${t('الذاكرة العميقة وسلسلة التدقيق SHA-256', 'Deep Memory & SHA-256 Audit')}</span><span>${auditTrail.length}</span></div>
+          <div class="gc-acts">
+            <button type="button" class="gc-btn info" id="mem-verify-chain">${t('🔗 فحص سلامة سلسلة الهاش', '🔗 Verify Hash Chain')}</button>
+            <button type="button" class="gc-btn ok" id="mem-exp-json">${t('📤 تصدير نسخة احتياطية JSON', '📤 Export Backup JSON')}</button>
+            <button type="button" class="gc-btn vision" id="mem-imp-json">${t('📥 استعادة نسخة JSON', '📥 Restore JSON')}</button>
+          </div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'ID')}</th><th>${t('الوقت', 'Time')}</th><th>${t('الإجراء', 'Action')}</th><th>${t('المرجع', 'Ref')}</th><th>${t('الهاش', 'Hash')}</th></tr></thead><tbody>${auditTrail.slice(0, 30).map((a) => `<tr><td>${escapeHtmlText(a.id)}</td><td>${escapeHtmlText(new Date(a.timestamp).toLocaleString())}</td><td>${escapeHtmlText(a.action)}</td><td>${escapeHtmlText(a.refId)}</td><td><code>${escapeHtmlText(a.hash)}</code></td></tr>`).join('') || `<tr><td colspan="5" style="text-align:center;">${t('لا توجد سجلات تدقيق بعد', 'No audit logs yet')}</td></tr>`}</tbody></table></div>
+        </div>
+      `;
+      body.querySelector('#mem-verify-chain')?.addEventListener('click', async () => {
+        const res = await verifyHashChainIntegrity();
+        addLog(res.ok ? t(`سلسلة التدقيق سليمة 100% (${res.checkedCount} سجل).`, `Hash chain intact (${res.checkedCount} entries).`) : t(`خلل في سلسلة التدقيق عند ${res.brokenAt}.`, `Chain broken at ${res.brokenAt}.`), res.ok ? 'ok' : 'warn');
+        renderTab();
+      });
+      body.querySelector('#mem-exp-json')?.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ ctrlState, docState, auditTrail, memoryEntries, db: d }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `gc-erp-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
+      });
+      body.querySelector('#mem-imp-json')?.addEventListener('click', () => {
+        const inp = document.getElementById('gc-master-vault-restore-input');
+        if (inp) { inp.value = ''; inp.click(); }
+      });
+    }
+
+    function renderSettingsTab(body) {
+      const d = GC_UNIFIED_BRIDGE.getState();
+      body.innerHTML = `
+        <div id="set-gemini-box"></div>
+        <div id="set-main-content"></div>
+      `;
+      try {
+        renderGeminiApiCard(body.querySelector('#set-gemini-box'));
+      } catch (_) {}
+
+      const mainBox = body.querySelector('#set-main-content');
+      mainBox.innerHTML = `
+        <div class="gc-win">
+          <div class="gc-wtitle"><span>${t('الإعدادات والسيادة وGoogle Drive', 'Settings, Sovereignty & Google Drive')}</span><span>${escapeHtmlText(ctrlState.orgName)}</span></div>
+          <div class="gc-grid-form">
+            <div class="gc-fld"><label>${t('اسم المنشأة', 'Organization')}</label><input type="text" id="s-org" value="${escapeHtmlText(ctrlState.orgName)}" /></div>
+            <div class="gc-fld"><label>${t('الفرع', 'Branch')}</label><input type="text" id="s-br" value="${escapeHtmlText(ctrlState.branch)}" /></div>
+            <div class="gc-fld"><label>${t('الضريبة (%)', 'Tax %')}</label><input type="number" id="s-tax" value="${ctrlState.taxRate}" /></div>
+            <div class="gc-fld"><label>${t('حساب Google', 'Google Account')}</label><input type="text" id="s-gacc" value="${escapeHtmlText(ctrlState.googleUserEmail)}" placeholder="user@gmail.com" /></div>
+          </div>
+          <div class="gc-acts">
+            <button type="button" class="gc-btn ok" id="s-save">${t('حفظ الإعدادات', 'Save Settings')}</button>
+            <button type="button" class="gc-btn info" id="s-gsign">${t('🔐 ربط حساب Google', '🔐 Link Google')}</button>
+            <button type="button" class="gc-btn vision" id="s-gdrive">${t('☁️ مزامنة Google Drive', '☁️ Sync Drive')}</button>
+            <button type="button" class="gc-btn" id="s-heal">${t('🩺 صيانة ذاتية', '🩺 Self-Heal')}</button>
+          </div>
+          <div class="gc-grid-form">
+            <div class="gc-fld"><label>${t('إضافة مخزن جديد', 'New Warehouse')}</label><input type="text" id="wh-new-name" placeholder="${t('مستودع جديد', 'New Warehouse')}" /></div>
+          </div>
+          <div class="gc-acts"><button type="button" class="gc-btn ok sm" id="wh-add-btn">${t('+ إضافة مخزن', '+ Add Warehouse')}</button></div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('المخزن', 'Warehouse')}</th><th>${t('الموقع', 'Location')}</th></tr></thead><tbody>${(d.warehouses || []).map((w) => `<tr><td>${escapeHtmlText(w.code)}</td><td>${escapeHtmlText(w.name)}</td><td>${escapeHtmlText(w.location)}</td></tr>`).join('')}</tbody></table></div>
+        </div>
+        <div id="set-fx-box"></div>
+      `;
+      renderCurrencyManagerCard(mainBox.querySelector('#set-fx-box'));
+      mainBox.querySelector('#s-save')?.addEventListener('click', () => {
+        ctrlState.orgName = (mainBox.querySelector('#s-org')?.value || 'الحاسوب العالمي').trim();
+        ctrlState.branch = (mainBox.querySelector('#s-br')?.value || 'الفرع الرئيسي').trim();
+        ctrlState.taxRate = parseFloat(mainBox.querySelector('#s-tax')?.value) || 0;
+        ctrlState.googleUserEmail = (mainBox.querySelector('#s-gacc')?.value || '').trim();
+        saveAll(); updateHeaderStats(); addLog(t('تم حفظ الإعدادات.', 'Settings saved.'), 'ok'); renderTab();
+      });
+      mainBox.querySelector('#s-gsign')?.addEventListener('click', () => signInWithGoogleOAuth());
+      mainBox.querySelector('#s-gdrive')?.addEventListener('click', () => syncFileToGoogleDrive('System Settings'));
+      mainBox.querySelector('#s-heal')?.addEventListener('click', () => { runSelfHealingEngine(false); renderTab(); });
+      mainBox.querySelector('#wh-add-btn')?.addEventListener('click', () => {
+        const nm = (mainBox.querySelector('#wh-new-name')?.value || '').trim();
+        if (!nm) return;
+        d.warehouses.push({ code: 'WH-' + (d.warehouses.length + 1), name: nm, location: ctrlState.branch });
+        saveAll(); renderTab();
+      });
+    }
+
+    function renderReportsTab(body) {
+      const d = GC_UNIFIED_BRIDGE.getState();
+      const salesSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+      const purchSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+      body.innerHTML = `
+        <div class="gc-win">
+          <div class="gc-wtitle"><span>${t('التقارير والنسخ والطباعة', 'Reports, Backup & Print')}</span><span>${d.journals.length} JRN</span></div>
+          <div class="gc-kpi-grid">
+            <div class="gc-kpi"><span>${t('إجمالي المبيعات', 'Total Sales')}</span><strong>${salesSum.toLocaleString()}</strong></div>
+            <div class="gc-kpi"><span>${t('إجمالي المشتريات', 'Total Purchases')}</span><strong>${purchSum.toLocaleString()}</strong></div>
+            <div class="gc-kpi"><span>${t('عدد القيود', 'Journals')}</span><strong>${d.journals.length}</strong></div>
+          </div>
+          <div class="gc-acts">
+            <button type="button" class="gc-btn ok" id="rep-exp-csv">${t('📤 تصدير القيود Excel', '📤 Export Journals Excel')}</button>
+            <button type="button" class="gc-btn info" id="rep-exp-pdf">${t('🖨️ طباعة / PDF', '🖨️ Print / PDF')}</button>
+            <button type="button" class="gc-btn ok" id="rep-wa">${t('📲 إرسال ملخص واتساب', '📲 Share WhatsApp')}</button>
+            <button type="button" class="gc-btn vision" id="rep-gdrive">${t('☁️ مزامنة Drive', '☁️ Sync Drive')}</button>
+          </div>
+          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('القيد', 'ID')}</th><th>${t('التاريخ', 'Date')}</th><th>${t('البيان', 'Description')}</th><th>${t('مدين', 'Debit')}</th><th>${t('دائن', 'Credit')}</th><th>${t('المبلغ', 'Amount')}</th></tr></thead><tbody>${d.journals.slice(-25).reverse().map((j) => `<tr><td>${escapeHtmlText(j.id)}</td><td>${escapeHtmlText(j.date || '')}</td><td>${escapeHtmlText(j.desc || '')}</td><td>${escapeHtmlText(j.debitAcc || '')}</td><td>${escapeHtmlText(j.creditAcc || '')}</td><td>${(j.amount || 0).toLocaleString()}</td></tr>`).join('') || `<tr><td colspan="6" style="text-align:center;">${t('لا توجد قيود مرحّلة', 'No journals posted')}</td></tr>`}</tbody></table></div>
+        </div>
+      `;
+      body.querySelector('#rep-exp-csv')?.addEventListener('click', () => exportRowsToCsv('gc-journals.csv', ['ID', 'Date', 'Description', 'Debit', 'Credit', 'Amount'], d.journals.map((j) => [j.id, j.date || '', j.desc || '', j.debitAcc || '', j.creditAcc || '', j.amount || 0])));
+      body.querySelector('#rep-exp-pdf')?.addEventListener('click', () => exportReportPdfView(t('تقرير القيود والأستاذ العام', 'General Ledger Report'), ['ID', 'Date', 'Description', 'Debit', 'Credit', 'Amount'], d.journals.slice(-50).reverse().map((j) => [j.id, j.date || '', j.desc || '', j.debitAcc || '', j.creditAcc || '', (j.amount || 0).toLocaleString()])));
+      body.querySelector('#rep-wa')?.addEventListener('click', () => shareSummaryViaWhatsApp(`${ctrlState.orgName}\nSales: ${salesSum.toLocaleString()} | Purchases: ${purchSum.toLocaleString()}`));
+      body.querySelector('#rep-gdrive')?.addEventListener('click', () => syncFileToGoogleDrive('Financial Reports'));
+    }
+
+    function renderControlTab(body) {
+      const d = GC_UNIFIED_BRIDGE.getState();
+      const salesSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+      const purchSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+      const cf = computeCashFlowForecast(d);
+      const activeModelLabel = selectGeminiModel('', false);
+
+      body.innerHTML = `
+        <div class="gc-ai-portal">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>🧠 ${t('العقل الاصطناعي الشامل للحاسوب العالمي (محادثة، تحكم، بناء جداول وإضافات حية)', 'Global Computer AI Command (Chat, Control, Live Tables & Widgets)')}</strong>
+            <span class="gc-badge" style="background:#0ea5e9;">${activeModelLabel}</span>
+          </div>
+          <div class="gc-ai-feed">${aiCommandHistory.map((m) => `<div class="gc-ai-line"><strong>${m.role === 'user' ? t('أنت', 'You') : 'AI'}:</strong> ${formatAiHtml(m.text)}</div>`).join('')}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <input type="text" id="gc-ai-cmd-input" placeholder="${t('تحدث في أي موضوع أو اطلب فتح شاشة، إضافة صنف/فاتورة، أو بناء جدول وإضافة حية...', 'Chat freely, open screens, add items/invoices, or build live tables & widgets...')}" style="flex:1;min-width:210px;height:34px;padding:0 10px;border-radius:6px;border:1px solid #94a3b8;background:#fff;color:#0f172a;font-size:12px;" />
+            <button type="button" class="gc-btn ok" id="gc-ai-cmd-send">${t('⚡ إرسال وتنفيذ', '⚡ Send & Run')}</button>
+            <button type="button" class="gc-btn info" id="gc-ai-cmd-voice">${t('🎤 صوت', '🎤 Voice')}</button>
+            <button type="button" class="gc-btn vision" id="gc-ai-speak">${t('🔊 نطق', '🔊 Speak')}</button>
+          </div>
+        </div>
+
+        <div class="gc-win">
+          <div class="gc-wtitle"><span>${t('غرفة الحرب والعمليات اللحظية', 'War-Room & Live Operations')}</span><span>${escapeHtmlText(ctrlState.orgName)}</span></div>
+          <div class="gc-kpi-grid">
+            <div class="gc-kpi"><span>${t('المبيعات', 'Sales')}</span><strong>${salesSum.toLocaleString()}</strong></div>
+            <div class="gc-kpi"><span>${t('المشتريات', 'Purchases')}</span><strong>${purchSum.toLocaleString()}</strong></div>
+            <div class="gc-kpi"><span>${t('السيولة الحالية', 'Cash')}</span><strong>${cf.currentCash.toLocaleString()}</strong></div>
+            <div class="gc-kpi"><span>${t('توقع 30 يوم', '30d Forecast')}</span><strong>${cf.day30.toLocaleString()}</strong></div>
+            <div class="gc-kpi"><span>${t('الأصناف', 'Items')}</span><strong>${d.items.length}</strong></div>
+            <div class="gc-kpi"><span>${t('القيود', 'Journals')}</span><strong>${d.journals.length}</strong></div>
+          </div>
+          <div class="gc-acts">
+            <button type="button" class="gc-btn ok" id="q-pos">${t('نقاط البيع POS', 'POS')}</button>
+            <button type="button" class="gc-btn info" id="q-sal">${t('المبيعات', 'Sales')}</button>
+            <button type="button" class="gc-btn info" id="q-pur">${t('المشتريات', 'Purchases')}</button>
+            <button type="button" class="gc-btn vision" id="q-bv">${t('معالج 500 فاتورة', 'Batch 500')}</button>
+            <button type="button" class="gc-btn" id="q-inv">${t('المخزون وExcel', 'Inventory & Excel')}</button>
+            <button type="button" class="gc-btn ok" id="q-autopilot">${t('🤖 طيار آلي وصيانة', '🤖 Autopilot & Heal')}</button>
+            <button type="button" class="gc-btn info" id="q-sync">${t('☁️ مزامنة سحابية', '☁️ Cloud Sync')}</button>
+          </div>
+          <div style="padding:10px;"><div class="gc-log-box" id="gc-log-box"></div></div>
+        </div>
+      `;
+
+      renderLiveAiArtifactsInFeed();
+      renderLogBox(body.querySelector('#gc-log-box'));
+
+      const aiInp = body.querySelector('#gc-ai-cmd-input');
+      const runAi = () => {
+        const txt = aiInp?.value || '';
+        if (aiInp) aiInp.value = '';
+        handleAiCommandQuery(txt);
+      };
+      body.querySelector('#gc-ai-cmd-send')?.addEventListener('click', runAi);
+      aiInp?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runAi();
+        }
+      });
+      body.querySelector('#gc-ai-cmd-voice')?.addEventListener('click', (e) => {
+        triggerVoiceForCommand(aiInp, e.currentTarget, (txt, audioAttachment) => handleAiCommandQuery(txt, audioAttachment));
+      });
+      body.querySelector('#gc-ai-speak')?.addEventListener('click', (e) => {
+        unlockSpeechAudioContext();
+        const lastAi = [...aiCommandHistory].reverse().find((m) => m.role === 'ai');
+        const textToSpeak = lastAi?.text || aiCommandHistory[aiCommandHistory.length - 1]?.text || '';
+        const btn = e.currentTarget;
+        if (btn) {
+          btn.style.background = '';
+          btn.style.color = '';
+          btn.style.borderColor = '';
+          btn.style.boxShadow = '';
+          btn.textContent = t('🔊 نطق', '🔊 Speak');
+        }
+        speakSingleSentence(textToSpeak, true);
+      });
+
+      body.querySelector('#q-pos')?.addEventListener('click', () => switchToTab('pos'));
+      body.querySelector('#q-sal')?.addEventListener('click', () => switchToTab('sales'));
+      body.querySelector('#q-pur')?.addEventListener('click', () => switchToTab('purchases'));
+      body.querySelector('#q-bv')?.addEventListener('click', () => switchToTab('batchvision'));
+      body.querySelector('#q-inv')?.addEventListener('click', () => switchToTab('inventory'));
+      body.querySelector('#q-autopilot')?.addEventListener('click', () => runFullBusinessAutopilot());
+      body.querySelector('#q-sync')?.addEventListener('click', () => syncNow());
+    }
+
+    function renderTab() {
+      const body = document.getElementById('gc-body');
+      if (!body) return;
+      document.querySelectorAll('#gc-tabs .gc-tab').forEach((el) => el.classList.toggle('active', el.dataset.id === activeTab));
+      applyThemeAndLanguage();
+      updateHeaderStats();
+
+      if (activeTab === 'sovereign') renderSovereignCommandCenter(body);
+      else if (activeTab === 'control') renderControlTab(body);
+      else if (activeTab === 'batchvision') renderBatchVisionTab(body);
+      else if (activeTab === 'pos') renderInvoice(body, 'sale', true);
+      else if (activeTab === 'sales') renderInvoice(body, 'sale', false);
+      else if (activeTab === 'purchases') renderInvoice(body, 'purchase', false);
+      else if (activeTab === 'returns') renderReturnsTab(body);
+      else if (activeTab === 'vouchers') renderVouchersTab(body);
+      else if (activeTab === 'inventory') renderInventoryTab(body);
+      else if (activeTab === 'timemachine') renderTimeMachineTab(body);
+      else if (activeTab === 'gl' || activeTab === 'coa') renderCoaAndTrialBalanceTab(body);
+      else if (activeTab === 'costcenters') renderCostCentersTab(body);
+      else if (activeTab === 'payroll') renderPayrollAndProductivityTab(body);
+      else if (activeTab === 'manufacturing') renderManufacturingTab(body);
+      else if (activeTab === 'assets') renderAssetsAndBanksTab(body);
+      else if (activeTab === 'portals') renderPortalsTab(body);
+      else if (activeTab === 'advisor') renderAdvisor(body);
+      else if (activeTab === 'support') renderSupport(body);
+      else if (activeTab === 'saas') renderSaasAndGovernanceTab(body);
+      else if (activeTab === 'memory') renderDeepMemoryTab(body);
+      else if (activeTab === 'settings') renderSettingsTab(body);
+      else if (activeTab === 'reports') renderReportsTab(body);
+      else renderControlTab(body);
+    }
+
+    function buildShell() {
+      addCss();
+      let shell = document.getElementById('gc-app-shell');
+      if (!shell) {
+        shell = document.createElement('div');
+        shell.id = 'gc-app-shell';
+        document.body.appendChild(shell);
+      }
+      shell.innerHTML = `
+        <div class="gc-top">
+          <div class="gc-head">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div class="gc-brand" id="gc-brand-trigger"><span>⚡ ${t('الحاسوب العالمي', 'Global Computer ERP')}</span></div>
+              <span class="gc-clock" id="gc-live-clock">${escapeHtmlText(formatLiveDateTime())}</span>
+              <span id="gc-org-hdr"></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="gc-btn sm" id="gc-lang-btn">English (EN)</button>
+              <button type="button" class="gc-btn sm" id="gc-theme-btn">🌙 Dark Glass</button>
+              <span id="gc-q-hdr"></span>
+              <span id="gc-net" class="gc-badge">${t('سحابي متصل', 'Cloud Online')}</span>
+            </div>
+          </div>
+          <div class="gc-tabs" id="gc-tabs">${TABS.map((x) => `<button type="button" class="gc-tab ${x.id === activeTab ? 'active' : ''}" data-id="${x.id}">${ctrlState.lang === 'en' ? x.en : x.ar}</button>`).join('')}</div>
+        </div>
+        <div class="gc-body" id="gc-body"></div>
+      `;
+
+      const brandBtn = shell.querySelector('#gc-brand-trigger');
+      brandBtn?.addEventListener('click', () => {
+        secretTapCount++;
+        if (secretTapTimer) clearTimeout(secretTapTimer);
+        if (secretTapCount >= 7) {
+          secretTapCount = 0;
+          switchToTab('sovereign');
+          return;
+        }
+        secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 2500);
+      });
+
+      shell.querySelector('#gc-lang-btn')?.addEventListener('click', () => {
+        ctrlState.lang = ctrlState.lang === 'ar' ? 'en' : 'ar';
+        saveAll();
+        buildShell();
+        renderTab();
+      });
+
+      shell.querySelector('#gc-theme-btn')?.addEventListener('click', () => {
+        ctrlState.theme = ctrlState.theme === 'glass-dark' ? 'glass-light' : 'glass-dark';
+        saveAll();
+        applyThemeAndLanguage();
+      });
+
+      shell.querySelectorAll('#gc-tabs .gc-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchToTab(btn.dataset.id));
+      });
+
+      if (clockIntervalId) clearInterval(clockIntervalId);
+      clockIntervalId = setInterval(() => {
+        const clk = document.getElementById('gc-live-clock');
+        if (clk) clk.textContent = formatLiveDateTime();
+      }, 1000);
+
+      renderTab();
+    }
+
+    function boot() {
+      if (isBooted) return;
+      isBooted = true;
+      if (typeof window.__gcHideAnySplash === 'function') {
+        window.__gcHideAnySplash();
+      }
+      loadAll();
+      runSelfHealingEngine(true);
+
+      const visInp = document.getElementById('gc-vision-file-input');
+      if (visInp && !visInp.dataset.bound) {
+        visInp.dataset.bound = '1';
+        visInp.addEventListener('change', async (e) => {
+          const files = e.target.files;
+          if (!files || !files.length) return;
+          if (visionTargetDocType === 'batch' || files.length > 1) {
+            await processBatchVisionFiles(files);
+          } else {
+            await processBatchVisionFiles([files[0]]);
+          }
+        });
+      }
+
+      const xlsInp = document.getElementById('gc-excel-import-input');
+      if (xlsInp && !xlsInp.dataset.bound) {
+        xlsInp.dataset.bound = '1';
+        xlsInp.addEventListener('change', async (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) await handleExcelImportFile(f);
+        });
+      }
+
+      const rstInp = document.getElementById('gc-master-vault-restore-input');
+      if (rstInp && !rstInp.dataset.bound) {
+        rstInp.dataset.bound = '1';
+        rstInp.addEventListener('change', async (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          try {
+            const parsed = JSON.parse(await f.text());
+            if (parsed.ctrlState) ctrlState = Object.assign({}, ctrlState, parsed.ctrlState);
+            if (Array.isArray(parsed.auditTrail)) auditTrail = parsed.auditTrail;
+            if (Array.isArray(parsed.memoryEntries)) memoryEntries = parsed.memoryEntries;
+            if (parsed.db) {
+              const d = getDb();
+              Object.keys(parsed.db).forEach((k) => {
+                if (Array.isArray(parsed.db[k])) d[k] = parsed.db[k];
+              });
+            }
+            saveAll();
+            addLog(t('تمت استعادة النسخة الاحتياطية بنجاح.', 'Backup restored successfully.'), 'ok');
+            renderTab();
+          } catch (_) {
+            addLog(t('ملف النسخة الاحتياطية غير صالح.', 'Invalid backup JSON file.'), 'warn');
+          }
+        });
+      }
+
+      buildShell();
+      addLog(t(`تم تشغيل الحاسوب العالمي (${DEVICE_NODE_ID}) — الوضع السحابي الكامل نشط.`, `Global Computer ERP (${DEVICE_NODE_ID}) booted — Cloud mode active.`), 'ok');
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot, { once: true });
+    } else {
+      boot();
+    }
+    window.addEventListener('load', boot, { once: true });
+    setTimeout(boot, 400);
+  })(window, document);
+  </script>
+</body>
+</html>
