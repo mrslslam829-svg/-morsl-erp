@@ -232,9 +232,12 @@
     let excelImportTarget = 'items';
     let clockIntervalId = null;
     let isBooted = false;
-    let activeSpeechRecognizer = null;
-    let activeSilenceTimer = null;
-    let activeStartWatchdog = null;
+    let activeMediaRecorder = null;
+    let activeMediaStream = null;
+    let activeAudioChunks = [];
+    let activeSilenceAudioCtx = null;
+    let activeSilenceRafId = null;
+    let isVoiceRecordingNow = false;
     let isSpeakingNow = false;
     let lastSpokenSentence = '';
     let lastSentQueryText = '';
@@ -422,7 +425,7 @@
     }
 
     function speakSingleSentence(txt = '', forceSpeak = false) {
-      if (activeSpeechRecognizer && !forceSpeak) return;
+      if (isVoiceRecordingNow && !forceSpeak) return;
 
       const cleanSource = stripBoldMarks(String(txt || ''))
         .replace(/\[[^\]]+\]/g, '')
@@ -557,7 +560,7 @@
       ].filter(Boolean).join('\n');
     }
 
-    async function callGeminiIfConfigured(promptText, contextSummary = '', forceDeep = false) {
+    async function callGeminiIfConfigured(promptText, contextSummary = '', forceDeep = false, audioAttachment = null) {
       const apiKey = getGeminiApiKey();
       const proxyUrl = getGeminiProxyUrl();
       if (!apiKey && !proxyUrl) {
@@ -573,9 +576,27 @@
         role: m.role === 'user' ? 'user' : 'model',
         parts: [{ text: String(m.text || '') }]
       }));
-      if (!recentHistory.length || recentHistory[recentHistory.length - 1].parts[0].text !== promptText) {
-        recentHistory.push({ role: 'user', parts: [{ text: promptText }] });
+
+      const userParts = [{ text: promptText }];
+      if (audioAttachment && audioAttachment.data) {
+        userParts.push({
+          inlineData: {
+            mimeType: audioAttachment.mimeType || 'audio/webm',
+            data: audioAttachment.data
+          }
+        });
       }
+
+      if (audioAttachment && audioAttachment.data) {
+        if (recentHistory.length && recentHistory[recentHistory.length - 1].role === 'user') {
+          recentHistory[recentHistory.length - 1] = { role: 'user', parts: userParts };
+        } else {
+          recentHistory.push({ role: 'user', parts: userParts });
+        }
+      } else if (!recentHistory.length || recentHistory[recentHistory.length - 1].parts[0].text !== promptText) {
+        recentHistory.push({ role: 'user', parts: userParts });
+      }
+
       const body = {
         systemInstruction: { parts: [{ text: buildExpertSystemPrompt(contextSummary) }] },
         contents: recentHistory,
@@ -1855,10 +1876,17 @@
       return t(`تم تشغيل الطيار الآلي والصيانة الذاتية وتنفيذ ${actions} إجراء تلقائي.`, `Autopilot & self-heal executed ${actions} automated action(s).`);
     }
 
-    async function handleAiCommandQuery(rawQuery) {
+    async function handleAiCommandQuery(rawQuery, audioAttachment = null) {
       const q = String(rawQuery || '').trim();
-      if (!q || isDuplicateRecentQuery(q)) return;
-      aiCommandHistory.push({ role: 'user', text: q });
+      const hasAudio = Boolean(audioAttachment && audioAttachment.data);
+      if (!q && !hasAudio) return;
+      if (!hasAudio && isDuplicateRecentQuery(q)) return;
+
+      const userHistoryText = hasAudio
+        ? t('🎤 [رسالة صوتية مسجلة]', '🎤 [Recorded Voice Message]')
+        : q;
+      aiCommandHistory.push({ role: 'user', text: userHistoryText });
+
       const d = getDb();
       const cf = computeCashFlowForecast(d);
       const sSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
@@ -1870,14 +1898,18 @@
       let liveTable = null;
       let liveWidget = null;
 
-      if (isSovereignOrLeadershipQuery(q)) {
+      if (!hasAudio && isSovereignOrLeadershipQuery(q)) {
         openedTab = 'sovereign';
         reply = t('تم فتح غرفة القيادة السيادية (رمز الدخول 2026).', 'Opened Sovereign Command Center (PIN 2026).');
       } else {
+        const promptForGemini = hasAudio
+          ? 'استمع للتسجيل الصوتي للمستخدم ونفّذ طلبه أو أجب عليه مباشرة'
+          : q;
         const gem = await callGeminiIfConfigured(
-          q,
+          promptForGemini,
           `Org=${ctrlState.orgName}, Currency=${ctrlState.defaultCurrency}, Sales=${sSum}, Purchases=${pSum}, Cash=${cf.currentCash}, Forecast30d=${cf.day30}`,
-          n.includes('صيانه') || n.includes('تحليل') || n.includes('استشاره')
+          !hasAudio && (n.includes('صيانه') || n.includes('تحليل') || n.includes('استشاره')),
+          audioAttachment
         );
         if (gem && gem.ok && gem.text) {
           const parsed = applyAiControlTags(gem.text);
@@ -1886,7 +1918,7 @@
           if (parsed.liveTable) liveTable = parsed.liveTable;
           if (parsed.liveWidget) liveWidget = parsed.liveWidget;
         } else {
-          const scr = resolveScreenFromQuery(q);
+          const scr = !hasAudio ? resolveScreenFromQuery(q) : null;
           if (scr) {
             openedTab = scr.tabId;
             reply = t(`تم فتح شاشة ${scr.labelAr}.`, `Opened ${scr.labelEn}.`);
@@ -1910,47 +1942,97 @@
       speakSingleSentence(reply);
     }
 
-    function stopVoiceSession(btnEl, resetLabel = true) {
-      if (activeSilenceTimer) {
-        clearTimeout(activeSilenceTimer);
-        activeSilenceTimer = null;
+    function cleanupVoiceRecordingResources(btnEl, resetLabel = true) {
+      isVoiceRecordingNow = false;
+      if (activeSilenceRafId) {
+        cancelAnimationFrame(activeSilenceRafId);
+        activeSilenceRafId = null;
       }
-      if (activeStartWatchdog) {
-        clearTimeout(activeStartWatchdog);
-        activeStartWatchdog = null;
+      if (activeMediaStream) {
+        try {
+          activeMediaStream.getTracks().forEach((tr) => tr.stop());
+        } catch (_) {}
+        activeMediaStream = null;
       }
-      const rec = activeSpeechRecognizer;
-      activeSpeechRecognizer = null;
-      if (rec) {
-        try { rec.onstart = null; } catch (_) {}
-        try { rec.onresult = null; } catch (_) {}
-        try { rec.onerror = null; } catch (_) {}
-        try { rec.onend = null; } catch (_) {}
-        try { rec.stop(); } catch (_) {}
+      if (activeSilenceAudioCtx) {
+        try {
+          activeSilenceAudioCtx.close().catch(() => {});
+        } catch (_) {}
+        activeSilenceAudioCtx = null;
       }
       if (resetLabel && btnEl && document.body.contains(btnEl)) {
         btnEl.textContent = t('🎤 صوت', '🎤 Voice');
       }
     }
 
-    async function ensureMicrophoneAccess() {
-      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-        return { ok: true };
-      }
+    function blobToBase64Audio(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = String(reader.result || '');
+          const commaIdx = result.indexOf(',');
+          resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+        };
+        reader.onerror = () => reject(new Error(t('فشل تحويل الصوت إلى Base64.', 'Failed to convert audio to Base64.')));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function startVoiceSilenceMonitor(stream, onSilenceTimeout) {
+      const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtxClass) return;
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        activeSilenceAudioCtx = new AudioCtxClass();
+        const source = activeSilenceAudioCtx.createMediaStreamSource(stream);
+        const analyser = activeSilenceAudioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        source.connect(analyser);
+
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        const silenceThreshold = 0.018;
+        const silenceDurationMs = 2500;
+        let hasSpoken = false;
+        let lastSoundAt = performance.now();
+
+        const tick = (now) => {
+          if (!isVoiceRecordingNow) return;
+          analyser.getByteTimeDomainData(dataArray);
+          let sumSq = 0;
+          for (let i = 0; i < dataArray.length; i++) {
+            const norm = (dataArray[i] - 128) / 128;
+            sumSq += norm * norm;
+          }
+          const rms = Math.sqrt(sumSq / dataArray.length);
+          if (rms > silenceThreshold) {
+            hasSpoken = true;
+            lastSoundAt = now;
+          } else if (hasSpoken && (now - lastSoundAt) >= silenceDurationMs) {
+            onSilenceTimeout();
+            return;
+          }
+          activeSilenceRafId = requestAnimationFrame(tick);
+        };
+        activeSilenceRafId = requestAnimationFrame(tick);
+      } catch (_) {}
+    }
+
+    function stopActiveMediaRecording(btnEl) {
+      isVoiceRecordingNow = false;
+      if (activeSilenceRafId) {
+        cancelAnimationFrame(activeSilenceRafId);
+        activeSilenceRafId = null;
+      }
+      if (btnEl && document.body.contains(btnEl)) {
+        btnEl.textContent = t('⏳ جاري الإرسال...', '⏳ Sending...');
+      }
+      if (activeMediaRecorder && activeMediaRecorder.state === 'recording') {
         try {
-          stream.getTracks().forEach((tr) => tr.stop());
-        } catch (_) {}
-        return { ok: true };
-      } catch (err) {
-        const name = err?.name || '';
-        const msg = name === 'NotAllowedError' || name === 'PermissionDeniedError'
-          ? t('تم رفض إذن الميكروفون من المتصفح أو إعدادات الجهاز.', 'Microphone permission denied by browser or device settings.')
-          : name === 'NotFoundError' || name === 'DevicesNotFoundError'
-            ? t('لم يتم العثور على ميكروفون متصل بالجهاز.', 'No microphone device found.')
-            : t(`تعذر الوصول للميكروفون (${err?.message || name || 'خطأ'}).`, `Microphone access failed (${err?.message || name || 'error'}).`);
-        return { ok: false, msg };
+          activeMediaRecorder.stop();
+        } catch (_) {
+          cleanupVoiceRecordingResources(btnEl, true);
+        }
+      } else {
+        cleanupVoiceRecordingResources(btnEl, true);
       }
     }
 
@@ -1959,162 +2041,114 @@
       cancelAllSpeech();
       lastSpokenSentence = '';
 
-      if (activeSpeechRecognizer) {
-        stopVoiceSession(btnEl, true);
-        addLog(t('تم إيقاف الميكروفون.', 'Microphone stopped.'), 'info');
+      if (isVoiceRecordingNow && activeMediaRecorder && activeMediaRecorder.state === 'recording') {
+        stopActiveMediaRecording(btnEl);
         return;
       }
 
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof MediaRecorder === 'undefined') {
         highlightSpeakButtonIfFallback();
-        addLog(t('المتصفح لا يدعم التعرف الصوتي؛ اكتب سؤالك أو اضغط زر النطق.', 'SpeechRecognition unsupported; type query or tap speak button.'), 'warn');
+        addLog(t('المتصفح لا يدعم تسجيل الصوت عبر الميكروفون؛ اكتب سؤالك يدوياً.', 'Browser does not support microphone recording; type your query.'), 'warn');
         if (inputEl) inputEl.focus();
         return;
       }
 
-      const micCheck = await ensureMicrophoneAccess();
-      if (!micCheck.ok) {
-        highlightSpeakButtonIfFallback();
-        addLog(micCheck.msg, 'warn');
-        return;
-      }
-
       try {
-        const rec = new SR();
-        activeSpeechRecognizer = rec;
-        rec.lang = ctrlState.lang === 'en' ? 'en-US' : 'ar-SA';
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.maxAlternatives = 1;
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        activeMediaStream = stream;
+        activeAudioChunks = [];
 
-        const listeningLabel = t('🔴 تكلّم... سأستمع حتى تنتهي', '🔴 Speak... I will listen until you finish');
-        if (btnEl) btnEl.textContent = listeningLabel;
+        const candidateMimes = [
+          'audio/webm;codecs=opus',
+          'audio/webm',
+          'audio/ogg;codecs=opus',
+          'audio/mp4'
+        ];
+        const chosenMime = (typeof MediaRecorder.isTypeSupported === 'function')
+          ? (candidateMimes.find((m) => MediaRecorder.isTypeSupported(m)) || '')
+          : '';
 
-        let accumulatedFinal = '';
-        let latestInterim = '';
-        let submitted = false;
-        let started = false;
-        let userManuallyStopped = false;
+        const recorder = chosenMime
+          ? new MediaRecorder(stream, { mimeType: chosenMime })
+          : new MediaRecorder(stream);
+        activeMediaRecorder = recorder;
 
-        const getCurrentTranscript = () =>
-          `${accumulatedFinal} ${latestInterim}`.replace(/\s+/g, ' ').trim();
-
-        const flushAndSubmit = async () => {
-          if (submitted) return;
-          const fullText = getCurrentTranscript();
-          userManuallyStopped = true;
-          stopVoiceSession(btnEl, true);
-          if (!fullText) return;
-          submitted = true;
-          if (isDuplicateRecentQuery(fullText)) return;
-          if (inputEl) inputEl.value = fullText;
-          if (typeof onResultCallback === 'function') {
-            await onResultCallback(fullText);
-          }
-          scrollAiFeedToBottom();
-        };
-
-        const armSilenceTimer = () => {
-          if (activeSilenceTimer) clearTimeout(activeSilenceTimer);
-          activeSilenceTimer = setTimeout(() => {
-            flushAndSubmit();
-          }, 2500);
-        };
-
-        rec.onstart = () => {
-          started = true;
-          if (activeStartWatchdog) {
-            clearTimeout(activeStartWatchdog);
-            activeStartWatchdog = null;
-          }
-          addLog(t('الميكروفون جاهز — تحدث وسيُرسل كلامك بعد صمت 2.5 ثانية.', 'Mic active — speak; sends after 2.5s silence.'), 'ok');
-        };
-
-        rec.onresult = (ev) => {
-          if (isSpeakingNow || submitted) return;
-          let sessionFinal = '';
-          let sessionInterim = '';
-          for (let i = ev.resultIndex || 0; i < ev.results.length; i++) {
-            const res = ev.results[i];
-            const chunk = (res?.[0]?.transcript || '').trim();
-            if (!chunk) continue;
-            if (res.isFinal) sessionFinal += (sessionFinal ? ' ' : '') + chunk;
-            else sessionInterim += (sessionInterim ? ' ' : '') + chunk;
-          }
-          if (sessionFinal) {
-            accumulatedFinal = `${accumulatedFinal} ${sessionFinal}`.replace(/\s+/g, ' ').trim();
-          }
-          latestInterim = sessionInterim.trim();
-
-          const combinedNow = getCurrentTranscript();
-          if (combinedNow && inputEl) {
-            inputEl.value = combinedNow;
-          }
-          if (combinedNow) {
-            armSilenceTimer();
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) {
+            activeAudioChunks.push(ev.data);
           }
         };
 
-        rec.onerror = (ev) => {
-          const errCode = ev?.error || 'unknown';
-          if (errCode === 'aborted') {
-            if (!userManuallyStopped && !submitted && activeSpeechRecognizer === rec) {
-              try { rec.start(); } catch (_) {}
+        recorder.onstop = async () => {
+          const finalMimeRaw = recorder.mimeType || chosenMime || 'audio/webm';
+          const cleanMime = finalMimeRaw.split(';')[0] || 'audio/webm';
+          const audioBlob = new Blob(activeAudioChunks, { type: finalMimeRaw });
+          activeAudioChunks = [];
+          activeMediaRecorder = null;
+          cleanupVoiceRecordingResources(btnEl, false);
+
+          if (!audioBlob.size) {
+            if (btnEl && document.body.contains(btnEl)) {
+              btnEl.textContent = t('🎤 صوت', '🎤 Voice');
             }
             return;
           }
-          if (errCode === 'no-speech') {
-            if (!submitted && getCurrentTranscript()) {
-              flushAndSubmit();
-              return;
+
+          if (btnEl && document.body.contains(btnEl)) {
+            btnEl.textContent = t('⏳ جاري الإرسال...', '⏳ Sending...');
+          }
+
+          try {
+            const base64Audio = await blobToBase64Audio(audioBlob);
+            const voicePrompt = 'استمع للتسجيل الصوتي للمستخدم ونفّذ طلبه أو أجب عليه مباشرة';
+            const audioAttachment = { mimeType: cleanMime, data: base64Audio };
+
+            if (inputEl) inputEl.value = '';
+            if (typeof onResultCallback === 'function') {
+              await onResultCallback(voicePrompt, audioAttachment);
+            } else {
+              await handleAiCommandQuery(voicePrompt, audioAttachment);
             }
-            return;
+            scrollAiFeedToBottom();
+          } catch (err) {
+            addLog(t(`فشل إرسال التسجيل الصوتي (${err?.message || err}).`, `Failed to send audio (${err?.message || err}).`), 'warn');
+          } finally {
+            if (btnEl && document.body.contains(btnEl)) {
+              btnEl.textContent = t('🎤 صوت', '🎤 Voice');
+            }
           }
-          stopVoiceSession(btnEl, true);
-          highlightSpeakButtonIfFallback();
-          const errMsg = errCode === 'not-allowed'
-            ? t('تم رفض إذن الميكروفون من المتصفح أو الجهاز.', 'Microphone permission denied.')
-            : errCode === 'audio-capture'
-              ? t('الميكروفون غير متاح أو مشغول بتطبيق آخر.', 'Microphone unavailable or busy.')
-              : errCode === 'network'
-                ? t('تعذر الوصول لخدمة الصوت بسبب الشبكة.', 'Speech recognition network error.')
-                : t(`تعذر تشغيل الصوت (${errCode}).`, `Voice error (${errCode}).`);
-          addLog(errMsg, 'warn');
         };
 
-        rec.onend = () => {
-          if (submitted) {
-            stopVoiceSession(btnEl, true);
-            return;
-          }
-          if (!userManuallyStopped && activeSpeechRecognizer === rec) {
-            try {
-              rec.start();
-              return;
-            } catch (_) {}
-          }
-          if (getCurrentTranscript()) {
-            flushAndSubmit();
-          } else {
-            stopVoiceSession(btnEl, true);
-          }
-          scrollAiFeedToBottom();
+        recorder.onerror = (ev) => {
+          const errName = ev?.error?.name || ev?.error?.message || 'recording_error';
+          activeMediaRecorder = null;
+          cleanupVoiceRecordingResources(btnEl, true);
+          addLog(t(`تعذر تسجيل الصوت (${errName}).`, `Audio recording error (${errName}).`), 'warn');
         };
 
-        rec.start();
+        recorder.start();
+        isVoiceRecordingNow = true;
+        if (btnEl) {
+          btnEl.textContent = t('⏹ إيقاف (جاري التسجيل...)', '⏹ Stop (Recording...)');
+        }
+        addLog(t('الميكروفون يسجل الآن محلياً — اضغط الزر لإيقافه أو توقف لثانيتين ونصف.', 'Recording locally — tap button to stop or pause 2.5s.'), 'ok');
 
-        activeStartWatchdog = setTimeout(() => {
-          if (!started && activeSpeechRecognizer === rec) {
-            stopVoiceSession(btnEl, true);
-            highlightSpeakButtonIfFallback();
-            addLog(t('لم يبدأ الاستماع الصوتي؛ افتح الصفحة في Chrome الخارجي وتحقق من الاتصال.', 'Voice did not start; open in external Chrome and check connection.'), 'warn');
+        startVoiceSilenceMonitor(stream, () => {
+          if (isVoiceRecordingNow && activeMediaRecorder && activeMediaRecorder.state === 'recording') {
+            stopActiveMediaRecording(btnEl);
           }
-        }, 2500);
+        });
       } catch (err) {
-        stopVoiceSession(btnEl, true);
+        activeMediaRecorder = null;
+        cleanupVoiceRecordingResources(btnEl, true);
         highlightSpeakButtonIfFallback();
-        addLog(t(`فشل بدء التسجيل الصوتي (${err?.message || 'خطأ'}).`, `Failed to start voice (${err?.message || 'error'}).`), 'warn');
+        const name = err?.name || '';
+        const msg = name === 'NotAllowedError' || name === 'PermissionDeniedError'
+          ? t('تم رفض إذن الميكروفون من المتصفح أو إعدادات الجهاز.', 'Microphone permission denied by browser or device settings.')
+          : name === 'NotFoundError' || name === 'DevicesNotFoundError'
+            ? t('لم يتم العثور على ميكروفون متصل بالجهاز.', 'No microphone device found.')
+            : t(`تعذر الوصول للميكروفون (${err?.message || name || 'خطأ'}).`, `Microphone access failed (${err?.message || name || 'error'}).`);
+        addLog(msg, 'warn');
       }
     }
 
@@ -2990,10 +3024,16 @@
         </div>
       `;
       scrollAiFeedToBottom();
-      const runCmd = async (txt) => {
-        const c = (txt || '').trim(); if (!c || isDuplicateRecentQuery(c)) return;
-        chatMessages.push({ sender: 'user', text: c });
-        await handleAiCommandQuery(c);
+      const runCmd = async (txt, audioAttachment = null) => {
+        const c = (txt || '').trim();
+        const hasAudio = Boolean(audioAttachment && audioAttachment.data);
+        if (!c && !hasAudio) return;
+        if (!hasAudio && isDuplicateRecentQuery(c)) return;
+        chatMessages.push({
+          sender: 'user',
+          text: hasAudio ? t('🎤 [رسالة صوتية مسجلة]', '🎤 [Recorded Voice Message]') : c
+        });
+        await handleAiCommandQuery(c, audioAttachment);
         const lastAi = [...aiCommandHistory].reverse().find((x) => x.role === 'ai');
         if (lastAi) chatMessages.push({ sender: 'bot', text: lastAi.text });
         saveAll();
@@ -3121,15 +3161,16 @@
         const logBox = body.querySelector('#gc-log-box');
         if (logBox) renderLogBox(logBox);
         const aiInp = body.querySelector('#gc-ai-prompt');
-        const runAi = async (txt) => {
+        const runAi = async (txt, audioAttachment = null) => {
           const val = (txt ?? aiInp?.value ?? '').trim();
-          if (!val) return;
+          const hasAudio = Boolean(audioAttachment && audioAttachment.data);
+          if (!val && !hasAudio) return;
           if (aiInp) aiInp.value = '';
-          await handleAiCommandQuery(val);
+          await handleAiCommandQuery(val, audioAttachment);
         };
         body.querySelector('#gc-ai-send')?.addEventListener('click', () => runAi());
         aiInp?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); runAi(); } });
-        body.querySelector('#gc-ai-mic')?.addEventListener('click', (ev) => triggerVoiceForCommand(aiInp, ev.currentTarget, (sp) => runAi(sp)));
+        body.querySelector('#gc-ai-mic')?.addEventListener('click', (ev) => triggerVoiceForCommand(aiInp, ev.currentTarget, (sp, aud) => runAi(sp, aud)));
         body.querySelector('#gc-ai-speak')?.addEventListener('click', () => {
           const lastAi = [...aiCommandHistory].reverse().find((x) => x.role === 'ai');
           if (lastAi) speakSingleSentence(lastAi.text, true);
