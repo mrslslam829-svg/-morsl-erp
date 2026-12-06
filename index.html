@@ -3974,20 +3974,25 @@ function applyBusinessMode(modeId) {
       postInvoice: (isPos = false) => postCurrentInvoice(document.getElementById('gc-body') || document.body, isPos),
       syncNow,
       runAutopilot: runFullBusinessAutopilot,
-      runSelfHeal: () => runSelfHealingEngine(false),
-      askAi: handleAiCommandQuery,
-      kan: GC_KAN
-    };
+       runSelfHeal: () => runSelfHealingEngine(false),
+    askAi: handleAiCommandQuery,
+    kan: typeof GC_KAN !== 'undefined' ? GC_KAN : null
+  };
 
-    if (document.readyState === 'complete' || document.readyState === 'interactive') bootNow();
-    else document.addEventListener('DOMContentLoaded', bootNow);
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
     setTimeout(bootNow, 300);
-      window.addEventListener('online', () => { updateNetworkStatus(); });
-    window.addEventListener('offline', () => { updateNetworkStatus(); })
-    }})();
+  } else {
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(bootNow, 300);
+    });
+  }
+
+  window.addEventListener('online', () => { updateNetworkStatus(); });
+  window.addEventListener('offline', () => { updateNetworkStatus(); });
+})();
 </script>
-  <!-- سكريبت الطوارئ والربط النهائي الفوري -->
-  <script>
+<!-- سكريبت الطوارئ والربط النهائي الفوري -->
+<script>
     (function () {
       function gcForceHideSplashAndBoot() {
         if (typeof window.__gcHideAnySplash === 'function') {
