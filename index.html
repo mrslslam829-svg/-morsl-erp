@@ -173,7 +173,7 @@
         navigator.serviceWorker.getRegistrations().then((regs) => {
           regs.forEach((r) => r.update().catch(() => {}));
         }).catch(() => {});
-        navigator.serviceWorker.register('./sw.js?v=46', { updateViaCache: 'none' }).catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=47', { updateViaCache: 'none' }).catch(() => {});
       });
     }
   </script>
@@ -2078,6 +2078,16 @@
       }
     }
 
+    async function queryMicrophonePermissionState() {
+      try {
+        if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+          const st = await navigator.permissions.query({ name: 'microphone' });
+          return st ? st.state : 'unknown';
+        }
+      } catch (_) {}
+      return 'unknown';
+    }
+
     async function triggerVoiceForCommand(inputEl, btnEl, onResultCallback) {
       unlockSpeechAudioContext();
       cancelAllSpeech();
@@ -2092,6 +2102,13 @@
         highlightSpeakButtonIfFallback();
         addLog(t('المتصفح لا يدعم تسجيل الصوت عبر الميكروفون؛ اكتب سؤالك يدوياً.', 'Browser does not support microphone recording; type your query.'), 'warn');
         if (inputEl) inputEl.focus();
+        return;
+      }
+
+      const permState = await queryMicrophonePermissionState();
+      if (permState === 'denied') {
+        highlightSpeakButtonIfFallback();
+        addLog(t('إذن الميكروفون مرفوض في التطبيق/المتصفح — تأكد من إضافة RECORD_AUDIO في AndroidManifest وإعادة بناء التطبيق أو تفعيل الميكروفون من الأذونات.', 'Microphone permission denied — ensure RECORD_AUDIO is in AndroidManifest and rebuild APK or enable in App Permissions.'), 'warn');
         return;
       }
 
@@ -2186,7 +2203,7 @@
         highlightSpeakButtonIfFallback();
         const name = err?.name || '';
         const msg = name === 'NotAllowedError' || name === 'PermissionDeniedError'
-          ? t('تم رفض إذن الميكروفون من المتصفح أو إعدادات الجهاز.', 'Microphone permission denied by browser or device settings.')
+          ? t('تم رفض إذن الميكروفون — تأكد من إضافة RECORD_AUDIO في AndroidManifest وإعادة بناء التطبيق أو تفعيل الميكروفون من الأذونات.', 'Microphone permission denied — ensure RECORD_AUDIO is in AndroidManifest and rebuild APK or enable in App Permissions.')
           : name === 'NotFoundError' || name === 'DevicesNotFoundError'
             ? t('لم يتم العثور على ميكروفون متصل بالجهاز.', 'No microphone device found.')
             : t(`تعذر الوصول للميكروفون (${err?.message || name || 'خطأ'}).`, `Microphone access failed (${err?.message || name || 'error'}).`);
@@ -3081,257 +3098,4 @@
         saveAll();
         scrollAiFeedToBottom();
       };
-      body.querySelector('#sup-send')?.addEventListener('click', () => runCmd(body.querySelector('#sup-inp')?.value));
-      body.querySelector('#sup-voice')?.addEventListener('click', (ev) => triggerVoiceForCommand(body.querySelector('#sup-inp'), ev.currentTarget, runCmd));
-    }
-
-    function renderSaasTab(body) {
-      const displayKey = ctrlState.apiKey || 'غير مُولّد بعد';
-      body.innerHTML = `<div class="gc-win"><div class="gc-wtitle"><span>${t('الاشتراكات والباقات', 'SaaS Plans')}</span><span>${escapeHtmlText(ctrlState.planStatus)}</span></div><div class="gc-kpi-grid"><div class="gc-kpi"><span>${t('الباقة', 'Plan')}</span><strong>${escapeHtmlText(ctrlState.planName)}</strong></div><div class="gc-kpi"><span>API Key</span><strong>${escapeHtmlText(displayKey)}</strong></div></div><div class="gc-acts"><button type="button" class="gc-btn ok" id="saas-rot">${t('توليد / تجديد المفتاح', 'Generate / Rotate Key')}</button></div></div>`;
-      body.querySelector('#saas-rot')?.addEventListener('click', () => { ctrlState.apiKey = 'gc_live_' + Math.random().toString(36).slice(2, 12); saveAll(); renderTab(); });
-    }
-
-    function renderSettingsTab(body) {
-      const curList = getCurrencyList();
-      body.innerHTML = `
-        <div id="st-gemini-box"></div>
-        <div class="gc-win">
-          <div class="gc-wtitle sovereign"><span>${t('الإعدادات والسيادة', 'Settings & Sovereignty')}</span><button type="button" class="gc-btn owner sm" id="st-open-sovereign-top">${t('👑 السيادة (2026)', '👑 Sovereign (2026)')}</button></div>
-          <div class="gc-grid-form">
-            <div class="gc-fld"><label>${t('المنشأة', 'Org Name')}</label><input type="text" id="st-name" value="${escapeHtmlText(ctrlState.orgName)}" /></div>
-            <div class="gc-fld"><label>${t('الدور', 'Role')}</label><select id="st-role"><option value="CASHIER" ${ctrlState.currentRole === 'CASHIER' ? 'selected' : ''}>CASHIER</option><option value="SUPERVISOR" ${ctrlState.currentRole === 'SUPERVISOR' ? 'selected' : ''}>SUPERVISOR</option><option value="CFO" ${ctrlState.currentRole === 'CFO' ? 'selected' : ''}>CFO</option></select></div>
-            <div class="gc-fld"><label>${t('العملة الأساسية', 'Base Currency')}</label><select id="st-cur">${curList.map((c) => `<option value="${escapeHtmlText(c)}" ${ctrlState.defaultCurrency === c ? 'selected' : ''}>${escapeHtmlText(c)}</option>`).join('')}</select></div>
-          </div>
-          <div class="gc-acts">
-            <button type="button" class="gc-btn ok" id="st-save">${t('حفظ الإعدادات', 'Save Settings')}</button>
-            <button type="button" class="gc-btn info" id="st-google-login">${t('🔑 ربط Google', '🔑 Google Sign-In')}</button>
-            <button type="button" class="gc-btn vision" id="st-verify-chain">${t('فحص سلسلة SHA-256', 'Verify SHA-256')}</button>
-          </div>
-        </div>
-        <div id="st-fx-box"></div>
-        <div class="gc-win">
-          <div class="gc-wtitle"><span>${t('سجل التدقيق المشفر SHA-256', 'SHA-256 Audit Log')}</span><span>${auditTrail.length}</span></div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الوقت', 'Time')}</th><th>${t('الدور', 'Role')}</th><th>${t('العملية', 'Action')}</th><th>${t('المرجع', 'Ref')}</th><th>SHA-256</th></tr></thead><tbody>${auditTrail.slice(0, 20).map((x) => `<tr><td>${escapeHtmlText(x.timestamp.slice(0, 19).replace('T', ' '))}</td><td>${escapeHtmlText(x.actorRole)}</td><td>${escapeHtmlText(x.action)}</td><td>${escapeHtmlText(x.refId)}</td><td>${escapeHtmlText(x.hash)}</td></tr>`).join('')}</tbody></table></div>
-        </div>
-      `;
-      renderGeminiApiCard(body.querySelector('#st-gemini-box'));
-      renderCurrencyManagerCard(body.querySelector('#st-fx-box'));
-      body.querySelector('#st-open-sovereign-top')?.addEventListener('click', () => switchToTab('sovereign'));
-      body.querySelector('#st-save')?.addEventListener('click', () => {
-        ctrlState.orgName = body.querySelector('#st-name')?.value || 'الحاسوب العالمي';
-        ctrlState.currentRole = body.querySelector('#st-role')?.value || 'CFO';
-        ctrlState.defaultCurrency = body.querySelector('#st-cur')?.value || 'YER';
-        saveAll(); addLog(t('تم حفظ الإعدادات.', 'Saved settings.'), 'ok'); renderTab();
-      });
-      body.querySelector('#st-google-login')?.addEventListener('click', () => signInWithGoogleOAuth());
-      body.querySelector('#st-verify-chain')?.addEventListener('click', async () => {
-        const res = await verifyHashChainIntegrity();
-        addLog(res.ok ? t(`سلسلة SHA-256 سليمة (${res.checkedCount} سجل).`, `SHA-256 intact (${res.checkedCount} entries).`) : t(`خلل عند ${res.brokenAt}: ${res.reason}`, `Breach at ${res.brokenAt}: ${res.reason}`), res.ok ? 'ok' : 'warn');
-      });
-    }
-
-    function renderDeepMemoryTab(body) {
-      body.innerHTML = `<div class="gc-win"><div class="gc-wtitle"><span>${t('الذاكرة العميقة', 'Deep Memory')}</span><span>${memoryEntries.length}</span></div><div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'ID')}</th><th>${t('الوقت', 'Time')}</th><th>${t('الحدث', 'Event')}</th><th>${t('الملخص', 'Summary')}</th></tr></thead><tbody>${memoryEntries.map((m) => `<tr><td>${escapeHtmlText(m.id)}</td><td>${escapeHtmlText(m.time)}</td><td>${escapeHtmlText(m.title)}</td><td>${escapeHtmlText(m.summary)}</td></tr>`).join('') || `<tr><td colspan="4" style="text-align:center;">${t('لا توجد سجلات', 'No entries')}</td></tr>`}</tbody></table></div></div>`;
-    }
-
-    function renderSimpleList(body, title, headers, rows) {
-      body.innerHTML = `
-        <div class="gc-win">
-          <div class="gc-wtitle"><span>${escapeHtmlText(title)}</span><span>${rows.length}</span></div>
-          <div class="gc-acts">
-            <button type="button" class="gc-btn sm" id="r-exp-csv">${t('تصدير Excel', 'Export Excel')}</button>
-            <button type="button" class="gc-btn sm" id="r-exp-pdf">${t('PDF', 'PDF')}</button>
-          </div>
-          <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr>${headers.map((h) => `<th>${escapeHtmlText(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtmlText(c ?? '-')}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${headers.length}" style="text-align:center;">${t('لا توجد بيانات', 'No records')}</td></tr>`}</tbody></table></div>
-        </div>
-      `;
-      body.querySelector('#r-exp-csv')?.addEventListener('click', () => exportRowsToCsv(`${title}.csv`, headers, rows));
-      body.querySelector('#r-exp-pdf')?.addEventListener('click', () => exportReportPdfView(title, headers, rows));
-    }
-
-    function renderTab() {
-      applyThemeAndLanguage();
-      const body = document.getElementById('gc-body');
-      if (!body) return;
-      document.querySelectorAll('#gc-tabs .gc-tab').forEach((b) => {
-        b.classList.toggle('active', b.dataset.id === activeTab);
-        const tabObj = TABS.find((x) => x.id === b.dataset.id);
-        if (tabObj) b.textContent = t(tabObj.ar, tabObj.en);
-      });
-      const d = GC_UNIFIED_BRIDGE.getState();
-
-      if (activeTab === 'sovereign') { renderSovereignCommandCenter(body); updateHeaderStats(); return; }
-      if (activeTab === 'control') {
-        const sSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-        const pSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-        const stSum = d.items.reduce((a, b) => a + ((parseFloat(b.qty) || 0) * (parseFloat(b.avgCost) || 0)), 0);
-        const cf = computeCashFlowForecast(d);
-        const activeCtrlModel = selectGeminiModel('', false);
-        body.innerHTML = `
-          <div class="gc-ai-portal">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-              <strong>🧠 ${t('العقل التنفيذي ومهندس الصيانة للحاسوب العالمي', 'Global Computer AI Executive & Self-Heal')}</strong>
-              <span>${(getGeminiApiKey() || getGeminiProxyUrl()) ? `${activeCtrlModel} ✅` : t('بانتظار مفتاح Gemini API أو الوسيط', 'Awaiting Gemini API Key or Proxy')}</span>
-            </div>
-            <div class="gc-ai-feed">${aiCommandHistory.map((m) => `<div class="gc-ai-line"><strong>${m.role === 'user' ? t('أنت:', 'You:') : t('العقل:', 'AI:')}</strong> ${formatAiHtml(m.text)}</div>`).join('')}</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <input type="text" id="gc-ai-prompt" placeholder="${t('اسأل في أي مجال، اطلب صيانة النظام، افتح شاشة، أضف صنف، سجل فاتورة، أو اكتب 2026...', 'Ask anything, heal system, open screen, add item, post invoice, or type 2026...')}" style="flex:1;min-width:220px;height:34px;padding:0 10px;border-radius:5px;border:none;color:#0f172a;font-size:12px;" />
-              <button type="button" class="gc-btn ok" id="gc-ai-send">${t('تنفيذ', 'Run')}</button>
-              <button type="button" class="gc-btn info" id="gc-ai-mic">${t('🎤 صوت', '🎤 Voice')}</button>
-              <button type="button" class="gc-btn vision" id="gc-ai-speak">${t('🔊 نطق', '🔊 Speak')}</button>
-            </div>
-          </div>
-          <div class="gc-win">
-            <div class="gc-wtitle"><span>${t('غرفة الحرب والمؤشرات التنفيذية', 'War-Room KPIs')}</span><span>${navigator.onLine !== false ? t('سحابي متصل', 'Cloud Online') : t('وضع الكاش المحلي', 'Local Cache')}</span></div>
-            <div class="gc-kpi-grid">
-              <div class="gc-kpi"><span>${t('المبيعات', 'Sales')}</span><strong>${sSum.toLocaleString()}</strong></div>
-              <div class="gc-kpi"><span>${t('المشتريات', 'Purchases')}</span><strong>${pSum.toLocaleString()}</strong></div>
-              <div class="gc-kpi"><span>${t('قيمة المخزون WAC', 'Stock WAC')}</span><strong>${canUserPerform('seeCost') ? stSum.toLocaleString() : '🔒'}</strong></div>
-              <div class="gc-kpi"><span>${t('السيولة الحالية', 'Cash')}</span><strong>${cf.currentCash.toLocaleString()}</strong></div>
-            </div>
-            <div class="gc-acts">
-              <button type="button" class="gc-btn ok" id="c-sync">${t('مزامنة فورية', 'Sync Now')}</button>
-              <button type="button" class="gc-btn vision" id="c-heal">${t('🛠️ صيانة ذاتية', '🛠️ Self-Heal')}</button>
-              <button type="button" class="gc-btn info" id="c-autopilot">${t('⚡ الطيار الآلي', '⚡ Autopilot')}</button>
-              <button type="button" class="gc-btn owner" id="c-sovereign">${t('👑 السيادة (2026)', '👑 Sovereign (2026)')}</button>
-            </div>
-          </div>
-          <div class="gc-win"><div class="gc-wtitle"><span>${t('سجل الأحداث المباشر', 'Live Logs')}</span><span>${logs.length}</span></div><div style="padding:8px;"><div id="gc-log-box" class="gc-log-box"></div></div></div>
-        `;
-        renderLiveAiArtifactsInFeed();
-        scrollAiFeedToBottom();
-        const logBox = body.querySelector('#gc-log-box');
-        if (logBox) renderLogBox(logBox);
-        const aiInp = body.querySelector('#gc-ai-prompt');
-        const runAi = async (txt, audioAttachment = null) => {
-          const val = (txt ?? aiInp?.value ?? '').trim();
-          const hasAudio = Boolean(audioAttachment && audioAttachment.data);
-          if (!val && !hasAudio) return;
-          if (aiInp) aiInp.value = '';
-          await handleAiCommandQuery(val, audioAttachment);
-        };
-        body.querySelector('#gc-ai-send')?.addEventListener('click', () => runAi());
-        aiInp?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); runAi(); } });
-        body.querySelector('#gc-ai-mic')?.addEventListener('click', (ev) => triggerVoiceForCommand(aiInp, ev.currentTarget, (sp, aud) => runAi(sp, aud)));
-        body.querySelector('#gc-ai-speak')?.addEventListener('click', () => {
-          const lastAi = [...aiCommandHistory].reverse().find((x) => x.role === 'ai');
-          if (lastAi) speakSingleSentence(lastAi.text, true);
-        });
-        body.querySelector('#c-sync')?.addEventListener('click', () => syncNow());
-        body.querySelector('#c-heal')?.addEventListener('click', () => { runSelfHealingEngine(false); renderTab(); });
-        body.querySelector('#c-autopilot')?.addEventListener('click', () => runFullBusinessAutopilot());
-        body.querySelector('#c-sovereign')?.addEventListener('click', () => switchToTab('sovereign'));
-      } else if (activeTab === 'batchvision') renderBatchVisionTab(body);
-      else if (activeTab === 'pos') renderInvoice(body, 'sale', true);
-      else if (activeTab === 'sales') renderInvoice(body, 'sale', false);
-      else if (activeTab === 'purchases') renderInvoice(body, 'purchase', false);
-      else if (activeTab === 'returns') renderReturnsTab(body);
-      else if (activeTab === 'vouchers') renderVouchersTab(body);
-      else if (activeTab === 'inventory') renderInventoryTab(body);
-      else if (activeTab === 'timemachine') renderTimeMachineTab(body);
-      else if (activeTab === 'gl') renderSimpleList(body, t('القيود والأستاذ العام', 'General Ledger'), [t('القيد', 'ID'), t('التاريخ', 'Date'), t('البيان', 'Desc'), t('مدين', 'Debit'), t('دائن', 'Credit'), t('المبلغ', 'Amount')], d.journals.map((j) => [j.id, j.date, j.desc, j.debitAcc, j.creditAcc, (j.amount ?? 0).toLocaleString()]));
-      else if (activeTab === 'coa') renderCoaAndTrialBalanceTab(body);
-      else if (activeTab === 'costcenters') renderCostCentersTab(body);
-      else if (activeTab === 'payroll') renderPayrollAndProductivityTab(body);
-      else if (activeTab === 'manufacturing') renderManufacturingTab(body);
-      else if (activeTab === 'assets') renderAssetsAndBanksTab(body);
-      else if (activeTab === 'portals') renderPortalsTab(body);
-      else if (activeTab === 'advisor') renderAdvisor(body);
-      else if (activeTab === 'support') renderSupport(body);
-      else if (activeTab === 'saas') renderSaasTab(body);
-      else if (activeTab === 'memory') renderDeepMemoryTab(body);
-      else if (activeTab === 'settings') renderSettingsTab(body);
-      else if (activeTab === 'reports') {
-        const sTotal = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-        const pTotal = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-        renderSimpleList(body, t('التقارير الختامية', 'Final Reports'), [t('القسم', 'Section'), t('العدد', 'Count'), t('الإجمالي', 'Total')], [[t('المبيعات', 'Sales'), d.sales.length, sTotal.toLocaleString()], [t('المشتريات', 'Purchases'), d.purchases.length, pTotal.toLocaleString()], [t('القيود', 'Journals'), d.journals.length, '-']]);
-      }
-      updateHeaderStats();
-    }
-
-    function buildShell() {
-      if (document.getElementById('gc-app-shell')) return;
-      addCss();
-      if (typeof window.__gcHideAnySplash === 'function') window.__gcHideAnySplash();
-      const shell = document.createElement('div');
-      shell.id = 'gc-app-shell';
-      shell.innerHTML = `
-        <div class="gc-top">
-          <div class="gc-head">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span class="gc-brand" id="gc-brand-tap">❖ ${t('الحاسوب العالمي', 'Global Computer ERP')}</span>
-              <span id="gc-org-hdr">${escapeHtmlText(ctrlState.orgName)}</span>
-              <span class="gc-clock" id="gc-live-clock">${formatLiveDateTime()}</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span id="gc-q-hdr"></span>
-              <button type="button" class="gc-btn sm" id="gc-theme-btn">${t('🌙 ليلي فخم', '🌙 Dark Glass')}</button>
-              <button type="button" class="gc-btn sm" id="gc-lang-btn">English (EN)</button>
-              <span id="gc-net" class="gc-badge">${t('سحابي متصل', 'Cloud Online')}</span>
-            </div>
-          </div>
-          <div class="gc-tabs" id="gc-tabs">${TABS.map((x) => `<button type="button" class="gc-tab ${x.id === activeTab ? 'active' : ''}" data-id="${x.id}">${t(x.ar, x.en)}</button>`).join('')}</div>
-        </div>
-        <div class="gc-body" id="gc-body"></div>
-      `;
-      document.body.appendChild(shell);
-
-      const clockEl = shell.querySelector('#gc-live-clock');
-      if (clockEl) {
-        if (clockIntervalId) clearInterval(clockIntervalId);
-        clockIntervalId = setInterval(() => { if (document.body.contains(clockEl)) clockEl.textContent = formatLiveDateTime(); }, 1000);
-      }
-      shell.querySelector('#gc-brand-tap')?.addEventListener('click', () => {
-        secretTapCount++;
-        if (secretTapTimer) clearTimeout(secretTapTimer);
-        secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1800);
-        if (secretTapCount >= 5) { secretTapCount = 0; switchToTab('sovereign'); }
-      });
-      shell.querySelector('#gc-theme-btn')?.addEventListener('click', () => { ctrlState.theme = ctrlState.theme === 'glass-dark' ? 'glass-light' : 'glass-dark'; saveAll(); applyThemeAndLanguage(); });
-      shell.querySelector('#gc-lang-btn')?.addEventListener('click', () => { ctrlState.lang = ctrlState.lang === 'ar' ? 'en' : 'ar'; saveAll(); renderTab(); });
-      shell.querySelectorAll('#gc-tabs .gc-tab').forEach((btn) => btn.addEventListener('click', () => switchToTab(btn.dataset.id)));
-
-      const visionInp = document.getElementById('gc-vision-file-input');
-      if (visionInp && !visionInp.dataset.bound) {
-        visionInp.dataset.bound = '1';
-        visionInp.addEventListener('change', async (ev) => { if (ev.target.files?.length) await processBatchVisionFiles(ev.target.files); });
-      }
-      const xlsInp = document.getElementById('gc-excel-import-input');
-      if (xlsInp && !xlsInp.dataset.bound) {
-        xlsInp.dataset.bound = '1';
-        xlsInp.addEventListener('change', async (ev) => { if (ev.target.files?.[0]) await handleExcelImportFile(ev.target.files[0]); });
-      }
-
-      renderTab();
-      runSelfHealingEngine(true);
-      addLog(t(`تم التشغيل على العقدة (${DEVICE_NODE_ID}) — إصدار الكاش v46.`, `Booted on node (${DEVICE_NODE_ID}) — cache v46.`), 'ok');
-    }
-
-    function boot() {
-      if (isBooted) return;
-      isBooted = true;
-      loadAll();
-      buildShell();
-      window.addEventListener('online', () => { updateHeaderStats(); if (ctrlState.autoSync) syncNow(); });
-      window.addEventListener('offline', () => { updateHeaderStats(); });
-      window.addEventListener('keydown', (ev) => {
-        if (ev.key === 'F2') {
-          ev.preventDefault();
-          const b = document.getElementById('gc-body');
-          if (b && (activeTab === 'sales' || activeTab === 'purchases' || activeTab === 'pos')) postCurrentInvoice(b, activeTab === 'pos');
-        }
-      });
-    }
-
-    window.__GC_FORCE_BOOT__ = boot;
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
-    else boot();
-    setTimeout(boot, 500);
-    setTimeout(function () {
-      if (typeof window.__gcHideAnySplash === 'function') window.__gcHideAnySplash();
-      if (!document.getElementById('gc-app-shell')) boot();
-    }, 1500);
-  })(window, document);
-  </script>
-</body>
-</html>
+      body.querySelector('#sup-send')?.addEventListener
