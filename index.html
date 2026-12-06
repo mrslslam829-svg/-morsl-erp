@@ -3898,110 +3898,126 @@ function applyBusinessMode(modeId) {
       `;
 
       applyThemeAndLanguage();
-      if (clockIntervalId) clearInterval(clockIntervalId);
-      clockIntervalId = setInterval(() => {
-        const clk = document.getElementById('gc-live-clock');
-        if (clk) clk.textContent = formatLiveDateTime();
-      }, 1000);
+if (clockIntervalId) clearInterval(clockIntervalId);
+clockIntervalId = setInterval(() => {
+  const clk = document.getElementById('gc-live-clock');
+  if (clk) clk.textContent = formatLiveDateTime();
+}, 1000);
 
-      shell.querySelector('#gc-biz-mode-sel')?.addEventListener('change', (e) => {
-        applyBusinessMode(e.target.value);
-      });
+shell.querySelector('#gc-biz-mode-sel')?.addEventListener('change', (e) => {
+  applyBusinessMode(e.target.value);
+});
 
-      shell.querySelector('#gc-brand-trigger')?.addEventListener('click', () => {
-        if (!isOwnerOrCfoSession()) return;
-        secretTapCount++;
-        if (secretTapTimer) clearTimeout(secretTapTimer);
-        secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1600);
-        if (secretTapCount >= 5) {
-          secretTapCount = 0;
-          switchToTab('sovereign');
+shell.querySelector('#gc-brand-trigger')?.addEventListener('click', () => {
+  if (!isOwnerOrCfoSession()) return;
+  secretTapCount++;
+  if (secretTapTimer) clearTimeout(secretTapTimer);
+  secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1600);
+  if (secretTapCount >= 5) {
+    secretTapCount = 0;
+    switchToTab('sovereign');
+  }
+});
+shell.querySelector('#gc-lang-btn')?.addEventListener('click', () => { ctrlState.lang = ctrlState.lang === 'en' ? 'ar' : 'en'; saveAll(); buildShell(); renderTab(); });
+shell.querySelector('#gc-theme-btn')?.addEventListener('click', () => { ctrlState.theme = ctrlState.theme === 'glass-dark' ? 'glass-light' : 'glass-dark'; saveAll(); applyThemeAndLanguage(); });
+shell.querySelectorAll('#gc-tabs .gc-tab').forEach((btn) => btn.addEventListener('click', () => switchToTab(btn.dataset.id)));
+}
+
+function bootNow() {
+  if (isBooted) return;
+  isBooted = true;
+  loadAll();
+  runSelfHealingEngine(true);
+  buildShell();
+  renderTab();
+  updateHeaderStats();
+  addLog(t('تم تشغيل الحاسوب العالمي بنجاح.', 'Global Computer booted successfully.'), 'ok');
+
+  const visInp = document.getElementById('gc-vision-file-input');
+  if (visInp && !visInp.dataset.bound) {
+    visInp.dataset.bound = '1';
+    visInp.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      if (files.length > 1 || visionTargetDocType === 'batch') await processBatchVisionFiles(files);
+      else {
+        const ocr = await extractOcrFromImageFile(files[0]);
+        if (ocr.amount > 0) {
+          if (!docState.lines.length) docState.lines = [{ sku: 'ITM-001', barcode: '628100000001', name: 'دقيق أبيض', unit: 'كيس', qty: 1, price: ocr.amount }];
+          else docState.lines[0].price = ocr.amount;
+          saveAll();
+          renderTab();
         }
-      });
-      shell.querySelector('#gc-lang-btn')?.addEventListener('click', () => { ctrlState.lang = ctrlState.lang === 'en' ? 'ar' : 'en'; saveAll(); buildShell(); renderTab(); });
-      shell.querySelector('#gc-theme-btn')?.addEventListener('click', () => { ctrlState.theme = ctrlState.theme === 'glass-dark' ? 'glass-light' : 'glass-dark'; saveAll(); applyThemeAndLanguage(); });
-      shell.querySelectorAll('#gc-tabs .gc-tab').forEach((btn) => btn.addEventListener('click', () => switchToTab(btn.dataset.id)));
-    }
-
-    function bootNow() {
-      if (isBooted) return;
-      isBooted = true;
-      loadAll();
-      runSelfHealingEngine(true);
-      buildShell();
-      renderTab();
-      updateHeaderStats();
-      addLog(t('تم تشغيل الحاسوب العالمي بنجاح.', 'Global Computer booted successfully.'), 'ok');
-
-      const visInp = document.getElementById('gc-vision-file-input');
-      if (visInp && !visInp.dataset.bound) {
-        visInp.dataset.bound = '1';
-        visInp.addEventListener('change', async (e) => {
-          const files = Array.from(e.target.files || []);
-          if (!files.length) return;
-          if (files.length > 1 || visionTargetDocType === 'batch') await processBatchVisionFiles(files);
-          else {
-            const ocr = await extractOcrFromImageFile(files[0]);
-            if (ocr.amount > 0) {
-              if (!docState.lines.length) docState.lines = [{ sku: 'ITM-001', barcode: '628100000001', name: 'دقيق أبيض', unit: 'كيس', qty: 1, price: ocr.amount }];
-              else docState.lines[0].price = ocr.amount;
-              saveAll();
-              renderTab();
-            }
-          }
-        });
       }
+    });
+  }
 
-      const xlsInp = document.getElementById('gc-excel-import-input');
-      if (xlsInp && !xlsInp.dataset.bound) {
-        xlsInp.dataset.bound = '1';
-        xlsInp.addEventListener('change', async (e) => {
-          const f = e.target.files && e.target.files[0];
-          if (f) await handleExcelImportFile(f);
-        });
-      }
+  const xlsInp = document.getElementById('gc-excel-import-input');
+  if (xlsInp && !xlsInp.dataset.bound) {
+    xlsInp.dataset.bound = '1';
+    xlsInp.addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) await handleExcelImportFile(f);
+    });
+  }
 
-      window.addEventListener('online', () => { updateHeaderStats(); syncNow(); });
-      window.addEventListener('offline', () => updateHeaderStats());
-    }
+  window.addEventListener('online', () => { updateHeaderStats(); syncNow(); });
+  window.addEventListener('offline', () => updateHeaderStats());
+}
 
-    window.GC_SOVEREIGN_SUITE = {
-      boot: bootNow,
-      switchToTab,
-      applyBusinessMode,
-      postInvoice: (isPos = false) => postCurrentInvoice(document.getElementById('gc-body') || document.body, isPos),
-      syncNow,
-      runAutopilot: runFullBusinessAutopilot,
-      runSelfHeal: () => runSelfHealingEngine(false),
-      askAi: handleAiCommandQuery,
-      kan: typeof GC_KAN !== 'undefined' ? GC_KAN : null
-    };
+window.GC_SOVEREIGN_SUITE = {
+  boot: bootNow,
+  switchToTab,
+  applyBusinessMode,
+  postInvoice: (isPos = false) => postCurrentInvoice(document.getElementById('gc-body') || document.body, isPos),
+  syncNow,
+  runAutopilot: runFullBusinessAutopilot,
+  runSelfHeal: () => runSelfHealingEngine(false),
+  askAi: handleAiCommandQuery,
+  kan: typeof GC_KAN !== 'undefined' ? GC_KAN : null
+};
 
-    if (document.readyState === 'complete' || document.readyState === 'interactive') {
-      setTimeout(bootNow, 300);
-    } else {
-      document.addEventListener('DOMContentLoaded', () => {
-        setTimeout(bootNow, 300);
-      });
-    }
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
+  setTimeout(bootNow, 300);
+} else {
+  document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(bootNow, 300);
+  });
+}
 
-    window.addEventListener('online', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
-    window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
-    })();
+window.addEventListener('online', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
+window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
+})();
 </script>
 <script>
-    (function () {
-      function gcForceHideSplashAndBoot() {
-        try {
-          if (window.GC_SOVEREIGN_SUITE && typeof window.GC_SOVEREIGN_SUITE.boot === 'function') {
-            window.GC_SOVEREIGN_SUITE.boot();
-          }
-        } catch (err) {
-          console.error('[GC Boot Guard]', err);
-        }
-        try {
-          var shell = document.getElementById('gc-app-shell');
-  </script>
+(function () {
+  function gcForceHideSplashAndBoot() {
+    try {
+      if (window.GC_SOVEREIGN_SUITE && typeof window.GC_SOVEREIGN_SUITE.boot === 'function') {
+        window.GC_SOVEREIGN_SUITE.boot();
+      }
+    } catch (err) {
+      console.error('[GC Boot Guard]', err);
+    }
+    try {
+      var shell = document.getElementById('gc-app-shell');
+      if (shell && shell.children.length === 0 && window.GC_SOVEREIGN_SUITE) {
+        window.GC_SOVEREIGN_SUITE.boot();
+      }
+    } catch (_) {}
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', gcForceHideSplashAndBoot, { once: true });
+  } else {
+    gcForceHideSplashAndBoot();
+  }
+  window.addEventListener('load', function () {
+    gcForceHideSplashAndBoot();
+    setTimeout(gcForceHideSplashAndBoot, 250);
+    setTimeout(gcForceHideSplashAndBoot, 1000);
+  }, { once: true });
+})();
+</script>
 </body>
 </html>
 <!-- ==================== الجزء 1 من 4: مكتبة +120 نشاطاً + مولّد AI + بوابة SaaS ==================== -->
