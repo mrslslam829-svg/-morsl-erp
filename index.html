@@ -7719,3 +7719,125 @@
     if (!isOwnerSession() || document.getElementById('gcOwnerQuickToolbar')) return;
     const engine = window.GC_SAAS_ENGINE;
     const acts = engine ? engine.getAllActivitiesFlat() : [];
+function renderOwnerQuickBar() {
+  if (!isOwnerSession() || document.getElementById('gcOwnerQuickToolbar')) return;
+  const engine = window.GC_SAAS_ENGINE;
+  const acts = engine ? engine.getAllActivitiesFlat() : [];
+  let curId = 'general';
+  try { curId = localStorage.getItem('gc_business_mode_v1') || 'general'; } catch (_) {}
+
+  const bar = document.createElement('div');
+  bar.id = 'gcOwnerQuickToolbar';
+  bar.style.cssText = [
+    'position:fixed', 'top:0', 'left:0', 'right:0', 'z-index:99982',
+    'background:rgba(11,19,36,0.96)', 'border-bottom:1px solid rgba(250,204,21,0.45)',
+    'color:#f8fafc', 'padding:6px 10px', 'display:flex', 'align-items:center',
+    'justify-content:space-between', 'gap:8px', 'flex-wrap:wrap', 'font-size:0.78rem'
+  ].join(';');
+
+  bar.innerHTML = `
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span style="background:#eab308;color:#090d16;padding:2px 8px;border-radius:999px;font-weight:800;">👑 مالك النظام</span>
+      <span style="color:#cbd5e1;">معاينة مجانية مفتوحة</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <select id="gcOwQuickActSel" style="max-width:240px;background:#13203b;color:#f8fafc;border:1px solid rgba(148,163,184,0.35);border-radius:8px;padding:4px 8px;font-size:0.78rem;">
+        ${acts.map((a) => `<option value="${a.id}" ${a.id === curId ? 'selected' : ''}>${a.ar} (${a.sectorAr})</option>`).join('')}
+      </select>
+      <button type="button" id="gcOwOpenAllTabsBtn" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-weight:700;cursor:pointer;font-size:0.76rem;">🔓 كل الأقسام</button>
+      <button type="button" id="gcOwOpenDashBtn" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:5px 9px;font-weight:700;cursor:pointer;font-size:0.76rem;">👑 اللوحة</button>
+    </div>
+  `;
+  document.body.appendChild(bar);
+
+  bar.querySelector('#gcOwQuickActSel').onchange = function () {
+    const chosen = engine ? engine.findActivityById(this.value) : null;
+    if (chosen && window.GC_SAAS_UI && typeof window.GC_SAAS_UI.applyActivityToSystem === 'function') {
+      window.GC_SAAS_UI.applyActivityToSystem(chosen);
+      unlockAllActivitiesAndScreens();
+    }
+  };
+  bar.querySelector('#gcOwOpenAllTabsBtn').onclick = () => unlockAllActivitiesAndScreens();
+  bar.querySelector('#gcOwOpenDashBtn').onclick = () => openOwnerDashboard();
+}
+
+function injectOwnerButtonInOnboarding() {
+  ensureOwnerCss();
+  const gate = document.getElementById('gcSaasOnboardingGate');
+  if (gate) {
+    const header = gate.querySelector('.gc-modal-header') || gate;
+    if (!header.querySelector('#gcOwnerGateEntryBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'gcOwnerGateEntryBtn';
+      btn.className = 'gc-ow-gold-btn';
+      btn.textContent = '👑 دخول مالك النظام';
+      btn.style.marginInlineStart = 'auto';
+      btn.onclick = () => openOwnerDashboard();
+      header.appendChild(btn);
+    }
+  }
+
+  document.querySelectorAll('input[type="email"]').forEach((inp) => {
+    if (inp.dataset.gcOwMailHooked) return;
+    inp.dataset.gcOwMailHooked = '1';
+    inp.addEventListener('input', () => {
+      if (normEmail(inp.value) === OWNER_EMAIL) {
+        activateOwnerFreeAccess(OWNER_EMAIL);
+      }
+    });
+  });
+}
+
+window.addEventListener('error', function (ev) {
+  if (ev && ev.message && /Unexpected token|Invalid or unexpected token/i.test(ev.message)) {
+    setTimeout(() => {
+      injectOwnerButtonInOnboarding();
+      enforceCloudPrivacyForNonOwners();
+      if (isOwnerSession()) renderOwnerQuickBar();
+    }, 100);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+  if (normEmail(getSessionEmail()) === OWNER_EMAIL) {
+    activateOwnerFreeAccess(OWNER_EMAIL);
+  }
+  enforceCloudPrivacyForNonOwners();
+  injectOwnerButtonInOnboarding();
+  if (isOwnerSession()) renderOwnerQuickBar();
+
+  setTimeout(() => {
+    enforceCloudPrivacyForNonOwners();
+    injectOwnerButtonInOnboarding();
+    if (isOwnerSession()) {
+      unlockAllActivitiesAndScreens();
+      renderOwnerQuickBar();
+    }
+  }, 600);
+});
+
+document.addEventListener('click', function () {
+  setTimeout(() => {
+    enforceCloudPrivacyForNonOwners();
+    injectOwnerButtonInOnboarding();
+    if (isOwnerSession()) {
+      unlockAllActivitiesAndScreens();
+      renderOwnerQuickBar();
+    }
+  }, 120);
+});
+
+window.GC_OWNER_SYSTEM = {
+  openOwnerDashboard,
+  openOwnerPasscodeModal,
+  activateOwnerFreeAccess,
+  lockOwnerSession,
+  isOwnerSession,
+  getCloudConfig,
+  saveCloudConfig
+};
+})(window, document);
+</script>
+</body>
+</html>
