@@ -3985,9 +3985,13 @@ function applyBusinessMode(modeId) {
       });
     }
 
-    window.addEventListener('online', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
+        window.addEventListener('online', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
     window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
 </script>
+<script>
+    (function () {
+      function gcForceHideSplashAndBoot() {
+        try {
           if (window.GC_SOVEREIGN_SUITE && typeof window.GC_SOVEREIGN_SUITE.boot === 'function') {
             window.GC_SOVEREIGN_SUITE.boot();
           }
@@ -5003,7 +5007,6 @@ function applyBusinessMode(modeId) {
   }
 })(window, document);
 </script>
-    
     return 'TENANT_MASTER_OWNER';
   }
 
