@@ -3982,7 +3982,27 @@ function applyBusinessMode(modeId) {
     if (document.readyState === 'complete' || document.readyState === 'interactive') bootNow();
     else document.addEventListener('DOMContentLoaded', bootNow);
     setTimeout(bootNow, 300);
-  })(window, document);
+      window.addEventListener('online', () => { updateNetworkStatus(); });
+    window.addEventListener('offline', () => { updateNetworkStatus(); });
+
+    window.GC_SOVEREIGN_SUITE = {
+      boot: bootNow,
+      switchToTab,
+      applyBusinessMode,
+      postInvoice: (isPos = false) => postCurrentInvoice(isPos),
+      syncNow,
+      runAutopilot: runFullBusinessAutopilot,
+      runSelfHeal: () => runSelfHealingEngine(false),
+      askAi: handleAiCommandQuery,
+      kan: GC_KAN
+    };
+
+       if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      setTimeout(bootNow, 300);
+    } else {
+      document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(bootNow, 300);
+      });
   </script>
 
   <!-- سكريبت الطوارئ والربط النهائي الفوري -->
