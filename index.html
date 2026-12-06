@@ -470,10 +470,6 @@ function applyBusinessMode(modeId) {
   if (typeof addLog === 'function' && typeof t === 'function' && modeObj) {
     addLog(t(`تم تكييف النظام على نشاط: ${modeObj.ar || modeId}`, `System adapted to mode: ${modeObj.en || modeId}`));
   }
-      renderTab();
-      const modeObj = getActiveBusinessModeObj();
-      addLog(t(`تم تكييف النظام على نشاط: ${modeObj.ar}.`, `Adapted system to business mode: ${modeObj.en}.`), 'ok');
-    }
     function isOwnerOrCfoSession() {
       if (sovereignModeActive || ghostTenant) return true;
       if (ctrlState.currentRole === 'CFO') return true;
