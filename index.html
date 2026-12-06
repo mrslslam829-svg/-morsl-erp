@@ -6468,3 +6468,66 @@
   };
 })(window, document);
 </script>
+<!-- ==================== زر تسجيل الخروج وإعادة تشغيل بوابة التغييرات الجديدة ==================== -->
+<script>
+(function (window, document) {
+  'use strict';
+
+  function triggerCleanLogoutAndOnboarding() {
+    try {
+      localStorage.removeItem('gc_onboarding_completed_v1');
+      localStorage.removeItem('gc_tenant_profile_v1');
+      localStorage.removeItem('gc_active_tenant_id_v1');
+      localStorage.removeItem('gc_session_v1');
+      localStorage.removeItem('gc_auth_user_v1');
+      sessionStorage.clear();
+    } catch (_) {}
+
+    if (window.GC_SAAS_UI && typeof window.GC_SAAS_UI.renderOnboardingGateIfNeeded === 'function') {
+      window.GC_SAAS_UI.renderOnboardingGateIfNeeded();
+    } else {
+      window.location.reload();
+    }
+  }
+
+  function injectLogoutButton() {
+    if (document.getElementById('gcQuickLogoutBtn')) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'gcQuickLogoutBtn';
+    btn.textContent = '🚪 تسجيل خروج';
+    btn.style.cssText = [
+      'position:fixed',
+      'bottom:16px',
+      'left:16px',
+      'z-index:99985',
+      'background:#dc2626',
+      'color:#ffffff',
+      'border:1px solid rgba(255,255,255,0.25)',
+      'border-radius:12px',
+      'padding:8px 14px',
+      'font-weight:800',
+      'font-size:0.82rem',
+      'box-shadow:0 10px 25px rgba(0,0,0,0.45)',
+      'cursor:pointer'
+    ].join(';');
+
+    btn.addEventListener('click', function () {
+      triggerCleanLogoutAndOnboarding();
+    });
+
+    document.body.appendChild(btn);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    injectLogoutButton();
+    setTimeout(injectLogoutButton, 700);
+  });
+
+  window.GC_QUICK_LOGOUT = {
+    triggerCleanLogoutAndOnboarding,
+    injectLogoutButton
+  };
+})(window, document);
+</script>
