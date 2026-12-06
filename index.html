@@ -3497,12 +3497,7 @@ function applyBusinessMode(modeId) {
       });
       body.querySelector('#b-reconcile')?.addEventListener('click', () => {
         if (!enforceSupremeGuards('Bank Recon').ok) return;
-        d.bankLines.forEach((bl) => { bl.matched = true; });
-        saveAll(); renderTab();
-      });
-      body.querySelector('#b-imp-bank')?.addEventListener('click', () => openExcelImport('bank'));
-    }
-      body.querySelector('#b-imp-bank')?.addEventListener('click', () => openExcelImport('bank'));
+              body.querySelector('#b-imp-bank')?.addEventListener('click', () => openExcelImport('bank'));
     }
 
     function renderPortalsTab(body) {
