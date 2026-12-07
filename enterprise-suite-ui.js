@@ -30,8 +30,16 @@
     if (typeof document === 'undefined') return;
     const outEl = document.getElementById('gc-es-output');
     if (!outEl) return;
-    const text =
-      typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2);
+    let text = '';
+    if (typeof payload === 'string') {
+      text = payload;
+    } else {
+      try {
+        text = JSON.stringify(payload, null, 2);
+      } catch (_) {
+        text = String(payload);
+      }
+    }
     const nextBorder = isError ? '#dc2626' : '#16a34a';
     const nextText = `[${new Date().toLocaleTimeString('ar-EG')}] ${title}\n${text}`;
     if (outEl.style.borderColor !== nextBorder) {
@@ -86,7 +94,7 @@
         : { workOrders: {} };
 
       const completedMfgCost = roundMoney(
-        Object.values(mfgState.workOrders || {})
+        Object.values(mfgState?.workOrders || {})
           .filter((w) => w && w.status === 'completed')
           .reduce((s, w) => s + Number(w.actualTotalCost || 0), 0)
       );
@@ -96,15 +104,15 @@
         period,
         sourceTag,
         syncedAt: new Date().toISOString(),
-        payrollTotalNet: roundMoney(hrSnap.totalNetPayroll || 0),
-        fixedAssetsCost: roundMoney(faSnap.totalAssetsCost || 0),
-        fixedAssetsAccumDep: roundMoney(faSnap.totalAccumDep || 0),
-        fixedAssetsNetBookValue: roundMoney(faSnap.netBookValue || 0),
+        payrollTotalNet: roundMoney(hrSnap?.totalNetPayroll || 0),
+        fixedAssetsCost: roundMoney(faSnap?.totalAssetsCost || 0),
+        fixedAssetsAccumDep: roundMoney(faSnap?.totalAccumDep || 0),
+        fixedAssetsNetBookValue: roundMoney(faSnap?.netBookValue || 0),
         manufacturingCompletedCost: completedMfgCost,
-        procurementDocsCount: Number(invSnap.procurementDocsCount || 0),
-        mfgWorkOrdersCount: Object.keys(mfgSnap.workOrders || mfgState.workOrders || {}).length,
-        countryCode: locSnap.countryCode || 'YE',
-        currencyCode: locSnap.currencyCode || 'YER'
+        procurementDocsCount: Number(invSnap?.procurementDocsCount || 0),
+        mfgWorkOrdersCount: Object.keys(mfgSnap?.workOrders || mfgState?.workOrders || {}).length,
+        countryCode: locSnap?.countryCode || 'YE',
+        currencyCode: locSnap?.currencyCode || 'YER'
       };
 
       let journalSync = { posted: false, note: 'تم تجميع الأرصدة وتمريرها للتقارير والمستشار' };
@@ -158,11 +166,13 @@
         } catch (_) {}
 
         if (typeof global.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-          global.dispatchEvent(
-            new CustomEvent('gc:enterprise_ledger_synced', {
-              detail: { summary, journalSync, reportHooks }
-            })
-          );
+          try {
+            global.dispatchEvent(
+              new CustomEvent('gc:enterprise_ledger_synced', {
+                detail: { summary, journalSync, reportHooks }
+              })
+            );
+          } catch (_) {}
         }
       }
 
