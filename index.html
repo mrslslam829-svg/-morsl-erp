@@ -3991,7 +3991,7 @@
         askAi: handleAiCommandQuery,
         kan: typeof GC_KAN !== 'undefined' ? GC_KAN : null
       };
-    
+    } 
 if (document.readyState === 'complete' || document.readyState === 'interactive') {
         setTimeout(bootNow, 300);
       } else {
@@ -6844,70 +6844,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
   }
 })(window, document);
 </script>
-  function hookOnboardingEmailInputForOwner() {
-    const emailInp = document.getElementById('gcOnbEmail');
-    if (!emailInp || emailInp.dataset.ownerHooked) return;
-    emailInp.dataset.ownerHooked = '1';
-
-    const checkAndActivate = function () {
-      const val = normalizeEmail(emailInp.value);
-      if (isOwnerEmailAddress(val)) {
-        activateOwnerFreePreviewByEmail(val);
-      }
-    };
-
-    emailInp.addEventListener('change', checkAndActivate);
-    emailInp.addEventListener('blur', checkAndActivate);
-
-    const confirmBtn = document.getElementById('gcConfirmOnboardingBtn');
-    if (confirmBtn && !confirmBtn.dataset.ownerConfirmHooked) {
-      confirmBtn.dataset.ownerConfirmHooked = '1';
-      confirmBtn.addEventListener('click', function (ev) {
-        const val = normalizeEmail(emailInp.value);
-        if (isOwnerEmailAddress(val)) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          activateOwnerFreePreviewByEmail(val);
-        }
-      }, true);
-    }
-  }
-
-  document.addEventListener('DOMContentLoaded', function () {
-    hookOnboardingEmailInputForOwner();
-    if (isSuperAdminFreePreviewActive()) {
-      activateOwnerFreePreviewByEmail(extractCurrentSessionEmail() || 'mrslslam829@gmail.com');
-    }
-    setTimeout(function () {
-      hookOnboardingEmailInputForOwner();
-      if (isSuperAdminFreePreviewActive()) {
-        showAllTabsAndScreensForOwnerPreview();
-        renderOwnerInstantPreviewBar();
-      }
-    }, 600);
-  });
-
-  document.addEventListener('click', function () {
-    setTimeout(function () {
-      hookOnboardingEmailInputForOwner();
-      if (isSuperAdminFreePreviewActive()) {
-        showAllTabsAndScreensForOwnerPreview();
-        renderOwnerInstantPreviewBar();
-      }
-    }, 120);
-  });
-
-  window.GC_OWNER_FREE_PREVIEW = {
-    getConfiguredOwnerEmails,
-    addOwnerEmail,
-    isOwnerEmailAddress,
-    isSuperAdminFreePreviewActive,
-    activateOwnerFreePreviewByEmail,
-    showAllTabsAndScreensForOwnerPreview,
-    renderOwnerInstantPreviewBar
-  };
-})(window, document);
-</script>
+  
 
 <!-- ==================== تنظيف أخطاء الإقلاع + بوابة المالك + دخول مجاني مفتوح (mrslslam829@gmail.com) ==================== -->
 <script>
