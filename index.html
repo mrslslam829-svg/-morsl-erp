@@ -3996,7 +3996,7 @@
         askAi: handleAiCommandQuery,
         kan: typeof GC_KAN !== 'undefined' ? GC_KAN : null
       };
-    }
+    
 if (document.readyState === 'complete' || document.readyState === 'interactive') {
         setTimeout(bootNow, 300);
       } else {
@@ -4004,7 +4004,7 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
           setTimeout(bootNow, 300);
         });
       }
-    }
+    
 
     function loadSaasState() {
       try {
@@ -5951,8 +5951,6 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     const gridCss = isThermal
       ? 'display:flex;flex-direction:column;align-items:center;gap:8px;margin:0;padding:4px;'
       : 'display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:12px;';
-  }
-    : 'display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px;';
 
     const imgCss = isThermal
       ? 'width:58mm;max-width:100%;height:auto;page-break-inside:avoid;'
