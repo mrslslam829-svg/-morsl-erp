@@ -2497,7 +2497,7 @@
             sumSq += norm * norm;
           }
           const rms = Math.sqrt(sumSq / dataArray.length);
-          if (rms > silenceThreshold) {
+            if (rms > silenceThreshold) {
             hasSpoken = true;
             lastSoundAt = now;
           } else if (hasSpoken && (now - lastSoundAt) >= silenceDurationMs) {
@@ -3497,7 +3497,7 @@
         if (!name || value <= 0) return;
         const code = 'AST-' + (d.assets.length + 1);
         d.assets.push({ code, name, value, method: 'القسط الثابت', status: 'مُرحّل' });
-          GC_UNIFIED_BRIDGE.postTransaction('asset', { id: code, docNo: code, partyName: name, total: value }, [{ acc: '1104 - المخزون', debit: value, credit: 0 }, { acc: '1102 - البنك / الحساب الجاري', debit: 0, credit: value }]);
+        GC_UNIFIED_BRIDGE.postTransaction('asset', { id: code, docNo: code, partyName: name, total: value }, [{ acc: '1104 - المخزون', debit: value, credit: 0 }, { acc: '1102 - البنك / الحساب الجاري', debit: 0, credit: value }]);
         saveAll(); renderTab();
       });
       body.querySelector('#b-reconcile')?.addEventListener('click', () => {
@@ -3888,13 +3888,11 @@
           <div class="gc-head">
             <div class="gc-brand" id="gc-brand-trigger">
               <span>${t('الحاسوب العالمي — Cloud ERP', 'Global Computer — Cloud ERP')}</span>
-
               <span class="gc-clock" id="gc-live-clock">${escapeHtmlText(formatLiveDateTime())}</span>
               <select id="gc-biz-mode-sel" class="gc-mode-sel" title="${t('تكييف النشاط التجاري بنقرة زر', 'One-click Business Mode')}">${Object.values(BUSINESS_MODES).map((m) => `<option value="${m.id}" ${ctrlState.businessMode === m.id ? 'selected' : ''}>${t(m.ar, m.en)}</option>`).join('')}</select>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span id="gc-org-hdr">${escapeHtmlText(ctrlState.orgName)}</span>
-
               <span id="gc-q-hdr"></span>
               <span class="gc-badge" id="gc-net">${t('سحابي متصل', 'Cloud Online')}</span>
               <button type="button" class="gc-btn sm" id="gc-lang-btn">${ctrlState.lang === 'en' ? 'العربية (AR)' : 'English (EN)'}</button>
@@ -4005,80 +4003,80 @@
       }
     }
 
-
     function loadSaasState() {
-  try {
-    const parsed = {};
-    return {
-      subscribers: [
-        {
-          id: 'SUB-1002',
-          orgName: 'صيدلية الشفاء التخصصية',
-          ownerName: 'د. سارة الحمادي',
-          phone: '739876543',
-          currency: 'SAR',
-          activityId: 'pharmacy',
-          activityName: 'صيدلية',
-          plan: 'شهري (Monthly)',
-          status: 'نشط',
-          activationCode: 'GC-PHM-2026-5120',
-          expiresAt: '2027-01-06',
-          createdAt: '2026-12-02'
-        }
-      ],
-      activationCodes: Array.isArray(parsed.activationCodes) ? parsed.activationCodes : [
-        { code: 'GC-TRIAL-2026', plan: 'مجانية 7 أيام' },
-        { code: 'GC-VIP-2026', plan: 'سنوي (Annual)' }
-      ]
-    };
-  } catch (_) {
-    return { subscribers: [], activationCodes: [] };
-  }
-}
-
-
-  function saveSaasState(saasObj) {
-    try {
-      localStorage.setItem(SAAS_STORAGE_KEY, JSON.stringify(saasObj));
-    } catch (_) {}
-  }
-
-  function isOnboardingCompleted() {
-    try {
-      return localStorage.getItem(ONBOARDING_DONE_KEY) === '1';
-    } catch (_) {
-      return true;
+      try {
+        const parsed = {};
+        return {
+          subscribers: [
+            {
+              id: 'SUB-1002',
+              orgName: 'صيدلية الشفاء التخصصية',
+              ownerName: 'د. سارة الحمادي',
+              phone: '739876543',
+              currency: 'SAR',
+              activityId: 'pharmacy',
+              activityName: 'صيدلية',
+              plan: 'شهري (Monthly)',
+              status: 'نشط',
+              activationCode: 'GC-PHM-2026-5120',
+              expiresAt: '2027-01-06',
+              createdAt: '2026-12-02'
+            }
+          ],
+          activationCodes: Array.isArray(parsed.activationCodes) ? parsed.activationCodes : [
+            { code: 'GC-TRIAL-2026', plan: 'مجانية 7 أيام' },
+            { code: 'GC-VIP-2026', plan: 'سنوي (Annual)' }
+          ]
+        };
+      } catch (_) {
+        return { subscribers: [], activationCodes: [] };
+      }
     }
-  }
 
-  function markOnboardingCompleted() {
-    try {
-      localStorage.setItem(ONBOARDING_DONE_KEY, '1');
-    } catch (_) {}
-  }
-const SECTORS_120_CATALOG = typeof window.SECTORS_120_CATALOG !== 'undefined' ? window.SECTORS_120_CATALOG : [];
-const getAllActivitiesFlat = typeof window.getAllActivitiesFlat === 'function'
-  ? window.getAllActivitiesFlat
-  : () => SECTORS_120_CATALOG.flatMap((s) => (Array.isArray(s.activities) ? s.activities.map((a) => ({ ...a, sectorId: s.id, sectorAr: s.ar })) : []));
-const findActivityById = typeof window.findActivityById === 'function'
-  ? window.findActivityById
-  : (id) => getAllActivitiesFlat().find((a) => a.id === id) || null;
-const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessModeWithAI === 'function'
-  ? window.generateCustomBusinessModeWithAI
-  : async (name) => ({ id: 'custom_' + Date.now(), ar: name, en: name, sectorAr: 'مخصّص AI', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] });
+    function saveSaasState(saasObj) {
+      try {
+        localStorage.setItem(SAAS_STORAGE_KEY, JSON.stringify(saasObj));
+      } catch (_) {}
+    }
 
-  window.GC_SAAS_ENGINE = {
-    SECTORS_120_CATALOG,
-    getAllActivitiesFlat,
-    findActivityById,
-    generateCustomBusinessModeWithAI,
-    loadSaasState,
-    saveSaasState,
-    isOnboardingCompleted,
-    markOnboardingCompleted
-  };
-})(window, document);
+    function isOnboardingCompleted() {
+      try {
+        return localStorage.getItem(ONBOARDING_DONE_KEY) === '1';
+      } catch (_) {
+        return true;
+      }
+    }
+
+    function markOnboardingCompleted() {
+      try {
+        localStorage.setItem(ONBOARDING_DONE_KEY, '1');
+      } catch (_) {}
+    }
+
+    const SECTORS_120_CATALOG = typeof window.SECTORS_120_CATALOG !== 'undefined' ? window.SECTORS_120_CATALOG : [];
+    const getAllActivitiesFlat = typeof window.getAllActivitiesFlat === 'function'
+      ? window.getAllActivitiesFlat
+      : () => SECTORS_120_CATALOG.flatMap((s) => (Array.isArray(s.activities) ? s.activities.map((a) => ({ ...a, sectorId: s.id, sectorAr: s.ar })) : []));
+    const findActivityById = typeof window.findActivityById === 'function'
+      ? window.findActivityById
+      : (id) => getAllActivitiesFlat().find((a) => a.id === id) || null;
+    const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessModeWithAI === 'function'
+      ? window.generateCustomBusinessModeWithAI
+      : async (name) => ({ id: 'custom_' + Date.now(), ar: name, en: name, sectorAr: 'مخصّص AI', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] });
+
+    window.GC_SAAS_ENGINE = {
+      SECTORS_120_CATALOG,
+      getAllActivitiesFlat,
+      findActivityById,
+      generateCustomBusinessModeWithAI,
+      loadSaasState,
+      saveSaasState,
+      isOnboardingCompleted,
+      markOnboardingCompleted
+    };
+  })(window, document);
 </script>
+
 <!-- ==================== الجزء 2 من 4: نافذة +120 نشاطاً + AI + بوابة Onboarding ==================== -->
 <script>
 (function (window, document) {
@@ -4099,7 +4097,6 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
     style.textContent = `
       .gc-modal-backdrop {
         position: fixed;
-
         inset: 0;
         background: rgba(5, 10, 22, 0.84);
         backdrop-filter: blur(8px);
@@ -4118,7 +4115,6 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
         overflow-y: auto;
         background: #0d1629;
         color: #f8fafc;
-
         border: 1px solid rgba(148, 163, 184, 0.25);
         border-radius: 18px;
         padding: 18px;
@@ -4139,10 +4135,10 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
         background: rgba(239, 68, 68, 0.16);
         color: #fca5a5;
         border: 1px solid rgba(239, 68, 68, 0.35);
-              border-radius: 10px;
+        border-radius: 10px;
         padding: 6px 12px;
         cursor: pointer;
-              font-weight: 700;
+        font-weight: 700;
       }
       .gc-search-row {
         display: flex;
@@ -4160,8 +4156,6 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
         font-size: 0.95rem;
         box-sizing: border-box;
       }
-
-
       .gc-sectors-bar {
         display: flex;
         gap: 6px;
@@ -4271,7 +4265,7 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
       }
       const modeSelect = document.getElementById('gcBusinessModeSelect');
       if (modeSelect) {
-        let exists = Array.from(modeSelect.options).some((o) => o.value === activityObj.id);
+        const exists = Array.from(modeSelect.options).some((o) => o.value === activityObj.id);
         if (!exists) {
           const opt = document.createElement('option');
           opt.value = activityObj.id;
@@ -4513,7 +4507,7 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
           </div>
           <div class="gc-step-grid">
             <div>
-     <label style="display:block;font-size:0.84rem;margin-bottom:4px;">اسم المنشأة</label>
+              <label style="display:block;font-size:0.84rem;margin-bottom:4px;">اسم المنشأة</label>
               <input id="gcOnbOrgName" class="gc-input" type="text" placeholder="مثال: شركة النخبة التجارية" required />
             </div>
             <div>
@@ -4568,13 +4562,12 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
         const enteredCode = gate.querySelector('#gcOnbCode').value.trim();
 
         const saas = ENGINE.loadSaasState();
-        let days = planVal === 'annual' ? 365 : planVal === 'monthly' ? 30 : 7;
+        const days = planVal === 'annual' ? 365 : planVal === 'monthly' ? 30 : 7;
         let planLabel = planVal === 'annual' ? 'سنوي (Annual)' : planVal === 'monthly' ? 'شهري (Monthly)' : 'تجربة مجانية 7 أيام';
 
         if (enteredCode) {
           const matchedCode = saas.activationCodes.find((c) => c.code.toUpperCase() === enteredCode.toUpperCase() && !c.used);
           if (matchedCode) {
-            days = matchedCode.days || days;
             planLabel = `${matchedCode.plan} (كود: ${matchedCode.code})`;
             matchedCode.used = true;
           }
@@ -4639,6 +4632,7 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
   };
 })(window, document);
 </script>
+
 <!-- ==================== الجزء 3 من 4: إدارة المشتركين (👑 السيادة 2026) + عزل بيانات العملاء ==================== -->
 <script>
 (function (window, document) {
@@ -4793,7 +4787,7 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
           const isCurrent = s.id === currentTenant;
           const statusColor = s.status === 'نشط' ? '#10b981' : '#ef4444';
           return `
-          <tr style="border-bottom:1px solid rgba(148,163,184,0.14);">
+            <tr style="border-bottom:1px solid rgba(148,163,184,0.14);">
               <td style="padding:8px;"><strong>${s.id}</strong><br><span style="font-size:0.75rem;color:#94a3b8;">${s.createdAt || ''}</span></td>
               <td style="padding:8px;"><strong>${s.orgName}</strong><br><span style="font-size:0.8rem;color:#cbd5e1;">المالك: ${s.ownerName} • ${s.phone || '-'}</span></td>
               <td style="padding:8px;">${s.activityName}<br><span style="font-size:0.75rem;color:#7dd3fc;">العملة: ${s.currency || 'YER'}</span></td>
@@ -4801,7 +4795,6 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
               <td style="padding:8px;"><span style="color:${statusColor};font-weight:700;">${s.status}</span>${isCurrent ? '<br><span style="font-size:0.72rem;color:#38bdf8;">(الجلسة الحالية)</span>' : ''}</td>
               <td style="padding:8px;white-space:nowrap;">
                 <button type="button" class="gc-sub-act-btn" data-action="extend30" data-id="${s.id}" style="margin:2px;padding:4px 8px;border-radius:7px;border:1px solid #38bdf8;background:#0f2942;color:#e0f2fe;cursor:pointer;font-size:0.78rem;">+30 يوم</button>
-
                 <button type="button" class="gc-sub-act-btn" data-action="extend365" data-id="${s.id}" style="margin:2px;padding:4px 8px;border-radius:7px;border:1px solid #a855f7;background:#271544;color:#f3e8ff;cursor:pointer;font-size:0.78rem;">+سنة</button>
                 <button type="button" class="gc-sub-act-btn" data-action="toggle" data-id="${s.id}" style="margin:2px;padding:4px 8px;border-radius:7px;border:1px solid #f59e0b;background:#3a2507;color:#fde68a;cursor:pointer;font-size:0.78rem;">${s.status === 'موقوف' ? 'تفعيل' : 'إيقاف'}</button>
                 <button type="button" class="gc-sub-act-btn" data-action="switch" data-id="${s.id}" style="margin:2px;padding:4px 8px;border-radius:7px;border:1px solid #10b981;background:#063829;color:#a7f3d0;cursor:pointer;font-size:0.78rem;">دخول بيئة العميل</button>
@@ -4820,9 +4813,8 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
     `).join('');
 
     return `
-          <div id="gcSovereignSubscribersPanel" style="margin-top:16px;background:#0c1527;border:1px solid rgba(250,204,21,0.35);border-radius:16px;padding:14px;color:#f8fafc;">
+      <div id="gcSovereignSubscribersPanel" style="margin-top:16px;background:#0c1527;border:1px solid rgba(250,204,21,0.35);border-radius:16px;padding:14px;color:#f8fafc;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-
           <div>
             <h4 style="margin:0;font-size:1rem;font-weight:800;color:#fde047;">👑 إدارة المشتركين وأكواد التفعيل (السيادة 2026)</h4>
             <div style="font-size:0.8rem;color:#94a3b8;">إجمالي المشتركين: ${subs.length} • عزل كامل لبيانات كل منشأة</div>
@@ -4830,7 +4822,6 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <select id="gcNewCodePlanSelect" style="background:#13203b;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:9px;padding:6px 10px;font-size:0.82rem;">
               <option value="trial_7">تجربة 7 أيام</option>
-
               <option value="monthly">شهري (30 يوم)</option>
               <option value="annual">سنوي (365 يوم)</option>
             </select>
@@ -4955,8 +4946,6 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
 </script>
 
 <script>
-
-
 (function (window, document) {
   'use strict';
 
@@ -4996,7 +4985,6 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
         });
 
         if (nextText !== originalText) {
- 
           el.textContent = nextText;
         }
       });
@@ -5006,7 +4994,6 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
         batchvision: ['دفعة', 'رؤية', 'batch'],
         pos: ['كاشير', 'نقاط البيع', 'pos'],
         sales: ['فواتير', 'مبيعات', 'sales'],
-
         purchases: ['مشتريات', 'purchases'],
         returns: ['مرتجع', 'returns'],
         vouchers: ['سندات', 'vouchers'],
@@ -5015,13 +5002,10 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
         gl: ['الأستاذ العام', 'قيود', 'gl'],
         coa: ['شجرة الحسابات', 'coa'],
         costcenters: ['مراكز التكلفة', 'costcenters'],
- 
- 
         payroll: ['الرواتب', 'الموظفين', 'payroll'],
         manufacturing: ['التصنيع', 'الإنتاج', 'manufacturing'],
         assets: ['الأصول', 'assets'],
         portals: ['البوابات', 'portals'],
-
         advisor: ['المستشار', 'advisor'],
         support: ['الدعم', 'support'],
         saas: ['saas', 'اشتراكات'],
@@ -5029,7 +5013,6 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
         settings: ['الإعدادات', 'settings'],
         reports: ['التقارير', 'reports']
       };
-
 
       if (Array.isArray(activityObj.tabs) && activityObj.tabs.length > 0 && activityObj.id !== 'general') {
         const allowedSet = new Set(activityObj.tabs);
@@ -5074,7 +5057,6 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
     if (!selectEl || !selectEl.parentElement) return;
 
     const badge = document.createElement('span');
-
     badge.id = 'gcActiveBusinessBadge';
     badge.style.cssText = 'display:inline-flex;align-items:center;padding:4px 10px;margin:4px;border-radius:999px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;font-size:0.8rem;font-weight:700;';
 
@@ -5114,11 +5096,9 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
     }
   }
 
-
   document.addEventListener('gc:activity-changed', function (ev) {
     const actObj = ev && ev.detail ? ev.detail : null;
     if (actObj) {
-
       applyActivityLabelsAndTabs(actObj);
     } else {
       syncCurrentActivityFromStorage();
@@ -5126,7 +5106,6 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
   });
 
   document.addEventListener('gc:tenant-switched', function () {
-
     syncCurrentActivityFromStorage();
     if (TENANT_ADMIN && typeof TENANT_ADMIN.mountSubscribersPanelIntoSovereignty === 'function') {
       TENANT_ADMIN.mountSubscribersPanelIntoSovereignty();
@@ -5145,6 +5124,7 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
   };
 })(window, document);
 </script>
+
 <!-- ==================== الترقية الشاملة: شبكة أقسام الجوال + بوابة AI/اليدوي/الإيميل + حصر مفاتيح السيادة ==================== -->
 <script>
 (function (window, document) {
@@ -5198,6 +5178,12 @@ const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessMod
         .nav-tabs button,
         [role="tab"] {
           width: 100% !important;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
           min-width: 0 !important;
           white-space: normal !important;
           font-size: 0.78rem !important;
