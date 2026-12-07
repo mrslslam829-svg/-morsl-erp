@@ -992,24 +992,26 @@
       if (lastMsg.liveTable && Array.isArray(lastMsg.liveTable.headers)) {
         const tblTitle = escapeHtmlText(lastMsg.liveTable.title || t('جدول حي مولّد بالذكاء الاصطناعي', 'AI Live Table'));
         const ths = lastMsg.liveTable.headers.map((h) => `<th>${escapeHtmlText(h)}</th>`).join('');
-              const trs = (lastMsg.liveTable.rows || []).map((r) => `<tr>${(Array.isArray(r) ? r : [r]).map((c) => `<td>${escapeHtmlText(c ?? '')}</td>`).join('')}</tr>`).join('');
-      box.innerHTML += `<div style="font-weight:700;margin-bottom:6px;color:#0f2342;">${tblTitle}</div><div class="gc-tbl-wrap"><table class="gc-tbl"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
-
+        const trs = (lastMsg.liveTable.rows || []).map((r) => `<tr>${(Array.isArray(r) ? r : [r]).map((c) => `<td>${escapeHtmlText(c ?? '')}</td>`).join('')}</tr>`).join('');
+        box.innerHTML += `<div style="font-weight:700;margin-bottom:6px;color:#0f2342;">${tblTitle}</div><div class="gc-tbl-wrap"><table class="gc-tbl"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
+      }
       if (lastMsg.liveWidget && (lastMsg.liveWidget.text || lastMsg.liveWidget.title)) {
         const wTitle = escapeHtmlText(lastMsg.liveWidget.title || t('إضافة حية مولّدة بالذكاء الاصطناعي', 'AI Live Widget'));
         const wText = formatAiHtml(lastMsg.liveWidget.text || '');
         box.innerHTML += `<div style="font-weight:700;margin-top:8px;color:#0f2342;">${wTitle}</div><div style="margin-top:4px;line-height:1.5;">${wText}</div>`;
-        box.innerHTML += `<div style="margin-top:8px;padding:8px;border:1px solid #94a3b8;border-radius:6px;background:#f8fafc;"><div style="font-weight:700;margin-bottom:6px;color:#0f2342;">${wTitle}</div><div>${wText}</div></div>`;
       }
-
+      feed.appendChild(box);
+      scrollAiFeedToBottom();
+    }
+      box.innerHTML += `<div style="margin-top:8px;padding:8px;border:1px solid #94a3b8;border-radius:6px;background:#f8fafc;"><div style="font-weight:700;margin-bottom:6px;color:#0f2342;">${wTitle}</div><div>${wText}</div></div>`;
+      }
       feed.appendChild(box);
       scrollAiFeedToBottom();
     }
 
     function findInventoryItemByQuery(rawName = '', rawSku = '') {
-
       const d = getDb();
-            const skuClean = String(rawSku || '').trim().toLowerCase();
+      const skuClean = String(rawSku || '').trim().toLowerCase();
       const nameClean = normalizeArCommand(rawName);
       if (!skuClean && !nameClean) return null;
 
@@ -1034,10 +1036,9 @@
         };
       }
 
-            const availableQty = parseFloat(matchedItem.qty) || 0;
+      const availableQty = parseFloat(matchedItem.qty) || 0;
       const requestedQty = parseFloat(obj.qty);
       const qtyToSell = (!Number.isNaN(requestedQty) && requestedQty > 0) ? requestedQty : 1;
-
       if (availableQty < qtyToSell) {
         return {
           ok: false,
@@ -1060,8 +1061,6 @@
             `Item "${matchedItem.name}" is in stock but has no valid price set.`
           )
         };
-      }
-
       }
 
       const paymentMethod = (String(obj.paymentMethod || '').includes('آجل') || String(obj.paymentMethod || '').toLowerCase().includes('credit'))
@@ -2000,9 +1999,7 @@
         renderTab();
       });
     }
-
-
-        function renderCurrencyManagerCard(rootEl) {
+    function renderCurrencyManagerCard(rootEl) {
       if (!rootEl) return;
         const curList = getCurrencyList();
       const baseCur = ctrlState.defaultCurrency || 'YER';
@@ -2997,8 +2994,7 @@
       try {
         renderGeminiApiCard(body.querySelector('#sov-gemini-box'));
       } catch (_) {}
-
-          const mainBox = body.querySelector('#sov-main-content');
+    const mainBox = body.querySelector('#sov-main-content');
       mainBox.innerHTML = `
           <div class="gc-win">
           <div class="gc-wtitle sovereign"><span>👑 ${t('غرفة القيادة السيادية', 'Sovereign Command Center')}</span><span>${tenantsList.length} Tenants</span></div>
@@ -3496,7 +3492,8 @@
           <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('الرمز', 'Code')}</th><th>${t('الأصل', 'Asset')}</th><th>${t('القيمة', 'Value')}</th></tr></thead><tbody>${d.assets.map((a) => `<tr><td>${escapeHtmlText(a.code)}</td><td>${escapeHtmlText(a.name)}</td><td>${(a.value || 0).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
           <div class="gc-tbl-wrap" style="padding:8px;"><table class="gc-tbl"><thead><tr><th>${t('المرجع', 'Ref')}</th><th>${t('البيان', 'Desc')}</th><th>${t('المبلغ', 'Amount')}</th><th>${t('الحالة', 'Status')}</th></tr></thead><tbody>${d.bankLines.map((b) => `<tr><td>${escapeHtmlText(b.ref)}</td><td>${escapeHtmlText(b.desc)}</td><td>${(b.amount || 0).toLocaleString()}</td><td>${b.matched ? '✅' : '⏳'}</td></tr>`).join('')}</tbody></table></div>
         </div>
-      `;      body.querySelector('#ast-add-btn')?.addEventListener('click', () => {
+      `;
+      body.querySelector('#ast-add-btn')?.addEventListener('click', () => {
         if (!enforceSupremeGuards('Add Asset').ok) return;
         const name = (body.querySelector('#ast-name')?.value || '').trim();
         const value = parseFloat(body.querySelector('#ast-val')?.value) || 0;
@@ -3897,7 +3894,7 @@
               <span class="gc-clock" id="gc-live-clock">${escapeHtmlText(formatLiveDateTime())}</span>
               <select id="gc-biz-mode-sel" class="gc-mode-sel" title="${t('تكييف النشاط التجاري بنقرة زر', 'One-click Business Mode')}">${Object.values(BUSINESS_MODES).map((m) => `<option value="${m.id}" ${ctrlState.businessMode === m.id ? 'selected' : ''}>${t(m.ar, m.en)}</option>`).join('')}</select>
             </div>
-           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span id="gc-org-hdr">${escapeHtmlText(ctrlState.orgName)}</span>
               <span id="gc-q-hdr"></span>
               <span class="gc-badge" id="gc-net">${t('سحابي متصل', 'Cloud Online')}</span>
@@ -3999,18 +3996,18 @@
         askAi: handleAiCommandQuery,
         kan: typeof GC_KAN !== 'undefined' ? GC_KAN : null
       };
-
-    if (document.readyState === 'complete' || document.readyState === 'interactive') {
-      setTimeout(bootNow, 300);
-    } else {
-      document.addEventListener('DOMContentLoaded', () => {
+    }
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
         setTimeout(bootNow, 300);
-      });
+      } else {
+        document.addEventListener('DOMContentLoaded', () => {
+          setTimeout(bootNow, 300);
+        });
+      }
     }
 
     function loadSaasState() {
       try {
-
         const parsed = {};
         return {
           subscribers: [
@@ -4478,8 +4475,6 @@
             <div id="gcSelectedActivityPreview" style="font-size:0.9rem;color:#7dd3fc;">
               ${selectedOnboardingActivity ? `النشاط المختار: <strong>${selectedOnboardingActivity.ar}</strong>` : 'اختر نشاطك من القائمة أو ولّده بالذكاء الاصطناعي للمتابعة'}
             </div>
-
-
             <button type="button" id="gcGoStep2Btn" class="gc-btn-primary">التالي: تسجيل المنشأة والباقة ←</button>
           </div>
         </div>
@@ -4603,43 +4598,43 @@
         ENGINE.saveSaasState(saas);
 
         try {
-                  localStorage.setItem('gc_tenant_profile_v1', JSON.stringify(newSub));
-        localStorage.setItem('gc_default_currency_v1', currency);
-      } catch (_) {}
+          localStorage.setItem('gc_tenant_profile_v1', JSON.stringify(newSub));
+          localStorage.setItem('gc_default_currency_v1', currency);
+        } catch (_) {}
 
-      applyActivityToSystem(act);
-      ENGINE.markOnboardingCompleted();
-      gate.classList.remove('open');
-      gate.remove();
-    });
+        applyActivityToSystem(act);
+        ENGINE.markOnboardingCompleted();
+        gate.classList.remove('open');
+        gate.remove();
+      });
+    }
+
+    showStep1();
   }
 
-  showStep1();
-}
+  function injectQuickPickerButtonNearModeSelect() {
+    const modeSelect = document.getElementById('gcBusinessModeSelect') || document.getElementById('gc-biz-mode-sel');
+    if (!modeSelect || document.getElementById('gcOpen120ActivitiesBtn')) return;
 
-function injectQuickPickerButtonNearModeSelect() {
-  const modeSelect = document.getElementById('gcBusinessModeSelect') || document.getElementById('gc-biz-mode-sel');
-  if (!modeSelect || document.getElementById('gcOpen120ActivitiesBtn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'gcOpen120ActivitiesBtn';
+    btn.textContent = '🌐 +120 نشاط و AI';
+    btn.style.cssText = 'margin:4px 6px;padding:6px 12px;border-radius:10px;border:1px solid #38bdf8;background:#0f2942;color:#e0f2fe;font-weight:700;cursor:pointer;';
+    btn.addEventListener('click', openQuickActivityModal);
+    modeSelect.insertAdjacentElement('afterend', btn);
+  }
 
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.id = 'gcOpen120ActivitiesBtn';
-  btn.textContent = '🌐 +120 نشاط و AI';
-  btn.style.cssText = 'margin:4px 6px;padding:6px 12px;border-radius:10px;border:1px solid #38bdf8;background:#0f2942;color:#e0f2fe;font-weight:700;cursor:pointer;';
-  btn.addEventListener('click', openQuickActivityModal);
-  modeSelect.insertAdjacentElement('afterend', btn);
-}
+  document.addEventListener('DOMContentLoaded', function () {
+    injectQuickPickerButtonNearModeSelect();
+    renderOnboardingGateIfNeeded();
+  });
 
-document.addEventListener('DOMContentLoaded', function () {
-  injectQuickPickerButtonNearModeSelect();
-  renderOnboardingGateIfNeeded();
-});
-
-window.GC_SAAS_UI = {
-  openQuickActivityModal,
-  renderOnboardingGateIfNeeded,
-  applyActivityToSystem
-};
+  window.GC_SAAS_UI = {
+    openQuickActivityModal,
+    renderOnboardingGateIfNeeded,
+    applyActivityToSystem
+  };
 })(window, document);
 </script>
 
@@ -4650,7 +4645,6 @@ window.GC_SAAS_UI = {
 
   const ENGINE = window.GC_SAAS_ENGINE;
   if (!ENGINE) return;
-
 
   const ACTIVE_TENANT_KEY = 'gc_active_tenant_id_v1';
   const TENANT_ISOLATION_PREFIX = 'gc_tenant_scope_';
@@ -4899,7 +4893,7 @@ window.GC_SAAS_UI = {
         if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
           navigator.clipboard.writeText(createdCode).catch(function () {});
         }
-        MountSubscribersPanelIntoSovereignty();
+        mountSubscribersPanelIntoSovereignty();
       });
     }
 
@@ -4942,7 +4936,7 @@ window.GC_SAAS_UI = {
     setTimeout(mountSubscribersPanelIntoSovereignty, 120);
   });
 
-  Window.GC_SAAS_TENANT_ADMIN = {
+  window.GC_SAAS_TENANT_ADMIN = {
     getActiveTenantId,
     setActiveTenantSession,
     getTenantScopedKey,
@@ -4964,53 +4958,6 @@ window.GC_SAAS_UI = {
   const TENANT_ADMIN = window.GC_SAAS_TENANT_ADMIN;
 
   if (!ENGINE) return;
-
-  const tabKeyToKeywords = {
-    control: ['التحكم', 'اللوحة', 'رئيسية', 'control'],
-    batchvision: ['رؤية', 'دفعة', 'batch'],
-    pos: ['نقاط البيع', 'كاشير', 'pos'],
-    sales: ['مبيعات', 'فواتير', 'sales'],
-    purchases: ['مشتريات', 'purchases'],
-    returns: ['مرتجع', 'returns'],
-    vouchers: ['سندات', 'vouchers'],
-    inventory: ['مخزون', 'أصناف', 'أدوية', 'مواد', 'inventory'],
-    timemachine: ['آلة الزمن', 'timemachine'],
-    gl: ['gl'],
-    coa: ['coa'],
-    costcenters: ['مراكز التكلفة', 'costcenters'],
-    payroll: ['الرواتب', 'الموظفين', 'payroll'],
-    manufacturing: ['التصنيع', 'الإنتاج', 'manufacturing'],
-    assets: ['الأصول', 'assets'],
-    portals: ['البوابات', 'portals'],
-    advisor: ['المستشار', 'advisor'],
-    support: ['الدعم', 'support'],
-    saas: ['اشتراكات', 'saas'],
-    memory: ['memory'],
-    settings: ['الإعدادات', 'settings'],
-    reports: ['التقارير', 'reports']
-  };
-
-  function ensureActiveBusinessBadge() {
-    if (document.getElementById('gcActiveBusinessBadge')) return;
-    const selectEl = document.getElementById('gcBusinessModeSelect') || document.getElementById('gc-biz-mode-sel');
-    if (!selectEl || !selectEl.parentElement) return;
-
-    const badge = document.createElement('span');
-    badge.id = 'gcActiveBusinessBadge';
-    badge.style.cssText = 'display:inline-flex;align-items:center;padding:4px 10px;margin:4px;border-radius:999px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;font-size:0.8rem;font-weight:700;';
-
-    let currentModeId = 'general';
-    try {
-      currentModeId = localStorage.getItem('gc_business_mode_v1') || selectEl.value || 'general';
-    } catch (_) {}
-
-    const actObj = (typeof ENGINE.findActivityById === 'function' && ENGINE.findActivityById(currentModeId)) || {
-      ar: 'نشاط عام وإدارة أعمال',
-      partyAr: 'العميل'
-    };
-    badge.textContent = `${actObj.ar} • ${actObj.partyAr || 'العميل'}`;
-    selectEl.insertAdjacentElement('afterend', badge);
-  }
 
   function applyActivityLabelsAndTabs(activityObj) {
     if (!activityObj) return;
@@ -5046,43 +4993,94 @@ window.GC_SAAS_UI = {
           el.textContent = nextText;
         }
       });
-
-      if (Array.isArray(activityObj.tabs) && activityObj.tabs.length > 0 && activityObj.id !== 'general') {
-        const allowedSet = new Set(activityObj.tabs);
-
-        tabButtons.forEach((btn) => {
-          if (btn.closest('#gcSovereignSubscribersPanel') || btn.closest('.gc-modal-card')) return;
-          if (btn.id === 'gcOpen120ActivitiesBtn') return;
-          const label = (btn.textContent || '').trim().toLowerCase();
-          if (!label) return;
-
-          let matchedKey = null;
-          for (const [key, words] of Object.entries(tabKeyToKeywords)) {
-            if (words.some((w) => label.includes(w.toLowerCase()))) {
-              matchedKey = key;
-              break;
-            }
-          }
-
-          if (matchedKey) {
-            btn.style.display = allowedSet.has(matchedKey) ? '' : 'none';
-          }
-        });
-      } else {
-        tabButtons.forEach((btn) => {
-          if (btn.closest('#gcSovereignSubscribersPanel') || btn.closest('.gc-modal-card')) return;
-          if (btn.style.display === 'none') {
-            btn.style.display = '';
-          }
-        });
-      }
-
-      ensureActiveBusinessBadge();
-      const activeBadge = document.getElementById('gcActiveBusinessBadge');
-      if (activeBadge) {
-        activeBadge.textContent = `${activityObj.ar} • ${activityObj.partyAr || 'العميل'}`;
-      }
     } catch (_) {}
+  }
+
+  window.GC_SAAS_ACTIVITY_LABELS = {
+    applyActivityLabelsAndTabs,
+    tenantAdmin: TENANT_ADMIN || null
+  };
+})(window, document);
+</script>
+    const tabKeyToKeywords = {
+      control: ['التحكم', 'اللوحة', 'رئيسية', 'control'],
+      batchvision: ['رؤية', 'دفعة', 'batch'],
+      pos: ['نقاط البيع', 'كاشير', 'pos'],
+      sales: ['مبيعات', 'فواتير', 'sales'],
+      purchases: ['مشتريات', 'purchases'],
+      returns: ['مرتجع', 'returns'],
+      vouchers: ['سندات', 'vouchers'],
+      inventory: ['مخزون', 'أصناف', 'أدوية', 'مواد', 'inventory'],
+      timemachine: ['آلة الزمن', 'timemachine'],
+      gl: ['gl'],
+      coa: ['coa'],
+      costcenters: ['مراكز التكلفة', 'costcenters'],
+      payroll: ['الرواتب', 'الموظفين', 'payroll'],
+      manufacturing: ['التصنيع', 'الإنتاج', 'manufacturing'],
+      assets: ['الأصول', 'assets'],
+      portals: ['البوابات', 'portals'],
+      advisor: ['المستشار', 'advisor'],
+      support: ['الدعم', 'support'],
+      saas: ['اشتراكات', 'saas'],
+      memory: ['memory'],
+      settings: ['الإعدادات', 'settings'],
+      reports: ['التقارير', 'reports']
+    };
+
+    if (Array.isArray(activityObj.tabs) && activityObj.tabs.length > 0 && activityObj.id !== 'general') {
+      const allowedSet = new Set(activityObj.tabs);
+
+      tabButtons.forEach((btn) => {
+        if (btn.closest('#gcSovereignSubscribersPanel') || btn.closest('.gc-modal-card')) return;
+        if (btn.id === 'gcOpen120ActivitiesBtn') return;
+        const label = (btn.textContent || '').trim().toLowerCase();
+        if (!label) return;
+
+        let matchedKey = null;
+        for (const [key, words] of Object.entries(tabKeyToKeywords)) {
+          if (words.some((w) => label.includes(w.toLowerCase()))) {
+            matchedKey = key;
+            break;
+          }
+        }
+
+        if (matchedKey) {
+          btn.style.display = allowedSet.has(matchedKey) ? '' : 'none';
+        }
+      });
+    } else {
+      tabButtons.forEach((btn) => {
+        if (btn.closest('#gcSovereignSubscribersPanel') || btn.closest('.gc-modal-card')) return;
+        if (btn.style.display === 'none') {
+          btn.style.display = '';
+        }
+      });
+    }
+
+    const activeBadge = document.getElementById('gcActiveBusinessBadge');
+    if (activeBadge) {
+      activeBadge.textContent = `${activityObj.ar} • ${activityObj.partyAr || 'العميل'}`;
+    }
+  } catch (_) {}
+  }
+
+  function ensureActiveBusinessBadge() {
+    if (document.getElementById('gcActiveBusinessBadge')) return;
+    const selectEl = document.getElementById('gcBusinessModeSelect') || document.getElementById('gc-biz-mode-sel');
+    if (!selectEl || !selectEl.parentElement) return;
+
+    const badge = document.createElement('span');
+    badge.id = 'gcActiveBusinessBadge';
+    badge.style.cssText = 'display:inline-flex;align-items:center;padding:4px 10px;margin:4px;border-radius:999px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;font-size:0.8rem;font-weight:700;';
+
+    let currentModeId = 'general';
+    try {
+      currentModeId = localStorage.getItem('gc_business_mode_v1') || selectEl.value || 'general';
+    } catch (_) {}
+
+    const actObj = ENGINE.findActivityById(currentModeId) || { ar: 'نشاط عام وإدارة أعمال', partyAr: 'العميل' };
+    badge.textContent = `${actObj.ar} • ${actObj.partyAr}`;
+    selectEl.insertAdjacentElement('afterend', badge);
   }
 
   function syncCurrentActivityFromStorage() {
@@ -5094,38 +5092,6 @@ window.GC_SAAS_UI = {
         btn.type = 'button';
         btn.id = 'gcOpen120ActivitiesBtn';
         btn.textContent = '🌐 +120 نشاط و AI';
-        btn.addEventListener('click', function () {
-          window.GC_SAAS_UI.openQuickActivityModal();
-        });
-        modeSelect.insertAdjacentElement('afterend', btn);
-      }
-    }
-  }
-
-  window.GC_SAAS_ACTIVITY_LABELS = {
-    applyActivityLabelsAndTabs,
-    ensureActiveBusinessBadge,
-    syncCurrentActivityFromStorage,
-    tenantAdmin: TENANT_ADMIN || null
-  };
-})(window, document);
-</script>
-
-<script>
-(function (window, document) {
-  'use strict';
-
-  const ENGINE = window.GC_SAAS_ENGINE;
-  if (!ENGINE) return;
-
-  function syncCurrentActivityFromStorage() {
-    if (window.GC_SAAS_UI && typeof window.GC_SAAS_UI.openQuickActivityModal === 'function') {
-      const modeSelect = document.getElementById('gcBusinessModeSelect') || document.getElementById('gc-biz-mode-sel');
-      if (modeSelect && !document.getElementById('gcOpen120ActivitiesBtn')) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'gcOpen120ActivitiesBtn';
-        btn.textContent = '🌐 +120 نشاط و AI';
         btn.style.cssText = 'margin:4px 6px;padding:6px 12px;border-radius:10px;border:1px solid #38bdf8;background:#0f2942;color:#e0f2fe;font-weight:700;cursor:pointer;';
         btn.addEventListener('click', window.GC_SAAS_UI.openQuickActivityModal);
         modeSelect.insertAdjacentElement('afterend', btn);
@@ -5134,73 +5100,19 @@ window.GC_SAAS_UI = {
 
     let currentId = 'general';
     try {
-      const selectEl = document.getElementById('gcBusinessModeSelect') || document.getElementById('gc-biz-mode-sel');
-      currentId = localStorage.getItem('gc_business_mode_v1') || (selectEl && selectEl.value) || 'general';
+      currentId = localStorage.getItem('gc_business_mode_v1') || ((document.getElementById('gcBusinessModeSelect') || document.getElementById('gc-biz-mode-sel')) && (document.getElementById('gcBusinessModeSelect') || document.getElementById('gc-biz-mode-sel')).value) || 'general';
     } catch (_) {}
 
-    const found = typeof ENGINE.findActivityById === 'function' ? ENGINE.findActivityById(currentId) : null;
-    if (found && window.GC_SAAS_ACTIVITY_LABELS && typeof window.GC_SAAS_ACTIVITY_LABELS.applyActivityLabelsAndTabs === 'function') {
-      window.GC_SAAS_ACTIVITY_LABELS.applyActivityLabelsAndTabs(found);
+    const found = ENGINE.findActivityById(currentId);
+    if (found) {
+      applyActivityLabelsAndTabs(found);
     }
   }
 
   document.addEventListener('gc:activity-changed', function (ev) {
     const actObj = ev && ev.detail ? ev.detail : null;
-    if (actObj && window.GC_SAAS_ACTIVITY_LABELS && typeof window.GC_SAAS_ACTIVITY_LABELS.applyActivityLabelsAndTabs === 'function') {
-      window.GC_SAAS_ACTIVITY_LABELS.applyActivityLabelsAndTabs(actObj);
-    } else {
-      syncCurrentActivityFromStorage();
-    }
-  });
-
-  document.addEventListener('gc:tenant-switched', function () {
-    syncCurrentActivityFromStorage();
-  });
-
-  document.addEventListener('DOMContentLoaded', function () {
-    syncCurrentActivityFromStorage();
-  });
-})(window, document);
-</script>
-
-<script>
-(function (window, document) {
-  'use strict';
-
-  const ENGINE = window.GC_SAAS_ENGINE;
-  const TENANT_ADMIN = window.GC_SAAS_TENANT_ADMIN;
-  if (!ENGINE) return;
-
-  function syncCurrentActivityFromStorage() {
-    if (window.GC_SAAS_UI && typeof window.GC_SAAS_UI.openQuickActivityModal === 'function') {
-      const modeSelect = document.getElementById('gcBusinessModeSelect') || document.getElementById('gc-biz-mode-sel');
-      if (modeSelect && !document.getElementById('gcOpen120ActivitiesBtn')) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.id = 'gcOpen120ActivitiesBtn';
-        btn.textContent = '🌐 +120 نشاط و AI';
-        btn.style.cssText = 'margin:4px 6px;padding:6px 12px;border-radius:10px;border:1px solid #38bdf8;background:#0f2942;color:#e0f2fe;font-weight:700;cursor:pointer;';
-        btn.addEventListener('click', window.GC_SAAS_UI.openQuickActivityModal);
-        modeSelect.insertAdjacentElement('afterend', btn);
-      }
-    }
-
-    let currentId = 'general';
-    try {
-      const selectEl = document.getElementById('gcBusinessModeSelect') || document.getElementById('gc-biz-mode-sel');
-      currentId = localStorage.getItem('gc_business_mode_v1') || (selectEl && selectEl.value) || 'general';
-    } catch (_) {}
-
-    const found = typeof ENGINE.findActivityById === 'function' ? ENGINE.findActivityById(currentId) : null;
-    if (found && window.GC_SAAS_ACTIVITY_LABELS && typeof window.GC_SAAS_ACTIVITY_LABELS.applyActivityLabelsAndTabs === 'function') {
-      window.GC_SAAS_ACTIVITY_LABELS.applyActivityLabelsAndTabs(found);
-    }
-  }
-
-  document.addEventListener('gc:activity-changed', function (ev) {
-    const actObj = ev && ev.detail ? ev.detail : null;
-    if (actObj && window.GC_SAAS_ACTIVITY_LABELS && typeof window.GC_SAAS_ACTIVITY_LABELS.applyActivityLabelsAndTabs === 'function') {
-      window.GC_SAAS_ACTIVITY_LABELS.applyActivityLabelsAndTabs(actObj);
+    if (actObj) {
+      applyActivityLabelsAndTabs(actObj);
     } else {
       syncCurrentActivityFromStorage();
     }
@@ -5219,7 +5131,10 @@ window.GC_SAAS_UI = {
     setTimeout(syncCurrentActivityFromStorage, 1500);
   });
 
- 
+  window.GC_SAAS_BRIDGE = {
+    applyActivityLabelsAndTabs,
+    syncCurrentActivityFromStorage
+  };
 })(window, document);
 </script>
 
@@ -5268,14 +5183,6 @@ window.GC_SAAS_UI = {
           display: grid !important;
           grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
           gap: 6px !important;
-        }
-      }
-    `;
-    document.head.appendChild(style);
-  }
-})(window, document);
-</script>
-
           overflow-x: visible !important;
           flex-wrap: wrap !important;
           padding: 8px !important;
@@ -5984,7 +5891,7 @@ window.GC_SAAS_UI = {
     ctx.lineWidth = 2;
     ctx.strokeRect(6, 6, width - 12, height - 12);
 
-        ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 20px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(name.slice(0, 32), width / 2, 38);
@@ -6043,7 +5950,9 @@ window.GC_SAAS_UI = {
 
     const gridCss = isThermal
       ? 'display:flex;flex-direction:column;align-items:center;gap:8px;margin:0;padding:4px;'
-      : 'display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px;';
+      : 'display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:12px;';
+  }
+    : 'display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px;';
 
     const imgCss = isThermal
       ? 'width:58mm;max-width:100%;height:auto;page-break-inside:avoid;'
@@ -6090,7 +5999,6 @@ window.GC_SAAS_UI = {
     `);
     printWin.document.close();
   }
-
 
   function openBarcodeModalForItem(initialItem) {
     if (typeof injectBarcodeLabelStyles === 'function') injectBarcodeLabelStyles();
@@ -7078,9 +6986,7 @@ window.GC_SAAS_UI = {
   }
 })(window, document);
 </script>
-
-
-    function hookOnboardingEmailInputForOwner() {
+  function hookOnboardingEmailInputForOwner() {
     const emailInp = document.getElementById('gcOnbEmail');
     if (!emailInp || emailInp.dataset.ownerHooked) return;
     emailInp.dataset.ownerHooked = '1';
