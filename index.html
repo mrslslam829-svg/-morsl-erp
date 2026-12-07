@@ -4942,7 +4942,7 @@ window.GC_SAAS_UI = {
     setTimeout(mountSubscribersPanelIntoSovereignty, 120);
   });
 
-  window.GC_SAAS_TENANT_ADMIN = {
+  Window.GC_SAAS_TENANT_ADMIN = {
     getActiveTenantId,
     setActiveTenantSession,
     getTenantScopedKey,
@@ -5162,7 +5162,52 @@ window.GC_SAAS_UI = {
   });
 })(window, document);
 </script>
- 
+
+<script>
+(function (window, document) {
+  'use strict';
+
+  const ENGINE = window.GC_SAAS_ENGINE;
+  const TENANT_ADMIN = window.GC_SAAS_TENANT_ADMIN;
+  if (!ENGINE) return;
+
+  function syncCurrentActivityFromStorage() {
+    if (window.GC_SAAS_UI && typeof window.GC_SAAS_UI.openQuickActivityModal === 'function') {
+      const modeSelect = document.getElementById('gcBusinessModeSelect') || document.getElementById('gc-biz-mode-sel');
+      if (modeSelect && !document.getElementById('gcOpen120ActivitiesBtn')) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'gcOpen120ActivitiesBtn';
+        btn.textContent = '🌐 +120 نشاط و AI';
+        btn.style.cssText = 'margin:4px 6px;padding:6px 12px;border-radius:10px;border:1px solid #38bdf8;background:#0f2942;color:#e0f2fe;font-weight:700;cursor:pointer;';
+        btn.addEventListener('click', window.GC_SAAS_UI.openQuickActivityModal);
+        modeSelect.insertAdjacentElement('afterend', btn);
+      }
+    }
+
+    let currentId = 'general';
+    try {
+      const selectEl = document.getElementById('gcBusinessModeSelect') || document.getElementById('gc-biz-mode-sel');
+      currentId = localStorage.getItem('gc_business_mode_v1') || (selectEl && selectEl.value) || 'general';
+    } catch (_) {}
+
+    const found = typeof ENGINE.findActivityById === 'function' ? ENGINE.findActivityById(currentId) : null;
+    if (found && window.GC_SAAS_ACTIVITY_LABELS && typeof window.GC_SAAS_ACTIVITY_LABELS.applyActivityLabelsAndTabs === 'function') {
+      window.GC_SAAS_ACTIVITY_LABELS.applyActivityLabelsAndTabs(found);
+    }
+  }
+
+  document.addEventListener('gc:activity-changed', function (ev) {
+    const actObj = ev && ev.detail ? ev.detail : null;
+    if (actObj && window.GC_SAAS_ACTIVITY_LABELS && typeof window.GC_SAAS_ACTIVITY_LABELS.applyActivityLabelsAndTabs === 'function') {
+      window.GC_SAAS_ACTIVITY_LABELS.applyActivityLabelsAndTabs(actObj);
+    } else {
+      syncCurrentActivityFromStorage();
+    }
+  });
+
+  document.addEventListener('gc:tenant-switched', function () {
+    syncCurrentActivityFromStorage();
     if (TENANT_ADMIN && typeof TENANT_ADMIN.mountSubscribersPanelIntoSovereignty === 'function') {
       TENANT_ADMIN.mountSubscribersPanelIntoSovereignty();
     }
@@ -5174,10 +5219,7 @@ window.GC_SAAS_UI = {
     setTimeout(syncCurrentActivityFromStorage, 1500);
   });
 
-  window.GC_SAAS_BRIDGE = {
-    applyActivityLabelsAndTabs,
-    syncCurrentActivityFromStorage
-  };
+ 
 })(window, document);
 </script>
 
@@ -5226,6 +5268,14 @@ window.GC_SAAS_UI = {
           display: grid !important;
           grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
           gap: 6px !important;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+})(window, document);
+</script>
+
           overflow-x: visible !important;
           flex-wrap: wrap !important;
           padding: 8px !important;
