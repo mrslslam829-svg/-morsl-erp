@@ -4052,6 +4052,16 @@
       localStorage.setItem(ONBOARDING_DONE_KEY, '1');
     } catch (_) {}
   }
+const SECTORS_120_CATALOG = typeof window.SECTORS_120_CATALOG !== 'undefined' ? window.SECTORS_120_CATALOG : [];
+const getAllActivitiesFlat = typeof window.getAllActivitiesFlat === 'function'
+  ? window.getAllActivitiesFlat
+  : () => SECTORS_120_CATALOG.flatMap((s) => (Array.isArray(s.activities) ? s.activities.map((a) => ({ ...a, sectorId: s.id, sectorAr: s.ar })) : []));
+const findActivityById = typeof window.findActivityById === 'function'
+  ? window.findActivityById
+  : (id) => getAllActivitiesFlat().find((a) => a.id === id) || null;
+const generateCustomBusinessModeWithAI = typeof window.generateCustomBusinessModeWithAI === 'function'
+  ? window.generateCustomBusinessModeWithAI
+  : async (name) => ({ id: 'custom_' + Date.now(), ar: name, en: name, sectorAr: 'مخصّص AI', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] });
 
   window.GC_SAAS_ENGINE = {
     SECTORS_120_CATALOG,
