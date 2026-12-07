@@ -5103,6 +5103,7 @@
   });
 
   document.addEventListener('gc:tenant-switched', function () {
+
     syncCurrentActivityFromStorage();
     if (TENANT_ADMIN && typeof TENANT_ADMIN.mountSubscribersPanelIntoSovereignty === 'function') {
       TENANT_ADMIN.mountSubscribersPanelIntoSovereignty();
