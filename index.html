@@ -3897,7 +3897,7 @@
               <span class="gc-clock" id="gc-live-clock">${escapeHtmlText(formatLiveDateTime())}</span>
               <select id="gc-biz-mode-sel" class="gc-mode-sel" title="${t('تكييف النشاط التجاري بنقرة زر', 'One-click Business Mode')}">${Object.values(BUSINESS_MODES).map((m) => `<option value="${m.id}" ${ctrlState.businessMode === m.id ? 'selected' : ''}>${t(m.ar, m.en)}</option>`).join('')}</select>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span id="gc-org-hdr">${escapeHtmlText(ctrlState.orgName)}</span>
               <span id="gc-q-hdr"></span>
               <span class="gc-badge" id="gc-net">${t('سحابي متصل', 'Cloud Online')}</span>
@@ -4008,7 +4008,7 @@
         setTimeout(bootNow, 300);
       });
     }
-
+ 
     function loadSaasState() {
       try {
         const parsed = {};
