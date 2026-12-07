@@ -5147,7 +5147,7 @@
     { key: 'coa', label: 'شجرة الحسابات' },
     { key: 'costcenters', label: 'مراكز التكلفة' },
     { key: 'payroll', label: 'الرواتب' },
-    { key: 'manufacturing', label: 'التصنيع' },
+        { key: 'manufacturing', label: 'التصنيع' },
     { key: 'assets', label: 'الأصول' },
     { key: 'reports', label: 'التقارير' },
     { key: 'portals', label: 'البوابات' },
@@ -5178,12 +5178,43 @@
         .nav-tabs button,
         [role="tab"] {
           width: 100% !important;
+          min-width: 0 !important;
+          white-space: normal !important;
+          font-size: 0.78rem !important;
+          padding: 8px 6px !important;
+          text-align: center !important;
+          line-height: 1.25 !important;
         }
       }
+      .gc-mode-pill-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 8px 0;
+      }
     `;
-    document.head.appendChild(style);
-  }
-
+      function injectMobileGridAndPrivacyStyles() {
+    if (document.getElementById('gc-mobile-grid-privacy-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'gc-mobile-grid-privacy-styles';
+    style.textContent = `
+      @media (max-width: 768px) {
+        .gc-tabs-bar,
+        .tabs-nav,
+        .nav-tabs,
+        [role="tablist"] {
+          display: grid !important;
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          gap: 6px !important;
+          overflow-x: visible !important;
+          flex-wrap: wrap !important;
+          padding: 8px !important;
+        }
+        .gc-tabs-bar button,
+        .tabs-nav button,
+        .nav-tabs button,
+        [role="tab"] {
+          width: 100% !important;
           min-width: 0 !important;
           white-space: normal !important;
           font-size: 0.78rem !important;
@@ -5213,29 +5244,43 @@
         color: #ffffff;
         border-color: #60a5fa;
       }
-      .gc-manual-tabs-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-        gap: 6px;
-        margin: 8px 0 12px;
-      }
-      .gc-manual-tab-check {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        background: #13203b;
-        border: 1px solid rgba(148, 163, 184, 0.22);
-        border-radius: 8px;
-        padding: 6px 8px;
-        font-size: 0.8rem;
-        cursor: pointer;
-      }
-      .gc-hidden-for-non-owner {
-        display: none !important;
-      }
     `;
     document.head.appendChild(style);
   }
+  `;
+    `;
+  document.head.appendChild(style);
+}
+
+function injectManualTabsAndPrivacyStyles() {
+  if (document.getElementById('gc-manual-tabs-privacy-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'gc-manual-tabs-privacy-styles';
+  style.textContent = `
+    .gc-manual-tabs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+    .gc-manual-tab-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #13203b;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .gc-hidden-for-non-owner {
+      display: none !important;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
 
   function isSovereignOwnerSession() {
     try {
