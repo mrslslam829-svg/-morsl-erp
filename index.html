@@ -3985,7 +3985,7 @@
       window.GC_SOVEREIGN_SUITE = {
         boot: bootNow,
         switchToTab,
-        applyBusinessMode,
+                applyBusinessMode,
         postInvoice: (isPos = false) => postCurrentInvoice(document.getElementById('gc-body') || document.body, isPos),
         syncNow,
         runAutopilot: runFullBusinessAutopilot,
@@ -3998,8 +3998,8 @@
         setTimeout(bootNow, 300);
       } else {
         document.addEventListener('DOMContentLoaded', () => {
-  setTimeout(bootNow, 300);
-});
+          setTimeout(bootNow, 300);
+        });
       }
     }
 
@@ -4753,6 +4753,10 @@
     const baseTime = isNaN(currentExp.getTime()) || currentExp.getTime() < Date.now() ? Date.now() : currentExp.getTime();
     const nextExp = new Date(baseTime + Number(addDays || 30) * 86400000).toISOString().slice(0, 10);
     target.expiresAt = nextExp;
+    ENGINE.saveSaasState(saas);
+    return target;
+  }
+
   function toggleSubscriberStatus(subId) {
     const saas = ENGINE.loadSaasState();
     const target = saas.subscribers.find((s) => s.id === subId);
@@ -4773,7 +4777,7 @@
           const isCurrent = s.id === currentTenant;
           const statusColor = s.status === 'نشط' ? '#10b981' : '#ef4444';
           return `
-            <tr style="border-bottom:1px solid rgba(148,163,184,0.14);">
+          <tr style="border-bottom:1px solid rgba(148,163,184,0.14);">
               <td style="padding:8px;"><strong>${s.id}</strong><br><span style="font-size:0.75rem;color:#94a3b8;">${s.createdAt || ''}</span></td>
               <td style="padding:8px;"><strong>${s.orgName}</strong><br><span style="font-size:0.8rem;color:#cbd5e1;">المالك: ${s.ownerName} • ${s.phone || '-'}</span></td>
               <td style="padding:8px;">${s.activityName}<br><span style="font-size:0.75rem;color:#7dd3fc;">العملة: ${s.currency || 'YER'}</span></td>
@@ -4781,6 +4785,7 @@
               <td style="padding:8px;"><span style="color:${statusColor};font-weight:700;">${s.status}</span>${isCurrent ? '<br><span style="font-size:0.72rem;color:#38bdf8;">(الجلسة الحالية)</span>' : ''}</td>
               <td style="padding:8px;white-space:nowrap;">
                 <button type="button" class="gc-sub-act-btn" data-action="extend30" data-id="${s.id}" style="margin:2px;padding:4px 8px;border-radius:7px;border:1px solid #38bdf8;background:#0f2942;color:#e0f2fe;cursor:pointer;font-size:0.78rem;">+30 يوم</button>
+
                 <button type="button" class="gc-sub-act-btn" data-action="extend365" data-id="${s.id}" style="margin:2px;padding:4px 8px;border-radius:7px;border:1px solid #a855f7;background:#271544;color:#f3e8ff;cursor:pointer;font-size:0.78rem;">+سنة</button>
                 <button type="button" class="gc-sub-act-btn" data-action="toggle" data-id="${s.id}" style="margin:2px;padding:4px 8px;border-radius:7px;border:1px solid #f59e0b;background:#3a2507;color:#fde68a;cursor:pointer;font-size:0.78rem;">${s.status === 'موقوف' ? 'تفعيل' : 'إيقاف'}</button>
                 <button type="button" class="gc-sub-act-btn" data-action="switch" data-id="${s.id}" style="margin:2px;padding:4px 8px;border-radius:7px;border:1px solid #10b981;background:#063829;color:#a7f3d0;cursor:pointer;font-size:0.78rem;">دخول بيئة العميل</button>
@@ -4799,8 +4804,9 @@
     `).join('');
 
     return `
-      <div id="gcSovereignSubscribersPanel" style="margin-top:16px;background:#0c1527;border:1px solid rgba(250,204,21,0.35);border-radius:16px;padding:14px;color:#f8fafc;">
+          <div id="gcSovereignSubscribersPanel" style="margin-top:16px;background:#0c1527;border:1px solid rgba(250,204,21,0.35);border-radius:16px;padding:14px;color:#f8fafc;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+
           <div>
             <h4 style="margin:0;font-size:1rem;font-weight:800;color:#fde047;">👑 إدارة المشتركين وأكواد التفعيل (السيادة 2026)</h4>
             <div style="font-size:0.8rem;color:#94a3b8;">إجمالي المشتركين: ${subs.length} • عزل كامل لبيانات كل منشأة</div>
@@ -4808,6 +4814,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <select id="gcNewCodePlanSelect" style="background:#13203b;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:9px;padding:6px 10px;font-size:0.82rem;">
               <option value="trial_7">تجربة 7 أيام</option>
+
               <option value="monthly">شهري (30 يوم)</option>
               <option value="annual">سنوي (365 يوم)</option>
             </select>
@@ -4901,7 +4908,7 @@
         else if (action === 'switch') {
           const saas = ENGINE.loadSaasState();
           const sub = saas.subscribers.find((x) => x.id === subId);
-        if (sub) setActiveTenantSession(sub);
+          if (sub) setActiveTenantSession(sub);
         }
         mountSubscribersPanelIntoSovereignty();
       });
@@ -4930,12 +4937,15 @@
   };
 })(window, document);
 </script>
+
 <script>
+
 (function (window, document) {
   'use strict';
 
   const ENGINE = window.GC_SAAS_ENGINE;
   const TENANT_ADMIN = window.GC_SAAS_TENANT_ADMIN;
+
   if (!ENGINE) return;
 
   function applyActivityLabelsAndTabs(activityObj) {
@@ -4943,11 +4953,9 @@
 
     try {
       const textMap = [];
-
       if (activityObj.posLabelAr) {
         textMap.push({ from: /POS|نقاط البيع/g, to: activityObj.posLabelAr });
       }
-
       if (activityObj.salesLabelAr) {
         textMap.push({ from: /QR|المبيعات والفوترة/g, to: activityObj.salesLabelAr });
       }
@@ -4957,10 +4965,13 @@
 
       const tabButtons = Array.from(document.querySelectorAll('#gcSovereignSubscribersPanel button, .gc-tab-btn'));
       tabButtons.forEach((el) => {
-        if (el.closest('#gcSovereignSubscribersPanel')) return;
+        if (el.closest('#gcSovereignSubscribersPanel')) {
+          return;
+        }
         const originalText = (el.textContent || '').trim();
-
-        if (!originalText) return;
+        if (!originalText) {
+          return;
+        }
 
         let nextText = originalText;
         textMap.forEach((rule) => {
@@ -4968,6 +4979,7 @@
         });
 
         if (nextText !== originalText) {
+ 
           el.textContent = nextText;
         }
       });
@@ -4996,9 +5008,11 @@
         settings: ['الإعدادات', 'settings'],
         reports: ['التقارير', 'reports']
       };
-  
+
+
       if (Array.isArray(activityObj.tabs) && activityObj.tabs.length > 0 && activityObj.id !== 'general') {
         const allowedSet = new Set(activityObj.tabs);
+
         tabButtons.forEach((btn) => {
           if (btn.closest('#gcSovereignSubscribersPanel') || btn.closest('.gc-modal-card')) return;
           if (btn.id === 'gcOpen120ActivitiesBtn') return;
@@ -5039,6 +5053,7 @@
     if (!selectEl || !selectEl.parentElement) return;
 
     const badge = document.createElement('span');
+
     badge.id = 'gcActiveBusinessBadge';
     badge.style.cssText = 'display:inline-flex;align-items:center;padding:4px 10px;margin:4px;border-radius:999px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.4);color:#6ee7b7;font-size:0.8rem;font-weight:700;';
 
