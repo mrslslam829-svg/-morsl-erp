@@ -4007,34 +4007,35 @@
 
 
     function loadSaasState() {
-      try {
-        const parsed = {};
-        return {
-          subscribers: [
-            {
-              id: 'SUB-1002',
-              orgName: 'صيدلية الشفاء التخصصية',
-              ownerName: 'د. سارة الحمادي',
-              phone: '739876543',
-              currency: 'SAR',
-              activityId: 'pharmacy',
-              activityName: 'صيدلية',
-              plan: 'شهري (Monthly)',
-              status: 'نشط',
-              activationCode: 'GC-PHM-2026-5120',
-              expiresAt: '2027-01-06',
-              createdAt: '2026-12-02'
-            }
-          ],
-          activationCodes: Array.isArray(parsed.activationCodes) ? parsed.activationCodes : [
-            { code: 'GC-TRIAL-2026', plan: 'تجربة مجانية 7 أيام', days: 7, used: false },
-            { code: 'GC-VIP-2026', plan: 'سنوي (Annual)', days: 365, used: false }
-          ]
-        };
-      } catch (_) {
-        return { subscribers: [], activationCodes: [] };
-      }
-    }
+  try {
+    const parsed = {};
+    return {
+      subscribers: [
+        {
+          id: 'SUB-1002',
+          orgName: 'صيدلية الشفاء التخصصية',
+          ownerName: 'د. سارة الحمادي',
+          phone: '739876543',
+          currency: 'SAR',
+          activityId: 'pharmacy',
+          activityName: 'صيدلية',
+          plan: 'شهري (Monthly)',
+          status: 'نشط',
+          activationCode: 'GC-PHM-2026-5120',
+          expiresAt: '2027-01-06',
+          createdAt: '2026-12-02'
+        }
+      ],
+      activationCodes: Array.isArray(parsed.activationCodes) ? parsed.activationCodes : [
+        { code: 'GC-TRIAL-2026', plan: 'مجانية 7 أيام' },
+        { code: 'GC-VIP-2026', plan: 'سنوي (Annual)' }
+      ]
+    };
+  } catch (_) {
+    return { subscribers: [], activationCodes: [] };
+  }
+}
+
 
   function saveSaasState(saasObj) {
     try {
