@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -427,49 +427,51 @@
     };
 
     const t = (ar, en) => (ctrlState.lang === 'en' ? en : ar);
-function getActiveBusinessModeObj() {
-  const modes = typeof BUSINESS_MODES === 'object' && BUSINESS_MODES ? BUSINESS_MODES : {};
-  const current = typeof ctrlState === 'object' && ctrlState ? ctrlState.businessMode : null;
-  if (current && typeof current === 'object') return current;
-  return modes[current] || modes.general || null;
-}
+    function getActiveBusinessModeObj() {
+      const modes = typeof BUSINESS_MODES === 'object' && BUSINESS_MODES ? BUSINESS_MODES : {};
+      const current = typeof ctrlState === 'object' && ctrlState ? ctrlState.businessMode : null;
+      if (current && typeof current === 'object') return current;
+      return modes[current] || modes.general || null;
+    }
 
-function getVisibleTabs() {
-  const modes = typeof BUSINESS_MODES === 'object' && BUSINESS_MODES ? BUSINESS_MODES : {};
-  const modeObj = getActiveBusinessModeObj() || {};
-  const fallbackTabs = (modes.general && Array.isArray(modes.general.tabs)) ? modes.general.tabs : [];
-  const allowedIds = Array.isArray(modeObj.tabs) ? modeObj.tabs : fallbackTabs;
-  const labels = (modeObj && typeof modeObj.labels === 'object' && modeObj.labels) ? modeObj.labels : {};
+    function getVisibleTabs() {
+      const modes = typeof BUSINESS_MODES === 'object' && BUSINESS_MODES ? BUSINESS_MODES : {};
+      const modeObj = getActiveBusinessModeObj() || {};
+      const fallbackTabs = (modes.general && Array.isArray(modes.general.tabs)) ? modes.general.tabs : [];
+      const allowedIds = Array.isArray(modeObj.tabs) ? modeObj.tabs : fallbackTabs;
+      const labels = (modeObj && typeof modeObj.labels === 'object' && modeObj.labels) ? modeObj.labels : {};
 
-  return (Array.isArray(ALL_TABS) ? ALL_TABS : [])
-    .filter((tab) => allowedIds.includes(tab.id))
-    .map((tab) => {
-      const customLabel = labels[tab.id];
-      return {
-        id: tab.id,
-        ar: (customLabel && customLabel.ar) || tab.ar,
-        en: (customLabel && customLabel.en) || tab.en
-      };
-    });
-}
+      return (Array.isArray(ALL_TABS) ? ALL_TABS : [])
+        .filter((tab) => allowedIds.includes(tab.id))
+        .map((tab) => {
+          const customLabel = labels[tab.id];
+          return {
+            id: tab.id,
+            ar: (customLabel && customLabel.ar) || tab.ar,
+            en: (customLabel && customLabel.en) || tab.en
+          };
+        });
+    }
 
-function applyBusinessMode(modeId) {
-  const modes = typeof BUSINESS_MODES === 'object' && BUSINESS_MODES ? BUSINESS_MODES : {};
-  const targetMode = modes[modeId] || modes.general || null;
-  if (!targetMode || typeof ctrlState !== 'object' || !ctrlState) return;
+    function applyBusinessMode(modeId) {
+      const modes = typeof BUSINESS_MODES === 'object' && BUSINESS_MODES ? BUSINESS_MODES : {};
+      const targetMode = modes[modeId] || modes.general || null;
+      if (!targetMode || typeof ctrlState !== 'object' || !ctrlState) return;
 
-  ctrlState.businessMode = targetMode;
-  const visibleTabs = getVisibleTabs();
-  if (typeof activeTab !== 'undefined' && !visibleTabs.some((x) => x.id === activeTab)) {
-    activeTab = visibleTabs[0] ? visibleTabs[0].id : 'control';
-  }
-  if (typeof saveAll === 'function') saveAll();
-  if (typeof buildShell === 'function') buildShell();
-  if (typeof renderTab === 'function') renderTab();
-  const modeObj = getActiveBusinessModeObj();
-  if (typeof addLog === 'function' && typeof t === 'function' && modeObj) {
-    addLog(t(`تم تكييف النظام على نشاط: ${modeObj.ar || modeId}`, `System adapted to mode: ${modeObj.en || modeId}`));
-  }
+      ctrlState.businessMode = targetMode.id;
+      const visibleTabs = getVisibleTabs();
+      if (typeof activeTab !== 'undefined' && !visibleTabs.some((x) => x.id === activeTab)) {
+        activeTab = visibleTabs[0] ? visibleTabs[0].id : 'control';
+      }
+      if (typeof saveAll === 'function') saveAll();
+      if (typeof buildShell === 'function') buildShell();
+      if (typeof renderTab === 'function') renderTab();
+      const modeObj = getActiveBusinessModeObj();
+      if (typeof addLog === 'function' && typeof t === 'function' && modeObj) {
+        addLog(t(`تم تكييف النظام على نشاط: ${modeObj.ar || modeId}`, `System adapted to mode: ${modeObj.en || modeId}`));
+      }
+    }
+
     function isOwnerOrCfoSession() {
       if (sovereignModeActive || ghostTenant) return true;
       if (ctrlState.currentRole === 'CFO') return true;
@@ -1032,7 +1034,6 @@ function applyBusinessMode(modeId) {
       const availableQty = parseFloat(matchedItem.qty) || 0;
       const requestedQty = parseFloat(obj.qty);
       const qtyToSell = (!Number.isNaN(requestedQty) && requestedQty > 0) ? requestedQty : 1;
-
       if (availableQty < qtyToSell) {
         return {
           ok: false,
@@ -1199,7 +1200,7 @@ function applyBusinessMode(modeId) {
           if (obj.businessMode && BUSINESS_MODES[obj.businessMode]) ctrlState.businessMode = obj.businessMode;
           executedNotes.push(t('تم تحديث إعدادات النظام.', 'Updated system settings.'));
         } catch (_) {}
-        cleanText = cleanText.replace(setSetMatch[0], '').trim();
+              cleanText = cleanText.replace(setSetMatch[0], '').trim();
       }
 
       const tblMatch = cleanText.match(/\[LIVE_TABLE:(\{[\s\S]*?\})\]/);
@@ -1230,9 +1231,9 @@ function applyBusinessMode(modeId) {
       version: '1.0',
       pulse() {
         const d = getDb();
-        const salesSum = d.sales.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-        const purchSum = d.purchases.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
-        const alerts = getInventoryAlerts(d.items);
+        const salesSum = (d.sales || []).reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+        const purchSum = (d.purchases || []).reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+        const alerts = getInventoryAlerts(d.items || []);
         return {
           org: ctrlState.orgName,
           currency: ctrlState.defaultCurrency,
@@ -1240,7 +1241,7 @@ function applyBusinessMode(modeId) {
           purchSum,
           netCashFlow: salesSum - purchSum,
           alertsCount: alerts.length,
-          queuedSync: syncQueue.filter((q) => !q.synced).length
+          queuedSync: (syncQueue || []).filter((q) => !q.synced).length
         };
       },
       runSnapshotWidget() {
@@ -1260,7 +1261,9 @@ function applyBusinessMode(modeId) {
         return widget.text;
       }
     };
-    window.GC_KAN = GC_KAN;
+    if (typeof window !== 'undefined') {
+      window.GC_KAN = GC_KAN;
+    }
 
     function isSovereignOrLeadershipQuery(rawQuery = '') {
       const q = String(rawQuery || '').trim();
@@ -1994,7 +1997,7 @@ function applyBusinessMode(modeId) {
 
     function renderCurrencyManagerCard(rootEl) {
       if (!rootEl) return;
-      const curList = getCurrencyList();
+        const curList = getCurrencyList();
       const baseCur = ctrlState.defaultCurrency || 'YER';
       const baseRate = parseFloat(ctrlState.rates?.[baseCur]) || 1;
             rootEl.innerHTML = `
@@ -2089,14 +2092,16 @@ function applyBusinessMode(modeId) {
         applyAccountingSide(crAcc, 0, amt);
         const activeU = getActiveUser();
         if (activeU) activeU.invoicesCount = (activeU.invoicesCount || 0) + 1;
-        appendImmutableAudit('POST_JOURNAL', 'journal_entries', journalObj.id, { drBalance: beforeDr, crBalance: beforeCr }, { drBalance: drAcc?.balance, crBalance: crAcc?.balance, amount: amt });
+                appendImmutableAudit('POST_JOURNAL', 'journal_entries', journalObj.id, { drBalance: beforeDr, crBalance: beforeCr }, { drBalance: drAcc?.balance, crBalance: crAcc?.balance, amount: amt });
         syncQueue.push({ opId: 'OP-' + uniqueSuffix, nodeId: DEVICE_NODE_ID, kind, record, journalObj, queuedAt: new Date().toISOString(), synced: false });
         saveAll();
         dispatchGcEvent('gc:state-changed', { kind, record, journalObj });
         return journalObj;
       }
     };
-    window.GC_UNIFIED_BRIDGE = GC_UNIFIED_BRIDGE;
+    if (typeof window !== 'undefined') {
+      window.GC_UNIFIED_BRIDGE = GC_UNIFIED_BRIDGE;
+    }
 
     function recordDeepMemory(eventTitle, payloadObj) {
       const entry = {
@@ -2988,7 +2993,7 @@ function applyBusinessMode(modeId) {
 
       const mainBox = body.querySelector('#sov-main-content');
       mainBox.innerHTML = `
-        <div class="gc-win">
+          <div class="gc-win">
           <div class="gc-wtitle sovereign"><span>👑 ${t('غرفة القيادة السيادية', 'Sovereign Command Center')}</span><span>${tenantsList.length} Tenants</span></div>
           <div class="gc-kpi-grid">
             <div class="gc-kpi"><span>${t('إيرادات الاشتراكات', 'Subscription Revenue')}</span><strong>$${totalRev.toLocaleString()}</strong></div>
@@ -3492,12 +3497,18 @@ function applyBusinessMode(modeId) {
         if (!name || value <= 0) return;
         const code = 'AST-' + (d.assets.length + 1);
         d.assets.push({ code, name, value, method: 'القسط الثابت', status: 'مُرحّل' });
-        GC_UNIFIED_BRIDGE.postTransaction('asset', { id: code, docNo: code, partyName: name, total: value }, [{ acc: '1104 - المخزون', debit: value, credit: 0 }, { acc: '1102 - البنك / الحساب الجاري', debit: 0, credit: value }]);
+          GC_UNIFIED_BRIDGE.postTransaction('asset', { id: code, docNo: code, partyName: name, total: value }, [{ acc: '1104 - المخزون', debit: value, credit: 0 }, { acc: '1102 - البنك / الحساب الجاري', debit: 0, credit: value }]);
         saveAll(); renderTab();
       });
       body.querySelector('#b-reconcile')?.addEventListener('click', () => {
         if (!enforceSupremeGuards('Bank Recon').ok) return;
-              body.querySelector('#b-imp-bank')?.addEventListener('click', () => openExcelImport('bank'));
+        let matchedCount = 0;
+        (d.bankLines || []).forEach((bl) => { if (!bl.matched) { bl.matched = true; matchedCount++; } });
+        saveAll();
+        addLog(t(`تمت مطابقة (${matchedCount}) حركة بنكية.`, `Reconciled ${matchedCount} bank line(s).`), 'ok');
+        renderTab();
+      });
+      body.querySelector('#b-imp-bank')?.addEventListener('click', () => openExcelImport('bank'));
     }
 
     function renderPortalsTab(body) {
@@ -3797,7 +3808,6 @@ function applyBusinessMode(modeId) {
         }
       });
       body.querySelector('#gc-ai-cmd-voice')?.addEventListener('click', (e) => {
-           body.querySelector('#gc-ai-cmd-voice')?.addEventListener('click', (e) => {
         triggerVoiceForCommand(cmdInp, e.currentTarget, (txt, audioAttachment) => handleAiCommandQuery(txt, audioAttachment));
       });
       body.querySelector('#gc-ai-speak')?.addEventListener('click', () => {
@@ -3898,351 +3908,105 @@ function applyBusinessMode(modeId) {
       `;
 
       applyThemeAndLanguage();
-if (clockIntervalId) clearInterval(clockIntervalId);
-clockIntervalId = setInterval(() => {
-  const clk = document.getElementById('gc-live-clock');
-  if (clk) clk.textContent = formatLiveDateTime();
-}, 1000);
+      if (clockIntervalId) clearInterval(clockIntervalId);
+      clockIntervalId = setInterval(() => {
+        const clk = document.getElementById('gc-live-clock');
+        if (clk) clk.textContent = formatLiveDateTime();
+      }, 1000);
 
-shell.querySelector('#gc-biz-mode-sel')?.addEventListener('change', (e) => {
-  applyBusinessMode(e.target.value);
-});
-
-shell.querySelector('#gc-brand-trigger')?.addEventListener('click', () => {
-  if (!isOwnerOrCfoSession()) return;
-  secretTapCount++;
-  if (secretTapTimer) clearTimeout(secretTapTimer);
-  secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1600);
-  if (secretTapCount >= 5) {
-    secretTapCount = 0;
-    switchToTab('sovereign');
-  }
-});
-shell.querySelector('#gc-lang-btn')?.addEventListener('click', () => { ctrlState.lang = ctrlState.lang === 'en' ? 'ar' : 'en'; saveAll(); buildShell(); renderTab(); });
-shell.querySelector('#gc-theme-btn')?.addEventListener('click', () => { ctrlState.theme = ctrlState.theme === 'glass-dark' ? 'glass-light' : 'glass-dark'; saveAll(); applyThemeAndLanguage(); });
-shell.querySelectorAll('#gc-tabs .gc-tab').forEach((btn) => btn.addEventListener('click', () => switchToTab(btn.dataset.id)));
-}
-
-function bootNow() {
-  if (isBooted) return;
-  isBooted = true;
-  loadAll();
-  runSelfHealingEngine(true);
-  buildShell();
-  renderTab();
-  updateHeaderStats();
-  addLog(t('تم تشغيل الحاسوب العالمي بنجاح.', 'Global Computer booted successfully.'), 'ok');
-
-  const visInp = document.getElementById('gc-vision-file-input');
-  if (visInp && !visInp.dataset.bound) {
-    visInp.dataset.bound = '1';
-    visInp.addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
-      if (files.length > 1 || visionTargetDocType === 'batch') await processBatchVisionFiles(files);
-      else {
-        const ocr = await extractOcrFromImageFile(files[0]);
-        if (ocr.amount > 0) {
-          if (!docState.lines.length) docState.lines = [{ sku: 'ITM-001', barcode: '628100000001', name: 'دقيق أبيض', unit: 'كيس', qty: 1, price: ocr.amount }];
-          else docState.lines[0].price = ocr.amount;
-          saveAll();
-          renderTab();
-        }
-      }
-    });
-  }
-
-  const xlsInp = document.getElementById('gc-excel-import-input');
-  if (xlsInp && !xlsInp.dataset.bound) {
-    xlsInp.dataset.bound = '1';
-    xlsInp.addEventListener('change', async (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (f) await handleExcelImportFile(f);
-    });
-  }
-
-  window.addEventListener('online', () => { updateHeaderStats(); syncNow(); });
-  window.addEventListener('offline', () => updateHeaderStats());
-}
-
-window.GC_SOVEREIGN_SUITE = {
-  boot: bootNow,
-  switchToTab,
-  applyBusinessMode,
-  postInvoice: (isPos = false) => postCurrentInvoice(document.getElementById('gc-body') || document.body, isPos),
-  syncNow,
-  runAutopilot: runFullBusinessAutopilot,
-  runSelfHeal: () => runSelfHealingEngine(false),
-  askAi: handleAiCommandQuery,
-  kan: typeof GC_KAN !== 'undefined' ? GC_KAN : null
-};
-
-if (document.readyState === 'complete' || document.readyState === 'interactive') {
-  setTimeout(bootNow, 300);
-} else {
-  document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(bootNow, 300);
-  });
-}
-
-window.addEventListener('online', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
-window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'function') updateNetworkStatus(); });
-})();
-</script>
-<script>
-(function () {
-  function gcForceHideSplashAndBoot() {
-    try {
-      if (window.GC_SOVEREIGN_SUITE && typeof window.GC_SOVEREIGN_SUITE.boot === 'function') {
-        window.GC_SOVEREIGN_SUITE.boot();
-      }
-    } catch (err) {
-      console.error('[GC Boot Guard]', err);
-    }
-    try {
-      var shell = document.getElementById('gc-app-shell');
-      if (shell && shell.children.length === 0 && window.GC_SOVEREIGN_SUITE) {
-        window.GC_SOVEREIGN_SUITE.boot();
-      }
-    } catch (_) {}
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', gcForceHideSplashAndBoot, { once: true });
-  } else {
-    gcForceHideSplashAndBoot();
-  }
-  window.addEventListener('load', function () {
-    gcForceHideSplashAndBoot();
-    setTimeout(gcForceHideSplashAndBoot, 250);
-    setTimeout(gcForceHideSplashAndBoot, 1000);
-  }, { once: true });
-})();
-</script>
-</body>
-</html>
-<!-- ==================== الجزء 1 من 4: مكتبة +120 نشاطاً + مولّد AI + بوابة SaaS ==================== -->
-<script>
-(function (window, document) {
-  'use strict';
-
-  const SAAS_STORAGE_KEY = 'gc_saas_platform_v1';
-  const CUSTOM_MODES_KEY = 'gc_ai_custom_business_modes_v1';
-  const ONBOARDING_DONE_KEY = 'gc_onboarding_completed_v1';
-
-  const SECTORS_120_CATALOG = [
-    {
-      id: 'retail',
-      ar: 'التجارة والتجزئة',
-      en: 'Retail & Trade',
-      activities: [
-        { id: 'supermarket', ar: 'سوبرماركت', en: 'Supermarket', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير السوبرماركت POS', salesLabelAr: 'فواتير السوبرماركت', invLabelAr: 'الأصناف والباركود والصلاحية', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'support', 'settings'] },
-        { id: 'hypermarket', ar: 'هايبرماركت ومراكز تسوق', en: 'Hypermarket', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الهايبر POS', salesLabelAr: 'فواتير التجزئة', invLabelAr: 'الأقسام والباركود والمخزون', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'costcenters', 'reports', 'support', 'settings'] },
-        { id: 'grocery_mini', ar: 'بقالة / تموينات', en: 'Mini Market / Grocery', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير التموينات POS', salesLabelAr: 'فواتير البقالة', invLabelAr: 'مخزون التموينات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'wholesale', ar: 'تجارة الجملة والتوزيع', en: 'Wholesale & Distribution', partyAr: 'العميل / التاجر', partyEn: 'Wholesale Client', salesLabelAr: 'فواتير الجملة', invLabelAr: 'مخزون الجملة والكميات', tabs: ['control', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'gl', 'reports', 'settings'] },
-        { id: 'clothing_apparel', ar: 'ملابس وأزياء جاهزة', en: 'Apparel & Fashion', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الأزياء POS', salesLabelAr: 'فواتير المبيعات', invLabelAr: 'الموديلات والمقاسات والمخزون', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'footwear_bags', ar: 'أحذية وحقائب وإكسسوارات', en: 'Footwear & Bags', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الأحذية والحقائب', salesLabelAr: 'فواتير المبيعات', invLabelAr: 'مخزون الأحذية والحقائب', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'perfumes_oud', ar: 'عطور وبخور ومستحضرات تجميل', en: 'Perfumes & Cosmetics', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير العطور POS', salesLabelAr: 'فواتير العطور', invLabelAr: 'مخزون العطور والتركيبات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'furniture_home', ar: 'أثاث ومفروشات منزلية', en: 'Furniture & Home Decor', partyAr: 'العميل', partyEn: 'Customer', salesLabelAr: 'فواتير الأثاث', invLabelAr: 'مخزون الأثاث والمستودعات', tabs: ['control', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'costcenters', 'reports', 'settings'] },
-        { id: 'bookstore_stationery', ar: 'مكتبات وقرطاسية وأدوات مكتبية', en: 'Bookstore & Stationery', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المكتبة POS', salesLabelAr: 'فواتير المكتبة', invLabelAr: 'الكتب والقرطاسية', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'toys_gifts', ar: 'ألعاب وهدايا وتحف', en: 'Toys & Gifts', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الهدايا POS', salesLabelAr: 'فواتير الهدايا', invLabelAr: 'مخزون الألعاب والهدايا', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] }
-      ]
-    },
-    {
-      id: 'health',
-      ar: 'الصحة والصيدلة',
-      en: 'Healthcare & Pharmacy',
-      activities: [
-        { id: 'pharmacy', ar: 'صيدلية', en: 'Pharmacy', partyAr: 'المريض / العميل', partyEn: 'Patient / Customer', posLabelAr: 'نقطة صرف الأدوية POS', salesLabelAr: 'فواتير الصيدلية', invLabelAr: 'الأدوية والتشغيلات FEFO', tabs: ['control', 'pos', 'sales', 'purchases', 'returns', 'inventory', 'vouchers', 'reports', 'support', 'settings'] },
-        { id: 'clinic', ar: 'مستشفى / عيادة طبية', en: 'Hospital / Clinic', partyAr: 'المريض', partyEn: 'Patient', salesLabelAr: 'فواتير الكشوفات والخدمات الطبية', invLabelAr: 'المستلزمات الطبية والمخزون', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'support', 'settings'] },
-        { id: 'dental_clinic', ar: 'عيادة أسنان وتركيبات', en: 'Dental Clinic', partyAr: 'المريض', partyEn: 'Patient', salesLabelAr: 'فواتير علاج الأسنان', invLabelAr: 'مواد ومستلزمات الأسنان', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] },
-        { id: 'medical_lab', ar: 'مختبر تحاليل طبية', en: 'Medical Laboratory', partyAr: 'المريض', partyEn: 'Patient', salesLabelAr: 'فواتير التحاليل الطبية', invLabelAr: 'كواشف ومستلزمات المختبر', tabs: ['control', 'sales', 'vouchers', 'inventory', 'reports', 'settings'] },
-        { id: 'optics_center', ar: 'مركز بصريات ونظارات', en: 'Optics & Eyewear', partyAr: 'العميل / المريض', partyEn: 'Customer / Patient', posLabelAr: 'كاشير البصريات POS', salesLabelAr: 'فواتير النظارات والعدسات', invLabelAr: 'الإطارات والعدسات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'physio_rehab', ar: 'علاج طبيعي وتأهيل', en: 'Physiotherapy & Rehab', partyAr: 'المريض', partyEn: 'Patient', salesLabelAr: 'فواتير الجلسات العلاجية', invLabelAr: 'أجهزة ومستلزمات التأهيل', tabs: ['control', 'sales', 'vouchers', 'payroll', 'reports', 'settings'] },
-        { id: 'vet_clinic', ar: 'عيادة وصيدلية بيطرية', en: 'Veterinary Clinic & Pharmacy', partyAr: 'المربي / المريض', partyEn: 'Owner / Patient', salesLabelAr: 'فواتير الخدمات والأدوية البيطرية', invLabelAr: 'الأدوية البيطرية والمخزون', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'medical_supplies', ar: 'توريد أجهزة ومستلزمات طبية', en: 'Medical Equipment Supply', partyAr: 'العميل الطبي', partyEn: 'Medical Client', salesLabelAr: 'فواتير التوريد الطبي', invLabelAr: 'الأجهزة والمستلزمات الطبية', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'gl', 'reports', 'settings'] },
-        { id: 'home_nursing', ar: 'رعاية صحية منزلية', en: 'Home Healthcare', partyAr: 'المريض', partyEn: 'Patient', salesLabelAr: 'فواتير الرعاية المنزلية', invLabelAr: 'مستلزمات الرعاية المنزلية', tabs: ['control', 'sales', 'vouchers', 'payroll', 'reports', 'settings'] },
-        { id: 'derma_cosmetic_clinic', ar: 'عيادة جلدية وتجميل طبي', en: 'Dermatology & Aesthetic Clinic', partyAr: 'المريض / العميل', partyEn: 'Patient / Client', salesLabelAr: 'فواتير الجلسات والإجراءات', invLabelAr: 'المواد الطبية والتجميلية', tabs: ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'] }
-      ]
-    },
-    {
-      id: 'food',
-      ar: 'المطاعم والكافيهات',
-      en: 'Restaurants & Cafes',
-      activities: [
-        { id: 'restaurant', ar: 'مطعم', en: 'Restaurant', partyAr: 'العميل / الطاولة', partyEn: 'Customer / Table', posLabelAr: 'كاشير المطعم والطلبات POS', salesLabelAr: 'فواتير المطعم', invLabelAr: 'المواد الغذائية والمطبخ', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'support', 'settings'] },
-        { id: 'cafe_coffee', ar: 'مقهى / كافيه ومشروبات', en: 'Cafe & Coffee Shop', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الكافيه POS', salesLabelAr: 'فواتير الكافيه', invLabelAr: 'البن والمشروبات والمستلزمات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'bakery_pastry', ar: 'مخبز وحلويات ومعجنات', en: 'Bakery & Pastry', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المخبز والحلويات POS', salesLabelAr: 'فواتير المخبز والحلويات', invLabelAr: 'الدقيق والمواد الخام والحلويات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] },
-        { id: 'fast_food', ar: 'وجبات سريعة وساندويتشات', en: 'Fast Food', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الوجبات السريعة POS', salesLabelAr: 'فواتير الطلبات', invLabelAr: 'مخزون الوجبات والتغليف', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'catering_events', ar: 'تموين مناسبات وولائم (Catering)', en: 'Catering & Events', partyAr: 'العميل / الجهة', partyEn: 'Client / Event', salesLabelAr: 'فواتير وعقود التموين', invLabelAr: 'مخزون التموين والمعدات', tabs: ['control', 'sales', 'purchases', 'inventory', 'vouchers', 'costcenters', 'reports', 'settings'] },
-        { id: 'juice_icecream', ar: 'عصائر طبيعية وآيس كريم', en: 'Juice & Ice Cream', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير العصائر والآيس كريم POS', salesLabelAr: 'فواتير المبيعات', invLabelAr: 'الفواكه والمواد الخام', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'roastery_nuts', ar: 'محمصة بن ومكسرات وتسالي', en: 'Roastery & Nuts', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المحمصة POS', salesLabelAr: 'فواتير المحمصة', invLabelAr: 'البن والمكسرات والتحميص', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'manufacturing', 'reports', 'settings'] },
-        { id: 'cloud_kitchen', ar: 'مطبخ سحابي وتوصيل', en: 'Cloud Kitchen', partyAr: 'العميل / تطبيق التوصيل', partyEn: 'Customer / App', posLabelAr: 'نقطة طلبات المطبخ السحابي', salesLabelAr: 'فواتير الطلبات والتوصيل', invLabelAr: 'مخزون المطبخ السحابي', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'grills_bbq', ar: 'مشويات ومطاعم شعبية', en: 'Grills & Traditional Kitchen', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير المشويات POS', salesLabelAr: 'فواتير المطعم الشعبي', invLabelAr: 'اللحوم والتوابل والمخزون', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'food_truck', ar: 'عربة طعام متنقلة (Food Truck)', en: 'Food Truck', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير عربة الطعام POS', salesLabelAr: 'فواتير المبيعات اليومية', invLabelAr: 'مخزون العربة', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] }
-      ]
-    },
-    {
-      id: 'construction',
-      ar: 'المقاولات والعقارات',
-      en: 'Construction & Real Estate',
-      activities: [
-        { id: 'contracting', ar: 'مقاولات عامة وإنشاءات', en: 'General Contracting', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'مستخلصات وفواتير المشاريع', invLabelAr: 'مواد البناء والمعدات', tabs: ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'inventory', 'payroll', 'assets', 'gl', 'reports', 'support', 'settings'] },
-        { id: 'finishing_decor', ar: 'تشطيبات وديكور وتصميم داخلي', en: 'Finishing & Interior Design', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير ومستخلصات التشطيب', invLabelAr: 'مواد التشطيب والديكور', tabs: ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'inventory', 'reports', 'settings'] },
-        { id: 'building_materials', ar: 'مواد بناء وحديد وأسمنت', en: 'Building Materials', partyAr: 'العميل / المقاول', partyEn: 'Client / Contractor', salesLabelAr: 'فواتير مواد البناء', invLabelAr: 'مخزون مواد البناء والحديد', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'settings'] },
-        { id: 'real_estate_dev', ar: 'تطوير عقاري وبيع وحدات', en: 'Real Estate Development', partyAr: 'المشتري / المستثمر', partyEn: 'Buyer / Investor', salesLabelAr: 'عقود وفواتير الوحدات العقارية', invLabelAr: 'الوحدات والمشاريع العقارية', tabs: ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'assets', 'gl', 'reports', 'settings'] },
-        { id: 'property_mgmt', ar: 'إدارة أملاك وإيجارات     
-      id: 'services',
-      ar: 'الخدمات والأعمال',
-      en: 'Services & Business',
-      activities: [
-        { id: 'general', ar: 'نشاط عام وإدارة أعمال', en: 'General Business', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'نقاط البيع POS', salesLabelAr: 'المبيعات والفوترة QR', invLabelAr: 'المخزون الذكي وExcel', tabs: ['control', 'batchvision', 'pos', 'sales', 'purchases', 'returns', 'vouchers', 'inventory', 'timemachine', 'gl', 'coa', 'costcenters', 'payroll', 'manufacturing', 'assets', 'portals', 'advisor', 'support', 'saas', 'memory', 'settings', 'reports'] },
-        { id: 'accounting_firm', ar: 'مكتب محاسبة ومراجعة وتدقيق', en: 'Accounting & Audit Firm', partyAr: 'العميل / المنشأة', partyEn: 'Client / Company', salesLabelAr: 'فواتير الخدمات المحاسبية', invLabelAr: 'المستلزمات المكتبية', tabs: ['control', 'sales', 'vouchers', 'costcenters', 'payroll', 'gl', 'reports', 'settings'] },
-        { id: 'law_firm', ar: 'مكتب محاماة واستشارات قانونية', en: 'Law Firm & Legal Advisory', partyAr: 'الموكل / العميل', partyEn: 'Client', salesLabelAr: 'فواتير الأتعاب القانونية', invLabelAr: 'ملفات ولوازم المكتب', tabs: ['control', 'sales', 'vouchers', 'costcenters', 'payroll', 'reports', 'settings'] },
-        { id: 'marketing_agency', ar: 'وكالة تسويق وإعلام وإنتاج رقمي', en: 'Marketing & Media Agency', partyAr: 'العميل / العلامة', partyEn: 'Client / Brand', salesLabelAr: 'فواتير الحملات والخدمات الإعلامية', invLabelAr: 'معدات ولوازم الإنتاج', tabs: ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'payroll', 'reports', 'settings'] },
-        { id: 'software_it_agency', ar: 'شركة برمجيات وتقنية معلومات', en: 'Software & IT Company', partyAr: 'العميل / المشروع', partyEn: 'Client / Project', salesLabelAr: 'فواتير المشاريع والخدمات التقنية', invLabelAr: 'الأجهزة والتراخيص التقنية', tabs: ['control', 'sales', 'vouchers', 'costcenters', 'payroll', 'saas', 'reports', 'settings'] },
-        { id: 'print_copy_center', ar: 'مركز تصوير وخدمات طلابية ومكتبية', en: 'Copy & Business Service Center', partyAr: 'العميل', partyEn: 'Customer', posLabelAr: 'كاشير الخدمات والطباعة POS', salesLabelAr: 'فواتير الطباعة والخدمات', invLabelAr: 'الورق والأحبار والمستلزمات', tabs: ['control', 'pos', 'sales', 'purchases', 'inventory', 'reports', 'settings'] },
-        { id: 'cleaning_services', ar: 'شركة نظافة وخدمات بيئية', en: 'Cleaning & Janitorial Services', partyAr: 'العميل / المنشأة', partyEn: 'Client / Facility', salesLabelAr: 'فواتير عقود وخدمات النظافة', invLabelAr: 'مواد ومعدات النظافة', tabs: ['control', 'sales', 'purchases', 'inventory', 'payroll', 'costcenters', 'reports', 'settings'] },
-        { id: 'security_guards', ar: 'شركة حراسات وأمن خاص', en: 'Security & Guard Services', partyAr: 'العميل / الموقع', partyEn: 'Client / Site', salesLabelAr: 'فواتير عقود الحراسة والأمن', invLabelAr: 'معدات ولوازم الأمن', tabs: ['control', 'sales', 'vouchers', 'payroll', 'costcenters', 'reports', 'settings'] },
-        { id: 'events_weddings', ar: 'تنظيم معارض ومؤتمرات ومناسبات', en: 'Events & Exhibitions', partyAr: 'العميل / الجهة', partyEn: 'Client / Organizer', salesLabelAr: 'فواتير تنظيم الفعاليات والمناسبات', invLabelAr: 'معدات وتجهيزات الفعاليات', tabs: ['control', 'sales', 'purchases', 'inventory', 'costcenters', 'vouchers', 'reports', 'settings'] },
-        { id: 'consulting_hr_mgmt', ar: 'استشارات إدارية وموارد بشرية', en: 'Management & HR Consulting', partyAr: 'العميل / المنشأة', partyEn: 'Client / Organization', salesLabelAr: 'فواتير الاستشارات والخدمات', invLabelAr: 'المواد والنماذج الاستشارية', tabs: ['control', 'sales', 'vouchers', 'costcenters', 'payroll', 'reports', 'settings'] }
-      ]
-    }
-  ];
-
-  function loadCustomAiModes() {
-    try {
-      const raw = localStorage.getItem(CUSTOM_MODES_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
-      return parsed && typeof parsed === 'object' ? parsed : {};
-    } catch (_) {
-      return {};
-    }
-  }
-
-  function saveCustomAiMode(modeObj) {
-    try {
-      const all = loadCustomAiModes();
-      all[modeObj.id] = modeObj;
-      localStorage.setItem(CUSTOM_MODES_KEY, JSON.stringify(all));
-    } catch (_) {}
-  }
-
-  function getAllActivitiesFlat() {
-    const list = [];
-    SECTORS_120_CATALOG.forEach((sec) => {
-      sec.activities.forEach((act) => {
-        list.push(Object.assign({}, act, { sectorId: sec.id, sectorAr: sec.ar, sectorEn: sec.en, isCustomAi: false }));
+      shell.querySelector('#gc-biz-mode-sel')?.addEventListener('change', (e) => {
+        applyBusinessMode(e.target.value);
       });
-    });
-    const customs = loadCustomAiModes();
-    Object.values(customs).forEach((cm) => {
-      list.push(Object.assign({}, cm, { sectorId: 'ai_custom', sectorAr: 'مخصّص بالذكاء الاصطناعي', sectorEn: 'AI Custom', isCustomAi: true }));
-    });
-    return list;
-  }
 
-  function findActivityById(activityId) {
-    return getAllActivitiesFlat().find((a) => a.id === activityId) || null;
-  }
-
-  function buildHeuristicActivityFromName(rawName) {
-    const cleanName = String(rawName || '').trim() || 'مشروع مخصص';
-    const slug = 'ai_' + cleanName.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '_').replace(/^_|_$/g, '').slice(0, 24) + '_' + Date.now().toString().slice(-4);
-    const n = cleanName.toLowerCase();
-    let partyAr = 'العميل';
-    let partyEn = 'Customer';
-    let tabs = ['control', 'pos', 'sales', 'purchases', 'inventory', 'vouchers', 'reports', 'support', 'settings'];
-
-    if (/مريض|عياد|مستشف|صحه|صحة|طبي|اسنان|أسنان|صيدل/.test(n)) {
-      partyAr = 'المريض';
-      partyEn = 'Patient';
-      tabs = ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'support', 'settings'];
-    } else if (/مقاول|مشروع|عقار|بناء|هندس|تشييد/.test(n)) {
-      partyAr = 'العميل / المشروع';
-      partyEn = 'Client / Project';
-      tabs = ['control', 'sales', 'purchases', 'vouchers', 'costcenters', 'inventory', 'payroll', 'assets', 'gl', 'reports', 'settings'];
-    } else if (/مصنع|انتاج|إنتاج|تصنيع|معمل/.test(n)) {
-      partyAr = 'العميل / الموزع';
-      partyEn = 'Client / Distributor';
-      tabs = ['control', 'manufacturing', 'sales', 'purchases', 'inventory', 'costcenters', 'payroll', 'gl', 'reports', 'settings'];
-    } else if (/مدرس|معهد|تدريب|اكاديم|أكاديم|جامع|تعليم/.test(n)) {
-      partyAr = 'الطالب / المتدرب';
-      partyEn = 'Student / Trainee';
-      tabs = ['control', 'sales', 'vouchers', 'inventory', 'payroll', 'reports', 'settings'];
+      shell.querySelector('#gc-brand-trigger')?.addEventListener('click', () => {
+        if (!isOwnerOrCfoSession()) return;
+        secretTapCount++;
+        if (secretTapTimer) clearTimeout(secretTapTimer);
+        secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1600);
+        if (secretTapCount >= 5) {
+          secretTapCount = 0;
+          switchToTab('sovereign');
+        }
+      });
+      shell.querySelector('#gc-lang-btn')?.addEventListener('click', () => { ctrlState.lang = ctrlState.lang === 'en' ? 'ar' : 'en'; saveAll(); buildShell(); renderTab(); });
+      shell.querySelector('#gc-theme-btn')?.addEventListener('click', () => { ctrlState.theme = ctrlState.theme === 'glass-dark' ? 'glass-light' : 'glass-dark'; saveAll(); applyThemeAndLanguage(); });
+      shell.querySelectorAll('#gc-tabs .gc-tab').forEach((btn) => btn.addEventListener('click', () => switchToTab(btn.dataset.id)));
     }
 
-    return {
-      id: slug,
-      ar: cleanName,
-      en: cleanName,
-      partyAr,
-      partyEn,
-      posLabelAr: `كاشير ${cleanName} POS`,
-      salesLabelAr: `فواتير ${cleanName}`,
-      invLabelAr: `مخزون وأصناف ${cleanName}`,
-      tabs,
-      isCustomAi: true,
-      generatedAt: new Date().toISOString()
-    };
-  }
+    function bootNow() {
+      if (isBooted) return;
+      isBooted = true;
+      loadAll();
+      runSelfHealingEngine(true);
+      buildShell();
+      renderTab();
+      updateHeaderStats();
+      addLog(t('تم تشغيل الحاسوب العالمي بنجاح.', 'Global Computer booted successfully.'), 'ok');
 
-  async function generateCustomBusinessModeWithAI(activityNameText) {
-    const cleanName = String(activityNameText || '').trim();
-    if (!cleanName) return null;
-    const fallbackObj = buildHeuristicActivityFromName(cleanName);
-
-    const suite = window.GC_SOVEREIGN_SUITE;
-    if (suite && typeof suite.askAi === 'function') {
-      try {
-        const prompt = `صمّم إعدادات نظام ERP لنشاط تجاري باسم "${cleanName}". أجب بصيغة JSON فقط بدون أي نص إضافي بالمفاتيح التالية: {"partyAr":"مسمى العميل/المستفيد بالعربية","partyEn":"Customer label in English","posLabelAr":"مسمى نقطة البيع بالعربية","salesLabelAr":"مسمى المبيعات/الفواتير بالعربية","invLabelAr":"مسمى المخزون/الأصناف بالعربية","tabs":["control","sales","purchases","inventory","vouchers","reports","settings"]}`;
-        const askFn = window.__GC_RAW_GEMINI_CALL__;
-        if (typeof askFn === 'function') {
-          const gemRes = await askFn(prompt, `Custom Activity Generator for: ${cleanName}`, false, null);
-          if (gemRes && gemRes.ok && gemRes.text) {
-            const jsonMatch = gemRes.text.match(/\{[\s\S]*\}/);
-            if (jsonMatch) {
-              const parsed = JSON.parse(jsonMatch[0]);
-              if (parsed.partyAr) fallbackObj.partyAr = String(parsed.partyAr).trim();
-              if (parsed.partyEn) fallbackObj.partyEn = String(parsed.partyEn).trim();
-              if (parsed.posLabelAr) fallbackObj.posLabelAr = String(parsed.posLabelAr).trim();
-              if (parsed.salesLabelAr) fallbackObj.salesLabelAr = String(parsed.salesLabelAr).trim();
-              if (parsed.invLabelAr) fallbackObj.invLabelAr = String(parsed.invLabelAr).trim();
-              if (Array.isArray(parsed.tabs) && parsed.tabs.length) {
-                const validTabs = parsed.tabs.map((x) => String(x).trim()).filter(Boolean);
-                if (!validTabs.includes('control')) validTabs.unshift('control');
-                if (!validTabs.includes('settings')) validTabs.push('settings');
-                fallbackObj.tabs = validTabs;
-              }
+      const visInp = document.getElementById('gc-vision-file-input');
+      if (visInp && !visInp.dataset.bound) {
+        visInp.dataset.bound = '1';
+        visInp.addEventListener('change', async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          if (files.length > 1 || visionTargetDocType === 'batch') await processBatchVisionFiles(files);
+          else {
+            const ocr = await extractOcrFromImageFile(files[0]);
+            if (ocr.amount > 0) {
+              if (!docState.lines.length) docState.lines = [{ sku: 'ITM-001', barcode: '628100000001', name: 'دقيق أبيض', unit: 'كيس', qty: 1, price: ocr.amount }];
+              else docState.lines[0].price = ocr.amount;
+              saveAll();
+              renderTab();
             }
           }
-        }
-      } catch (_) {}
+        });
+      }
+
+      const xlsInp = document.getElementById('gc-excel-import-input');
+      if (xlsInp && !xlsInp.dataset.bound) {
+        xlsInp.dataset.bound = '1';
+        xlsInp.addEventListener('change', async (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) await handleExcelImportFile(f);
+        });
+      }
+
+      window.addEventListener('online', () => {
+        if (typeof updateHeaderStats === 'function') updateHeaderStats();
+        if (typeof syncNow === 'function') syncNow();
+        if (typeof updateNetworkStatus === 'function') updateNetworkStatus();
+      });
+
+      window.addEventListener('offline', () => {
+        if (typeof updateHeaderStats === 'function') updateHeaderStats();
+        if (typeof updateNetworkStatus === 'function') updateNetworkStatus();
+      });
+
+      window.GC_SOVEREIGN_SUITE = {
+        boot: bootNow,
+        switchToTab,
+        applyBusinessMode,
+        postInvoice: (isPos = false) => postCurrentInvoice(document.getElementById('gc-body') || document.body, isPos),
+        syncNow,
+        runAutopilot: runFullBusinessAutopilot,
+        runSelfHeal: () => runSelfHealingEngine(false),
+        askAi: handleAiCommandQuery,
+        kan: typeof GC_KAN !== 'undefined' ? GC_KAN : null
+      };
+
+      if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        setTimeout(bootNow, 300);
+      } else {
+        document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(bootNow, 300);
+});
+      }
     }
 
-    saveCustomAiMode(fallbackObj);
-    return fallbackObj;
-  }
-
-  function loadSaasState() {
-    try {
-      const raw = localStorage.getItem(SAAS_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
+        try {
+      const parsed = {};
       return {
-        subscribers: Array.isArray(parsed.subscribers) ? parsed.subscribers : [
-          {
-            id: 'SUB-1001',
-            orgName: 'أسواق البركة الحديثة',
-            ownerName: 'أحمد العزي',
-            phone: '770123456',
-            currency: 'YER',
-            activityId: 'supermarket',
-            activityName: 'سوبرماركت',
-            plan: 'سنوي (Annual)',
-            status: 'نشط',
-            activationCode: 'GC-PRO-2026-8841',
-            expiresAt: '2027-12-06',
-            createdAt: '2026-12-01'
-          },
+        subscribers: [
           {
             id: 'SUB-1002',
             orgName: 'صيدلية الشفاء التخصصية',
@@ -4266,7 +4030,7 @@ window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'f
     } catch (_) {
       return { subscribers: [], activationCodes: [] };
     }
-  }
+
 
   function saveSaasState(saasObj) {
     try {
@@ -4338,6 +4102,7 @@ window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'f
         overflow-y: auto;
         background: #0d1629;
         color: #f8fafc;
+
         border: 1px solid rgba(148, 163, 184, 0.25);
         border-radius: 18px;
         padding: 18px;
@@ -4358,10 +4123,10 @@ window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'f
         background: rgba(239, 68, 68, 0.16);
         color: #fca5a5;
         border: 1px solid rgba(239, 68, 68, 0.35);
-        border-radius: 10px;
+              border-radius: 10px;
         padding: 6px 12px;
         cursor: pointer;
-        font-weight: 700;
+              font-weight: 700;
       }
       .gc-search-row {
         display: flex;
@@ -4379,6 +4144,8 @@ window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'f
         font-size: 0.95rem;
         box-sizing: border-box;
       }
+
+
       .gc-sectors-bar {
         display: flex;
         gap: 6px;
@@ -4877,10 +4644,6 @@ window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'f
       const savedId = localStorage.getItem(ACTIVE_TENANT_KEY);
       if (savedId) return String(savedId);
     } catch (_) {}
-    return 'DEFAULT_TENANT';
-  }
-})(window, document);
-</script>
     return 'TENANT_MASTER_OWNER';
   }
 
@@ -4990,11 +4753,6 @@ window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'f
     const baseTime = isNaN(currentExp.getTime()) || currentExp.getTime() < Date.now() ? Date.now() : currentExp.getTime();
     const nextExp = new Date(baseTime + Number(addDays || 30) * 86400000).toISOString().slice(0, 10);
     target.expiresAt = nextExp;
-    target.status = 'نشط';
-    ENGINE.saveSaasState(saas);
-    return target;
-  }
-
   function toggleSubscriberStatus(subId) {
     const saas = ENGINE.loadSaasState();
     const target = saas.subscribers.find((s) => s.id === subId);
@@ -5143,7 +4901,7 @@ window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'f
         else if (action === 'switch') {
           const saas = ENGINE.loadSaasState();
           const sub = saas.subscribers.find((x) => x.id === subId);
-          if (sub) setActiveTenantSession(sub);
+        if (sub) setActiveTenantSession(sub);
         }
         mountSubscribersPanelIntoSovereignty();
       });
@@ -5172,7 +4930,6 @@ window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'f
   };
 })(window, document);
 </script>
-<!-- ==================== الجزء 4 من 4: الربط التلقائي وتكييف التبويبات والمسميات ==================== -->
 <script>
 (function (window, document) {
   'use strict';
@@ -5186,20 +4943,23 @@ window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'f
 
     try {
       const textMap = [];
+
       if (activityObj.posLabelAr) {
-        textMap.push({ from: /كاشير السوبرماركت POS|نقاط البيع POS/g, to: activityObj.posLabelAr });
-      }
-      if (activityObj.salesLabelAr) {
-        textMap.push({ from: /فواتير السوبرماركت|المبيعات والفوترة QR/g, to: activityObj.salesLabelAr });
-      }
-      if (activityObj.invLabelAr) {
-        textMap.push({ from: /المخزون الذكي وExcel/g, to: activityObj.invLabelAr });
+        textMap.push({ from: /POS|نقاط البيع/g, to: activityObj.posLabelAr });
       }
 
-      const tabButtons = Array.from(document.querySelectorAll('button, a, [role="tab"]'));
+      if (activityObj.salesLabelAr) {
+        textMap.push({ from: /QR|المبيعات والفوترة/g, to: activityObj.salesLabelAr });
+      }
+      if (activityObj.invLabelAr) {
+        textMap.push({ from: /Excel|المخزون الذكي/g, to: activityObj.invLabelAr });
+      }
+
+      const tabButtons = Array.from(document.querySelectorAll('#gcSovereignSubscribersPanel button, .gc-tab-btn'));
       tabButtons.forEach((el) => {
-        if (el.closest('#gcSovereignSubscribersPanel') || el.closest('.gc-modal-card')) return;
+        if (el.closest('#gcSovereignSubscribersPanel')) return;
         const originalText = (el.textContent || '').trim();
+
         if (!originalText) return;
 
         let nextText = originalText;
@@ -5236,7 +4996,7 @@ window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'f
         settings: ['الإعدادات', 'settings'],
         reports: ['التقارير', 'reports']
       };
-
+  
       if (Array.isArray(activityObj.tabs) && activityObj.tabs.length > 0 && activityObj.id !== 'general') {
         const allowedSet = new Set(activityObj.tabs);
         tabButtons.forEach((btn) => {
@@ -6031,7 +5791,6 @@ window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'f
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
   }
-
   function getActiveCurrency() {
     try {
       const el = document.querySelector('[id*="currency" i]');
@@ -7002,8 +6761,18 @@ window.addEventListener('offline', () => { if (typeof updateNetworkStatus === 'f
     } catch (_) {}
     return Array.from(list);
   }
-
   function addOwnerEmail(emailStr) {
+    const clean = normalizeEmail(emailStr);
+    if (!clean || !clean.includes('@')) return false;
+    const current = new Set(getConfiguredOwnerEmails());
+    current.add(clean);
+    try {
+      localStorage.setItem(OWNER_EMAILS_STORAGE_KEY, JSON.stringify(Array.from(current)));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }function addOwnerEmail(emailStr) {
     const clean = normalizeEmail(emailStr);
     if (!clean || !clean.includes('@')) return false;
     const current = new Set(getConfiguredOwnerEmails());
