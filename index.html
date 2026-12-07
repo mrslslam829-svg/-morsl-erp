@@ -4985,43 +4985,47 @@
         });
 
         if (nextText !== originalText) {
-          el.textContent = nextText;
-        }
-      });
+        el.textContent = nextText;
+      }
+    });
 
-      const tabKeyToKeywords = {
-        control: ['التحكم', 'اللوحة', 'رئيسية', 'control'],
-        batchvision: ['دفعة', 'رؤية', 'batch'],
-        pos: ['كاشير', 'نقاط البيع', 'pos'],
-        sales: ['فواتير', 'مبيعات', 'sales'],
-        purchases: ['مشتريات', 'purchases'],
-        returns: ['مرتجع', 'returns'],
-        vouchers: ['سندات', 'vouchers'],
-        inventory: ['مخزون', 'أصناف', 'أدوية', 'مواد', 'inventory'],
-        timemachine: ['آلة الزمن', 'timemachine'],
-        gl: ['الأستاذ العام', 'قيود', 'gl'],
-        coa: ['شجرة الحسابات', 'coa'],
-        costcenters: ['مراكز التكلفة', 'costcenters'],
-        payroll: ['الرواتب', 'الموظفين', 'payroll'],
-        manufacturing: ['التصنيع', 'الإنتاج', 'manufacturing'],
-        assets: ['الأصول', 'assets'],
-        portals: ['البوابات', 'portals'],
-        advisor: ['المستشار', 'advisor'],
-        support: ['الدعم', 'support'],
-        saas: ['saas', 'اشتراكات'],
-        memory: ['الذاكرة', 'memory'],
-        settings: ['الإعدادات', 'settings'],
-        reports: ['التقارير', 'reports']
-      };
+    const tabKeyToKeywords = {
+      control: ['التحكم', 'اللوحة', 'رئيسية', 'control'],
+      batchvision: ['رؤية', 'دفعة', 'batch'],
+      pos: ['نقاط البيع', 'كاشير', 'pos'],
+      sales: ['مبيعات', 'فواتير', 'sales'],
+      purchases: ['مشتريات', 'purchases'],
+      returns: ['مرتجع', 'returns'],
+      vouchers: ['سندات', 'vouchers'],
+      inventory: ['مخزون', 'أصناف', 'أدوية', 'مواد', 'inventory'],
+      timemachine: ['آلة الزمن', 'timemachine'],
+ gl: ['gl'],
+coa: ['coa'],
 
-      if (Array.isArray(activityObj.tabs) && activityObj.tabs.length > 0 && activityObj.id !== 'general') {
-        const allowedSet = new Set(activityObj.tabs);
+      
+      costcenters: ['مراكز التكلفة', 'costcenters'],
+      payroll: ['الرواتب', 'الموظفين', 'payroll'],
+      manufacturing: ['التصنيع', 'الإنتاج', 'manufacturing'],
+      assets: ['الأصول', 'assets'],
+      portals: ['البوابات', 'portals'],
+      advisor: ['المستشار', 'advisor'],
+      support: ['الدعم', 'support'],
+      saas: ['اشتراكات', 'saas'],
+              memory: ['memory'],
 
-        tabButtons.forEach((btn) => {
-          if (btn.closest('#gcSovereignSubscribersPanel') || btn.closest('.gc-modal-card')) return;
-          if (btn.id === 'gcOpen120ActivitiesBtn') return;
-          const label = (btn.textContent || '').trim().toLowerCase();
-          if (!label) return;
+      settings: ['الإعدادات', 'settings'],
+      reports: ['التقارير', 'reports']
+    };
+
+    if (Array.isArray(activityObj.tabs) && activityObj.tabs.length > 0 && activityObj.id !== 'general') {
+      const allowedSet = new Set(activityObj.tabs);
+
+      tabButtons.forEach((btn) => {
+        if (btn.closest('#gcSovereignSubscribersPanel') || btn.closest('.gc-modal-card')) return;
+        if (btn.id === 'gcOpen120ActivitiesBtn') return;
+        const label = (btn.textContent || '').trim().toLowerCase();
+        if (!label) return;
+
 
           let matchedKey = null;
           for (const [key, words] of Object.entries(tabKeyToKeywords)) {
