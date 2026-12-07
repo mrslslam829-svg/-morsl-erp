@@ -4497,7 +4497,7 @@
           </div>
           <div class="gc-step-grid">
             <div>
-              <label style="display:block;font-size:0.84rem;margin-bottom:4px;">اسم المنشأة</label>
+     <label style="display:block;font-size:0.84rem;margin-bottom:4px;">اسم المنشأة</label>
               <input id="gcOnbOrgName" class="gc-input" type="text" placeholder="مثال: شركة النخبة التجارية" required />
             </div>
             <div>
@@ -4998,6 +4998,7 @@
         gl: ['الأستاذ العام', 'قيود', 'gl'],
         coa: ['شجرة الحسابات', 'coa'],
         costcenters: ['مراكز التكلفة', 'costcenters'],
+ 
         payroll: ['الرواتب', 'الموظفين', 'payroll'],
         manufacturing: ['التصنيع', 'الإنتاج', 'manufacturing'],
         assets: ['الأصول', 'assets'],
@@ -5097,6 +5098,7 @@
   document.addEventListener('gc:activity-changed', function (ev) {
     const actObj = ev && ev.detail ? ev.detail : null;
     if (actObj) {
+
       applyActivityLabelsAndTabs(actObj);
     } else {
       syncCurrentActivityFromStorage();
