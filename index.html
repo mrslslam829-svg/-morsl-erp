@@ -4003,54 +4003,57 @@ if (document.readyState === 'complete' || document.readyState === 'interactive')
     
 
     function loadSaasState() {
-      try {
-        const parsed = {};
-        return {
-          subscribers: [
-            {
-              id: 'SUB-1002',
-              orgName: 'صيدلية الشفاء التخصصية',
-              ownerName: 'د. سارة الحمادي',
-              phone: '739876543',
-              currency: 'SAR',
-              activityId: 'pharmacy',
-              activityName: 'صيدلية',
-              plan: 'شهري (Monthly)',
-              status: 'نشط',
-              activationCode: 'GC-PHM-2026-5120',
-              expiresAt: '2027-01-06',
-              createdAt: '2026-12-02'
-            }
-          ],
-          activationCodes: Array.isArray(parsed.activationCodes) ? parsed.activationCodes : [
-            { code: 'GC-TRIAL-2026', plan: 'مجانية 7 أيام' },
-            { code: 'GC-VIP-2026', plan: 'سنوي (Annual)' }
-          ]
-        };
-      } catch (_) {
-        return { subscribers: [], activationCodes: [] };
-      }
-    }
+  try {
+    const key = typeof SAAS_STORAGE_KEY !== 'undefined' ? SAAS_STORAGE_KEY : 'gc_saas_state_v1';
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      subscribers: Array.isArray(parsed.subscribers) && parsed.subscribers.length ? parsed.subscribers : [
+        {
+          id: 'SUB-1002',
+          orgName: 'صيدلية الشفاء التخصصية',
+          ownerName: 'د. سارة الحمادي',
+          phone: '739876543',
+          currency: 'SAR',
+          activityId: 'pharmacy',
+          activityName: 'صيدلية',
+          plan: 'شهري (Monthly)',
+          status: 'نشط',
+          activationCode: 'GC-PHM-2026-5120',
+          expiresAt: '2027-01-06',
+          createdAt: '2026-12-02'
+        }
+      ],
+      activationCodes: Array.isArray(parsed.activationCodes) && parsed.activationCodes.length ? parsed.activationCodes : [
+        { code: 'GC-TRIAL-2026', plan: 'مجانية 7 أيام' },
+        { code: 'GC-VIP-2026', plan: 'سنوي (Annual)' }
+      ]
+    };
+  } catch (_) {
+    return { subscribers: [], activationCodes: [] };
+  }
+}
 
-    function saveSaasState(saasObj) {
-      try {
-        localStorage.setItem(SAAS_STORAGE_KEY, JSON.stringify(saasObj));
-      } catch (_) {}
-    }
+function saveSaasState(saasObj) {
+  try {
+    const key = typeof SAAS_STORAGE_KEY !== 'undefined' ? SAAS_STORAGE_KEY : 'gc_saas_state_v1';
+    localStorage.setItem(key, JSON.stringify(saasObj));
+  } catch (_) {}
+}
 
-    function isOnboardingCompleted() {
-      try {
-        return localStorage.getItem(ONBOARDING_DONE_KEY) === '1';
-      } catch (_) {
-        return true;
-      }
-    }
+function isOnboardingCompleted() {
+  try {
+    return localStorage.getItem(ONBOARDING_DONE_KEY) === '1';
+  } catch (_) {
+    return true;
+  }
+}
 
-    function markOnboardingCompleted() {
-      try {
-        localStorage.setItem(ONBOARDING_DONE_KEY, '1');
-      } catch (_) {}
-    }
+function markOnboardingCompleted() {
+  try {
+    localStorage.setItem(ONBOARDING_DONE_KEY, '1');
+  } catch (_) {}
+}
 
     const SECTORS_120_CATALOG = typeof window.SECTORS_120_CATALOG !== 'undefined' ? window.SECTORS_120_CATALOG : [];
     const getAllActivitiesFlat = typeof window.getAllActivitiesFlat === 'function'
